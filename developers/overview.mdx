@@ -99,13 +99,12 @@ An account key names one balance of a HEVN account. `GET /dapi/v1/client/balance
 | `USDC` | On the account's Base smart wallet, `baseSmartWallet` | USD |
 | `EURC` | On the same wallet | EUR |
 | `RD` | On the same wallet, a second dollar token, when HEVN has switched the `RD` account on | USD |
-| `USDC_ARB` | The same wallet address on Arbitrum | USD |
 | `FDIC_USD` | At the partner bank, when the account holds it | USD |
 | `FDIC_EUR` | At the partner bank, when the account holds it. `GET /dapi/v1/client/balance` returns no row for it | EUR |
 
 The token rows are read on chain. `FDIC_USD` and `FDIC_EUR` are account identifiers for a balance held at a partner bank. The name is an identifier and says nothing about deposit insurance.
 
-`sourceAccount` and `destinationAccount` take an account key or the `acc_…` id of an external account or a sub account ([Accounts](/developers/accounts)). `USDC_ARB` holds and receives, and payins and payouts refuse it with `422 account_not_supported`.
+`sourceAccount` and `destinationAccount` take an account key or the `acc_…` id of an external account or a sub account ([Accounts](/developers/accounts)).
 
 A virtual account record has `destinationAccount`, the account key its rail settles into, and `supportedAccounts`.
 
