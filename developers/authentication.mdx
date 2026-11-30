@@ -11,9 +11,9 @@ The developer key is a P-256 keypair. It logs your backend in to `/dapi/v1` and 
 
 ### Create it in the app
 
-No route creates a key, in `/dapi/v1` or in the app's API (`/api/v1`).
+`/dapi/v1` has no route that creates a key.
 
-1. Sign in to [`https://sandbox.gethevn.com`](https://sandbox.gethevn.com), or [`https://app.gethevn.com`](https://app.gethevn.com) for production. Go to **Settings → Partner program → Developer**.
+1. Sign in to [`https://sandbox.gethevn.com`](https://sandbox.gethevn.com), or [`https://app.gethevn.com`](https://app.gethevn.com) for production. Go to **Settings → Partner program → Developer keys**.
 2. Enter [the IP allowlist](#the-ip-allowlist). It cannot be changed after creation.
 3. Save the private key. The browser generates the keypair and shows the private half once, and HEVN stores the public half. Write the private half to a file with mode `0600` on the machine that uses it.
 
