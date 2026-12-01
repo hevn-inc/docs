@@ -47,6 +47,7 @@
           {
             "group": "Overview",
             "pages": [
+              "general/index",
               "general/what-is-hevn",
               "general/how-money-moves",
               "general/security-model"
