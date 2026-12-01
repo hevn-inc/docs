@@ -576,10 +576,6 @@
     {
       "source": "/remote-transfers/:slug*",
       "destination": "/general/remote-transfers"
-    },
-    {
-      "source": "/mcp",
-      "destination": "/mcp/overview"
     }
   ]
 }
