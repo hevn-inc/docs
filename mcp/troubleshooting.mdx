@@ -1,0 +1,38 @@
+---
+title: "Troubleshooting"
+description: "Fix common problems when connecting HEVN to an AI assistant or using it there."
+---
+
+Most problems come from the AI tool's settings or from an ended connection. Find the message or symptom below, and start with [Check your connection](/mcp/setup#check-your-connection) if you are not sure.
+
+## Connecting
+
+| Problem | Cause | Fix |
+| --- | --- | --- |
+| The AI tool has no option to add a custom or remote MCP server | Your plan does not include custom connectors, or a workspace admin has turned them off | Check your plan, or ask your workspace admin to allow custom connectors or to add HEVN for the workspace |
+| The sign-in window did not open | The AI tool or your browser blocked the window | Allow pop-ups for the AI tool, then start the connection again. In a terminal tool, open the link it prints |
+| Sign-in returns to the HEVN login again and again | The browser lost the sign-in, or you signed in with another HEVN login | Sign out of HEVN, sign in with your own login, then start the connection again from the AI tool |
+| "The request was not found or is no longer valid" or "This request has expired or was already used" | The consent screen was open too long, or the link was used already | Start the connection again from the AI tool |
+| The AI tool is not offered in your country | The AI tool sets its own availability by country | Check the AI tool's list of supported countries |
+
+## Messages from the assistant
+
+| Message | Cause | Fix |
+| --- | --- | --- |
+| "Your HEVN connection has expired or was disconnected" | The connection was unused for 30 days, reached its 90-day limit, or was disconnected | Reconnect HEVN in the AI tool's connector settings |
+| "This HEVN account is not shared with this connection" | The assistant tried an account you did not choose at consent | Add the account to the connection in **Settings → Agent Controls**, or reconnect and select it |
+| "This connection does not include …" | The connection lacks a permission the action needs | Reconnect HEVN and allow the permission on the consent screen. See [Permissions](/mcp/permissions#permissions) |
+| "HEVN is temporarily unavailable" | HEVN could not complete the request | Try again in a minute |
+
+## Results
+
+| Problem | Cause | Fix |
+| --- | --- | --- |
+| The assistant shows data from the wrong company | You shared several accounts and the assistant picked another one | Tell the assistant which account to use. It must choose one from the accounts you shared |
+| A payment did not go out | The assistant prepares a request. It does not send money | Approve the request under Inbox in [the app](https://app.gethevn.com/account/requests) |
+| An invoice shows as unpaid after the assistant prepared its payment | The payment request waits for your approval | Approve it in the app, then check the invoice again after the payment settles |
+| The assistant cannot see a feature you use in the app | Your team role on that account does not allow it, or the connection lacks a permission | Check your role with an admin of the account, or reconnect and allow the permission |
+
+## Contact support
+
+If the problem continues, write to us in the support chat in [the app](https://app.gethevn.com/account/support). Include the AI tool, the time and the message you saw, and do not share any sign-in links.

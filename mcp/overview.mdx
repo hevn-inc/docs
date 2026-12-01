@@ -1,0 +1,50 @@
+---
+title: "HEVN in your AI assistant"
+description: "Use your HEVN account from Claude, ChatGPT, Cursor, Codex and other AI tools through the HEVN MCP server."
+---
+
+The HEVN MCP server connects an AI assistant to your HEVN account, so you can ask about your money in plain language. To start, add the server `https://api.hevn.finance/mcp` to your AI tool, as described in [Connect your assistant](/mcp/setup).
+
+MCP (Model Context Protocol) is an open standard that lets AI tools such as Claude and ChatGPT use outside services. Your HEVN account is a profile plus a Base smart wallet. The assistant works with the HEVN accounts you choose when you connect.
+
+## What you can ask
+
+| Area | Examples |
+| --- | --- |
+| Accounts and balances | Balances of each account, your virtual accounts and their account details, request a virtual account in a new region, exchange rates |
+| Transactions and reports | Search and summarise transactions, add a tag, memo or receipt, export a transaction report for a period, account confirmations |
+| Invoices and bills | List unpaid invoices, draft and issue an invoice, record an incoming bill |
+| Payments | Get a quote and prepare a payment to a contact or for an invoice. Each one becomes a request that you approve in the app |
+| Contacts | List, add, check and update saved contacts |
+| Payroll agreements | Set up a contractor agreement, issue a period invoice, check what is paid, send a reminder |
+| Cards | List cards issued by a partner, request a card, freeze, unfreeze or close a card, set card limits |
+| Business verification | Check what is missing, add owners and company details, upload and file documents, submit for review. Available where HEVN has turned it on for your account |
+| Documents | Generate a contract from a template, send it for signature, fill a tax form from your company details |
+| Inbox and support | Read open requests and answer their questions, read and reply to your support and compliance chats |
+
+Try "Show me my latest transactions in HEVN" or "Which invoices are unpaid this month?".
+
+## What the assistant cannot do
+
+The assistant cannot move money. A payment it prepares is filed as a request in the app. Money leaves only after you approve it under **Inbox**.
+
+Through this connection the assistant also cannot:
+
+- approve or vote on a payment
+- spend with your cards
+- add or remove admins
+- change security settings
+
+It can request turning off dual approval. Another owner or admin approves that request in the app.
+
+The assistant is instructed to explain each change and ask you to confirm before it makes one. Check the account, contact and amount before you confirm.
+
+<Note>
+  To let a program send USDC without an approval step, use a capped key instead. See [Remote transfers](/general/remote-transfers).
+</Note>
+
+## Access
+
+You choose which permissions to allow and which HEVN accounts to share when you connect. You can change the accounts or disconnect the assistant at any time in **Settings → Agent Controls** in the app. See [Permissions and access](/mcp/permissions).
+
+<Card title="Next: Connect your assistant" icon="arrow-right" href="/mcp/setup" />
