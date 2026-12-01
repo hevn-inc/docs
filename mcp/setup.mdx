@@ -1,6 +1,6 @@
 ---
 title: "Connect your assistant"
-description: "Add the HEVN MCP server to Claude, ChatGPT, Codex, Cursor, VS Code, Gemini CLI or another AI tool."
+description: "Add the HEVN MCP server to Claude, Claude Code, ChatGPT, Codex or Cursor and sign in."
 ---
 
 Connecting adds HEVN to your AI tool and links it to the HEVN accounts you choose. Add the server `https://api.hevn.finance/mcp` in your AI tool, then sign in to HEVN in the browser window that opens.
@@ -10,7 +10,7 @@ Connecting adds HEVN to your AI tool and links it to the HEVN accounts you choos
 You need:
 
 - a HEVN account you can sign in to at [app.gethevn.com](https://app.gethevn.com)
-- an AI tool that supports remote MCP servers. Some tools offer this on selected plans, and a workspace admin can turn it off
+- one of the supported AI tools: Claude, Claude Code, ChatGPT, Codex or Cursor. Some tools offer custom connectors on selected plans, and a workspace admin can turn them off
 
 You do not need an API key. You sign in to HEVN in the browser instead.
 
@@ -26,7 +26,7 @@ You do not need an API key. You sign in to HEVN in the browser instead.
 
 ## Use the HEVN app
 
-Open **Settings → MCP** in [the app](https://app.gethevn.com/settings/mcp) and choose your AI tool. The page shows the command for your tool, or an install link for Claude, Cursor and VS Code.
+Open **Settings → MCP** in [the app](https://app.gethevn.com/settings/mcp) and choose your AI tool. The page shows the command for your tool, or an install link for Claude and Cursor.
 
 ## Add HEVN to your tool
 
@@ -86,35 +86,11 @@ Open **Settings → MCP** in [the app](https://app.gethevn.com/settings/mcp) and
 
     Open Cursor's MCP settings, turn on HEVN and sign in when Cursor asks.
   </Tab>
-  <Tab title="VS Code">
-    Run this command in your terminal, or click the VS Code install link in the HEVN app:
-
-    ```bash
-    code --add-mcp '{"name":"hevn","type":"http","url":"https://api.hevn.finance/mcp"}'
-    ```
-
-    You can also run MCP: Add Server from the Command Palette, choose HTTP and paste the server URL. Trust the server, then sign in when VS Code asks.
-  </Tab>
-  <Tab title="Gemini CLI">
-    Run this command in your terminal:
-
-    ```bash
-    gemini mcp add --scope user --transport http hevn https://api.hevn.finance/mcp
-    ```
-
-    Start Gemini CLI. It opens the browser to sign in. If it does not, type `/mcp auth hevn`.
-  </Tab>
-  <Tab title="Other MCP clients">
-    Any client that supports a remote server over Streamable HTTP with OAuth sign-in can connect:
-
-    1. Open the client's MCP or connector settings and add a remote server.
-    2. Enter the name `hevn` and the server URL `https://api.hevn.finance/mcp`.
-    3. Choose HTTP or Streamable HTTP as the transport and leave the API key fields empty.
-    4. Start the sign-in when the client asks.
-
-    Clients that run only local servers or need an API key cannot connect.
-  </Tab>
 </Tabs>
+
+## Other AI tools
+
+HEVN accepts sign-in only from the tools above. Other MCP clients, such as VS Code, Gemini CLI, Hermes or OpenClaw, cannot connect yet.
 
 ## Sign in and approve
 
