@@ -3803,7 +3803,7 @@
           "accounts"
         ],
         "summary": "Read a client's balances",
-        "description": "One row per account the client in `X-Hevn-Account` holds: the tokens on its smart wallet plus any `FDIC_USD` balance and one row per sub account in the token it holds (`USDC` or `RD`), named by `accountId`. Without the header the route returns `422 validation_failed`. `USDC_ARB` is USDC on Arbitrum at the same wallet address and is turned on by the client's first balance read.",
+        "description": "One row per account the client in `X-Hevn-Account` holds: the tokens on its smart wallet plus any `FDIC_USD` balance and one row per sub account in the token it holds (`USDC` or `RD`), named by `accountId`. Without the header the route returns `422 validation_failed`.",
         "operationId": "read_balance_client_balance_get",
         "security": [
           {
@@ -5381,7 +5381,6 @@
           "USDC",
           "EURC",
           "RD",
-          "USDC_ARB",
           "FDIC_USD",
           "FDIC_EUR",
           "KYC_CARDS"
@@ -5430,8 +5429,7 @@
         "enum": [
           "USDC",
           "EURC",
-          "RD",
-          "USDC_ARB"
+          "RD"
         ],
         "title": "BalanceAccount"
       },
@@ -5983,8 +5981,7 @@
           "EUR",
           "USDC",
           "EURC",
-          "RD",
-          "USDC_ARB"
+          "RD"
         ],
         "title": "BankDepositCurrency",
         "description": "The asset credited when money arrives through a bank rail."
@@ -9581,7 +9578,7 @@
               }
             ],
             "title": "Destinationaccount",
-            "description": "Account credited after settlement, `USDC` by default. One of the client's matching payment methods must settle into it, or the call returns `422 payin_not_available`. `FDIC_USD`, `FDIC_EUR` and `USDC_ARB` return `422 account_not_supported`, and `KYC_CARDS` returns `422 validation_failed`. An `acc_` id names an external account or a sub account. It takes an on-chain transfer only (`originChainId`), delivered as USDC on the account's network to its address. An external account requires `refundAddress`. An RD sub account is delivered RD on Base when the client has a US Account and its `RD` account is on.",
+            "description": "Account credited after settlement, `USDC` by default. One of the client's matching payment methods must settle into it, or the call returns `422 payin_not_available`. `FDIC_USD` and `FDIC_EUR` return `422 account_not_supported`, and `KYC_CARDS` returns `422 validation_failed`. An `acc_` id names an external account or a sub account. It takes an on-chain transfer only (`originChainId`), delivered as USDC on the account's network to its address. An external account requires `refundAddress`. An RD sub account is delivered RD on Base when the client has a US Account and its `RD` account is on.",
             "default": "USDC"
           },
           "refundAddress": {
@@ -10217,7 +10214,7 @@
               }
             ],
             "title": "Sourceaccount",
-            "description": "Account the payout is paid from. `USDC` and `EURC` debit the wallet. `FDIC_USD` debits the fiat balance held for the account and returns `authorization: intent`. It returns `409 payout_not_fundable` with `details.reason: holder_signature_unsupported` when the client signs, `422 account_unavailable` without that balance, and `422 account_not_supported` when `bankId` is another account. `USDC_ARB` returns `422 account_not_supported`. An `acc_` id names an external account on Base that pays `USDC` with `authorization: wallet` and needs no developer key, or a sub account that pays the token it holds (`USDC` or `RD`) with `authorization: debit`, signed with your developer key like the wallet.",
+            "description": "Account the payout is paid from. `USDC` and `EURC` debit the wallet. `FDIC_USD` debits the fiat balance held for the account and returns `authorization: intent`. It returns `409 payout_not_fundable` with `details.reason: holder_signature_unsupported` when the client signs, `422 account_unavailable` without that balance, and `422 account_not_supported` when `bankId` is another account. An `acc_` id names an external account on Base that pays `USDC` with `authorization: wallet` and needs no developer key, or a sub account that pays the token it holds (`USDC` or `RD`) with `authorization: debit`, signed with your developer key like the wallet.",
             "default": "USDC"
           }
         },
@@ -16125,7 +16122,7 @@
                 "type": "null"
               }
             ],
-            "description": "The client's account this transaction moved, e.g. `USDC_ARB` for USDC on Arbitrum."
+            "description": "The client's account this transaction moved, e.g. `EURC`."
           },
           "counterparty": {
             "anyOf": [
@@ -16448,7 +16445,7 @@
                 "type": "null"
               }
             ],
-            "description": "The client's account this transaction moved, e.g. `USDC_ARB` for USDC on Arbitrum."
+            "description": "The client's account this transaction moved, e.g. `EURC`."
           },
           "counterparty": {
             "anyOf": [
