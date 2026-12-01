@@ -1,0 +1,112 @@
+---
+title: "Connect your assistant"
+description: "Add the HEVN MCP server to Claude, Claude Code, ChatGPT, Codex or Cursor and sign in."
+---
+
+Connecting adds HEVN to your AI tool and links it to the HEVN accounts you choose. Add the server `https://api.hevn.finance/mcp` in your AI tool, then sign in to HEVN in the browser window that opens.
+
+## Before you start
+
+You need:
+
+- a HEVN account you can sign in to at [app.gethevn.com](https://app.gethevn.com)
+- one of the supported AI tools: Claude, Claude Code, ChatGPT, Codex or Cursor. Some tools offer custom connectors on selected plans, and a workspace admin can turn them off
+
+You do not need an API key. You sign in to HEVN in the browser instead.
+
+## Connection details
+
+| Setting | Value |
+| --- | --- |
+| Name | `HEVN` |
+| Server URL | `https://api.hevn.finance/mcp` |
+| Transport | Streamable HTTP |
+| Authentication | Browser sign-in (OAuth) |
+| API key, client ID, client secret, headers | Leave empty |
+
+## Use the HEVN app
+
+Open **Settings → MCP** in [the app](https://app.gethevn.com/settings/mcp) and choose your AI tool. The page shows the command for your tool, or an install link for Claude and Cursor.
+
+## Add HEVN to your tool
+
+<Tabs>
+  <Tab title="Claude">
+    On a Free, Pro or Max plan:
+
+    1. In Claude on the web or in the desktop app, open Customize, then Connectors.
+    2. Click Add, then Add custom connector.
+    3. Enter the name `HEVN` and the server URL `https://api.hevn.finance/mcp`, then click Continue.
+    4. Keep the default sign-in and OAuth client settings. Add no request headers.
+    5. Click Add, then connect HEVN and sign in.
+
+    On a Team or Enterprise plan, an owner first adds HEVN as a custom web connector in Organization settings, then Connectors. Each member then opens Customize, then Connectors, finds HEVN and clicks Connect.
+  </Tab>
+  <Tab title="Claude Code">
+    Run this command in your terminal:
+
+    ```bash
+    claude mcp add --transport http hevn https://api.hevn.finance/mcp
+    ```
+
+    Add `--scope user` before the URL to use HEVN in every project. Then start Claude Code, type `/mcp`, select `hevn` and sign in.
+  </Tab>
+  <Tab title="ChatGPT">
+    Custom MCP servers are available on selected ChatGPT plans, and a workspace admin can turn them off. Menu names vary by plan and workspace.
+
+    1. Open Plugins, select the plus button, then Add custom MCP server.
+    2. Enter the name `HEVN` and the server URL `https://api.hevn.finance/mcp`.
+    3. Choose OAuth for authentication and complete the sign-in prompt.
+    4. Start a new chat and select HEVN.
+
+    In a Business or Enterprise workspace, an admin or owner may need to create and publish the connector first.
+  </Tab>
+  <Tab title="Codex">
+    Run these commands in your terminal:
+
+    ```bash
+    codex mcp add hevn --url https://api.hevn.finance/mcp
+    codex mcp login hevn
+    ```
+
+    The second command opens the browser to sign in. In the Codex app or IDE extension, use the Authenticate button for HEVN instead.
+  </Tab>
+  <Tab title="Cursor">
+    Click the Cursor install link in **Settings → MCP** in the HEVN app. Or add HEVN to `~/.cursor/mcp.json`:
+
+    ```json
+    {
+      "mcpServers": {
+        "hevn": {
+          "url": "https://api.hevn.finance/mcp"
+        }
+      }
+    }
+    ```
+
+    Open Cursor's MCP settings, turn on HEVN and sign in when Cursor asks.
+  </Tab>
+</Tabs>
+
+## Other AI tools
+
+HEVN accepts sign-in only from the tools above. Other MCP clients, such as VS Code, Gemini CLI, Hermes or OpenClaw, cannot connect yet.
+
+## Sign in and approve
+
+1. Your AI tool opens HEVN in the browser. Sign in with your own HEVN login.
+2. Check the consent screen. It shows the name of the AI tool and the permissions it requests.
+3. Choose the HEVN accounts the assistant may use.
+4. Click Allow. The browser returns to your AI tool.
+
+<Warning>
+  Allow only a connection you started yourself. The consent screen may say the connection returns to an app on this computer. Continue only if you ran that command.
+</Warning>
+
+The permissions and accounts are described in [Permissions and access](/mcp/permissions).
+
+## Check your connection
+
+Ask your assistant "Which HEVN accounts can you see?". It lists the accounts you shared. If it reports an error, see [Troubleshooting](/mcp/troubleshooting).
+
+<Card title="Next: Permissions and access" icon="arrow-right" href="/mcp/permissions" />

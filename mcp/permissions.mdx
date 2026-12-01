@@ -1,0 +1,68 @@
+---
+title: "Permissions and access"
+description: "What each HEVN MCP permission allows, which accounts an assistant sees, and how to disconnect it."
+---
+
+A connection gives one AI tool a set of permissions on the HEVN accounts you choose. You approve both on the HEVN consent screen and manage them later in **Settings → Agent Controls** in the app.
+
+## Permissions
+
+| Permission | Consent screen | What it allows |
+| --- | --- | --- |
+| `user:read` | View account data | Read balances, transactions, invoices, contacts, payroll, cards and account details |
+| `user:write` | Prepare payments and changes | Make account changes, such as invoices, contacts and payroll updates. Payments are prepared as requests for your approval. It does not send a payment |
+| `user:kyb` | Verification help | Read your business verification and your support and compliance chats. With `user:write`, also edit the verification, upload and file documents, submit it for review and reply to chats. Verification tools work where HEVN has turned them on for the account. Document contents and download links are not shared with the assistant |
+
+The consent screen lists the permissions your AI tool requests. HEVN grants `user:read` and `user:write` when a tool asks for none. A connection cannot gain a permission later. To add `user:kyb`, reconnect HEVN in your AI tool and allow it on the consent screen.
+
+## Accounts
+
+At consent you choose from 1 to 50 HEVN accounts: your own account and the team accounts you belong to. The assistant sees only those accounts, and your team role in each one still applies.
+
+To add or remove accounts later, open the connection in **Settings → Agent Controls** and save a new selection. When you connect the same tool again, HEVN preselects the accounts you chose before.
+
+## Who can connect
+
+You approve a connection while signed in to HEVN with your own login. The connection acts as you, so a team account shows only what your role allows.
+
+## What the assistant cannot do
+
+Through this connection the assistant cannot:
+
+- move money or spend with your cards
+- approve or vote on a payment
+- add or remove admins
+- change security settings
+
+It can request turning off dual approval. Another owner or admin approves that request in the app.
+
+Payments it prepares appear under Inbox in the app. Money leaves only after you approve them there.
+
+To let a program send USDC with no approval step, use a capped key. That is a separate feature, described in [Remote transfers](/general/remote-transfers).
+
+## Session lifetime
+
+| Event | Result |
+| --- | --- |
+| You use the assistant | Access renews automatically |
+| The connection is unused for 30 days | The connection expires |
+| 90 days pass since you approved the connection | The connection ends. Connect again to continue |
+
+## Hosted and device tools
+
+| Kind | Examples | Connections |
+| --- | --- | --- |
+| Hosted | Claude on the web and in the desktop app, ChatGPT | One connection per HEVN login. Connecting again replaces it |
+| Device | Claude Code, Cursor, Codex | One connection per computer. Earlier computers keep working. HEVN emails you when a new device connects |
+
+Claude uses one connection for all its workspaces, so connecting from a second Claude workspace replaces the first connection.
+
+## Manage and disconnect
+
+Settings → Agent Controls in [the app](https://app.gethevn.com/settings/agents) lists each connected assistant. It shows permissions, permitted accounts, last usage and tool call history. Click Manage on a connection to change its accounts.
+
+Click Disconnect to end access at once. It removes every connection of that AI tool, including its other devices. To use the tool again, connect it again.
+
+<Warning>
+  Connect only AI tools you trust. Deny a connection you did not start. Disconnect any tool you do not recognise.
+</Warning>
