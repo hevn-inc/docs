@@ -1,0 +1,81 @@
+---
+title: "HEVN API scopes, account permissions and roles"
+sidebarTitle: "Scopes and roles"
+description: "How a HEVN API key call is allowed: the key's scopes, the account permission of its creator's team seat, and where each operation lists both in OpenAPI."
+---
+
+Every API key call passes two checks: the key must hold the operation's scope, and its creator's team seat must hold the operation's account permission. Read both for an operation on its REST API page before you choose a key's scopes.
+
+## Key scopes
+
+Scopes are fixed when the key is created ([API keys](/developers/authentication#api-keys)).
+
+| Scope | Needed by |
+| --- | --- |
+| `user:read` | Every `GET` |
+| `user:write` | Every `POST`, `PUT`, `PATCH` and `DELETE` |
+| `user:kyb` | Added on `PATCH /api/v1/kyb`, `POST /api/v1/kyb/applications`, `POST /api/v1/kyb/documents`, `GET /api/v1/kyb/documents/{document_id}` and `POST /api/v1/kyc` |
+| `user:partner` | Added on `/api/v1/partner/clients` routes and `POST /api/v1/connect/sessions`. The key's creator must be an active client partner |
+| `user:sandbox` | Alone on `/api/v1/sandbox/*` |
+
+A missing scope returns `403 insufficient_scope` with the scope names in `details.missingScopes`.
+
+## Account permissions
+
+The creator's seat on the account named in `X-Hevn-Account` sets the account permissions. HEVN reads the seat on every call, so a role change applies at once. On the creator's own account no seat applies.
+
+| Role | Can do through the API |
+| --- | --- |
+| Owner | Every public operation |
+| Admin | Every public operation |
+| Operator | Accountant, plus submitting payouts and swaps |
+| Accountant | Reads, quotes, payins, contacts, virtual account requests, KYB, invoices and transfer requests |
+| Read-only | Reads |
+| Client partner seat | Profile, KYB, virtual account requests, balances and transactions of a client company you created |
+
+A seat without the permission returns `403 seat_role_denied`, or `403 seat_read_only` for a read-only seat.
+
+| Permission | Roles that hold it | Example operation |
+| --- | --- | --- |
+| `account:read`, `balance:read`, `transaction:read`, `payment:read` | Owner, Admin, Operator, Accountant, Read-only | `GET /api/v1/balance` |
+| `account:manage` | Owner, Admin, Operator, Accountant | `POST /api/v1/user/accounts` |
+| `payment:quote`, `payment:deposit` | Owner, Admin, Operator, Accountant | `POST /api/v1/balance/payout/quote` |
+| `payment:write` | Owner, Admin, Operator | `POST /api/v1/balance/payout/quote/submit` |
+| `payment:cosign` | Owner, Admin | `POST /api/v1/signing/payload` |
+| `proposal:write` | Owner, Admin, Operator, Accountant | `POST /api/v1/transfer_requests` |
+| `contact:write` | Owner, Admin, Operator, Accountant | `POST /api/v1/user/contacts` |
+| `bank:request` | Owner, Admin, Operator, Accountant | `POST /api/v1/banks` |
+| `kyb:write`, `document:kyb:write` | Owner, Admin, Operator, Accountant | `PATCH /api/v1/kyb` |
+| `escrow:write` | Owner, Admin | `POST /api/v1/escrow` |
+| `partner:write` | Owner, Admin, Operator, Accountant | `POST /api/v1/partner/clients` |
+
+An operation can narrow this further, for example opening a sub account needs an owner or admin. Its REST API page says so.
+
+## In the OpenAPI document
+
+Each operation names its scopes and permission three times: in `security`, in `x-hevn-access` and in the first line of its description.
+
+```json
+"security": [{ "hevnApiKey": ["user:write"] }],
+"x-hevn-access": {
+  "apiKeyScopes": ["user:write"],
+  "permissions": ["payment:quote"],
+  "roles": ["owner", "admin", "operator", "accountant"]
+}
+```
+
+`GET /api/v1/public/chains` and `GET /api/v1/utils/rates` have `security: []` and take no credential.
+
+## Choosing scopes
+
+| Your integration | Scopes |
+| --- | --- |
+| Reads and reports on your own account | `user:read` |
+| Payouts from your own account with a signing key | `user:read`, `user:write` |
+| Client companies and KYB | `user:read`, `user:write`, `user:kyb`, `user:partner` |
+| HEVN Connect | `user:read`, `user:write`, `user:partner` |
+| Sandbox tests | Add `user:sandbox` to a sandbox key |
+
+Give each key the fewest scopes and accounts it needs. A separate read-only key for reporting keeps write access off that system.
+
+<Card title="Next: Signing" icon="pen-line" href="/developers/signing" />

@@ -1,197 +1,198 @@
 ---
 title: "Balances and transactions: ledger, exports, sync"
 sidebarTitle: "Balances and transactions"
-description: "Read the balance of each account, page and filter the transaction ledger, export files, refresh the ledger and reconcile it with your own records."
+description: "Read the wallet balances, page and filter the transaction ledger, tag a transaction, export files and refresh the ledger with the HEVN API."
 ---
 
-The balance is what each account of a client, or of your integrator account, holds. The ledger lists the movements in and out. Start with `GET /dapi/v1/client/balance`.
+The balance is what the wallets of an account hold. The ledger lists the movements in and out. Start with `GET /api/v1/balance`.
 
-Send `X-Hevn-Account` to act for a client ([Acting as a client](/developers/authentication#acting-as-a-client)).
+Send `X-Hevn-Account` to act for another account ([Acting for an account](/developers/authentication#acting-for-an-account)).
 
 ## Balance
 
 <CodeGroup>
+
 ```bash cURL
-curl -s "$HEVN_API/client/balance" \
-  -H "Authorization: Bearer $HEVN_ACCESS_TOKEN" \
-  -H "X-Hevn-Account: cl_7YQ2Kf3mN8"
+curl "$HEVN_API/balance" \
+  -H "Authorization: Bearer $HEVN_API_KEY"
 ```
 
-```python Python
-balance = client.get("/client/balance")
+```typescript TypeScript
+const balance = await hevn.get("/balance");
 ```
 
-```javascript Node
-const balance = await client.get("/client/balance");
-```
-
-```go Go
-balance, err := client.Get("/client/balance")
-```
 </CodeGroup>
 
-```json Response: 200
-{ "clientId": "cl_7YQ2Kf3mN8",
-  "baseSmartWallet": "0x2f1c…",
-  "accounts": [ { "account": "USDC", "balance": "1204.500000", "usdValue": "1204.50" },
-                { "account": "USDC", "accountId": "acc_5Jd8Qw2LmX",
-                  "balance": "250.000000", "usdValue": "250.00" }, … ],
-  "totalUsd": "1701.05" }
+```json
+{
+  "accounts": [
+    { "accountId": "0x2f1c…", "chainId": "base", "walletType": "base-aa-wallet",
+      "balanceUsd": 1204.5, "rawBalance": "1204500000",
+      "balanceByToken": { "USDC": "1204500000" }, "custodial": false },
+    { "accountId": "0x2f1c…", "chainId": "base", "walletType": "base-aa-wallet",
+      "balanceUsd": 462.14, "rawBalance": "462140000",
+      "balanceByToken": { "EURC": "462140000" }, "custodial": false }
+  ],
+  "evmAddress": "0x2f1c…",
+  "privyAddress": "0x91d4…"
+}
 ```
 
-Fields: [Read a client's balances](/api-reference/accounts/read-a-clients-balances). The account keys are in [Account keys](/developers/overview#account-keys). The balance has no `FDIC_EUR` row.
+Each row holds one wallet and one token. `rawBalance` and the amounts in `balanceByToken` are strings in the token's smallest unit. `balanceUsd` is a number. The optional `walletType` query parameter narrows the read to one of `base-main`, `mcp`, `base-aa-wallet`, `card` or `fdic`. `custodial` is true on the rows of a balance held at the partner bank.
 
-| Balance | Where it is returned |
+`evmAddress` is the main wallet address that takes direct crypto payins. Fields are on [Get wallet balances](/api-reference/balances/get-wallet-balances).
+
+| Balance | Where it is read |
 | --- | --- |
-| Main wallet and partner bank | One row per account key, with no `accountId` |
-| Sub account | One row with `account` set to its token, `USDC` or `RD`, and its `accountId`. `totalUsd` includes it. |
-| External account | Not in this response. Read `balance` on `GET /dapi/v1/client/accounts` ([Accounts](/developers/accounts)). |
+| Main wallet and partner bank | `GET /api/v1/balance` |
+| Sub account, external account | `balance` on its row of `GET /api/v1/user/accounts` ([Accounts](/developers/accounts#account-ids)) |
 
-If `POST /dapi/v1/payouts` returns `insufficient_funds` while the balance looks sufficient, a debit is in flight.
+If a payout quote is refused for funds while the balance looks sufficient, a debit is in flight.
 
 ## Walk the ledger
 
-`GET /dapi/v1/transactions` returns rows newest first, in cursor pages ([Pagination](/developers/conventions#pagination)).
+`GET /api/v1/transactions` returns rows newest first by default, in offset pages. `limit` is 1 to 200 and defaults to 50. Raise `offset` by `limit` for the next page ([Pagination](/developers/conventions#pagination)).
 
 <CodeGroup>
+
 ```bash cURL
-curl -s "$HEVN_API/transactions?limit=50&incomeOnly=true" \
-  -H "Authorization: Bearer $HEVN_ACCESS_TOKEN" \
-  -H "X-Hevn-Account: $HEVN_CLIENT_ID"
+curl "$HEVN_API/transactions?limit=50&offset=0&incomeOnly=true" \
+  -H "Authorization: Bearer $HEVN_API_KEY"
 ```
 
-```python Python
-page = client.get("/transactions", params={"limit": 50, "incomeOnly": True})
-while page["nextCursor"]:
-    page = client.get("/transactions", params={"limit": 50, "cursor": page["nextCursor"]})
-```
-
-```javascript Node
-let page = await client.get("/transactions", { limit: 50, incomeOnly: true });
-while (page.nextCursor) {
-  page = await client.get("/transactions", { limit: 50, cursor: page.nextCursor });
+```typescript TypeScript
+const limit = 50;
+let offset = 0;
+for (;;) {
+  const page = await hevn.get("/transactions", { limit, offset, incomeOnly: true });
+  for (const row of page.transactions) console.log(row.id, row.status, row.account);
+  if (page.transactions.length < limit) break;
+  offset += limit;
 }
 ```
 
-```go Go
-page, err := client.Get("/transactions", hevn.Query{"limit": "50", "incomeOnly": "true"})
-for page.Str("nextCursor") != "" {
-	page, err = client.Get("/transactions", hevn.Query{"limit": "50", "cursor": page.Str("nextCursor")})
-}
-```
 </CodeGroup>
 
-```json Response: 200
-{ "items": [
-    { "id": "txn_9e4…", "type": "sepa", "status": "success", "isIncome": false,
-      "from": { "amount": "500.00", "currency": "USD", "usdRate": "1.00" },
-      "to": { "amount": "459.31", "currency": "EUR", "usdRate": "1.0815" },
-      "fee": { "amount": "1.00", "currency": "USD" },
-      "counterparty": "Ardenne Fabrication SARL",
-      "paymentReference": "INV-2026-114",
-      "txHash": "0x4f1c…", "hasAttachments": false,
-      "createdAt": "2026-09-17T10:04:39Z" } ],
-  "nextCursor": "eyJ0IjoiMjAyNi0w…" }
+```json
+{
+  "transactions": [
+    { "id": "e4b1c0d2-7a3f-4f19-8c55-1b2a3d4e5f60", "type": "sepa", "name": "Ardenne Fabrication SARL",
+      "time": "2026-12-11T10:04:39Z", "status": "success", "isIncome": false,
+      "from": { "amount": 500.0, "currency": "USD" }, "to": { "amount": 459.31, "currency": "EUR" },
+      "fee": { "amount": 1.0, "currency": "USD" }, "account": "USDC", "accountId": null,
+      "paymentReference": "INV-2026-114", "txHash": "0x4f1c…", "hasAttachments": false }
+  ],
+  "summary": { "inflowUsd": 12040.5, "inflowCount": 9, "outflowUsd": 8300.0, "outflowCount": 14,
+               "pendingInflowUsd": 2000.0, "pendingInflowCount": 1,
+               "pendingOutflowUsd": 0.0, "pendingOutflowCount": 0 }
+}
 ```
 
-Fields and filters: [List transactions, newest first](/api-reference/transactions/list-transactions-newest-first).
-
-A row has `accountId` when an external account or a sub account moved the money. It is absent on a main wallet row.
+`account` names the balance the row moved: `USDC`, `EURC`, `RD`, `FDIC_USD` or `FDIC_EUR`. `accountId` is set when an external account or a sub account moved the money. Fields are on [Get user transactions](/api-reference/transactions/get-user-transactions).
 
 | Account | Rows on the ledger |
 | --- | --- |
 | Main wallet | Each tracked transfer in or out |
-| Sub account | Each transfer its address sends or receives. A [move](/developers/swaps#sub-account-moves) is two rows of `type: "move"`, one per account. `RD` sent from outside HEVN to an `RD` sub account is not listed. |
-| External account | The transfers HEVN arranged: payins and virtual-account payments delivered to it, and payouts it funded |
+| Sub account | Each transfer its address sends or receives. A [move](/developers/swaps#moves) is two rows, one per account |
+| External account | The transfers HEVN arranged: payins and virtual account payments delivered to it, and payouts it funded |
 
 ### Filters
 
 | Parameter | Takes |
 | --- | --- |
 | `incomeOnly` | `true` keeps only money in |
-| `contactId` | `ct_…` ids of the contacts you paid |
-| `bankId` | `bnk_…` ids of the virtual accounts money arrived on |
-| `accountId` | The `acc_…` id of one external account or sub account. An archived account's rows stay readable. Another account's id returns `404 account_not_found`. |
-| `tag` | `UNTAGGED` keeps rows with no tag |
-| `q` | Free text, at least two characters |
-| `from`, `to` | ISO-8601 timestamps bounding `createdAt` |
+| `type` | Comma-separated transaction types, such as `sepa` or `crypto` |
+| `status` | Comma-separated [statuses](#statuses) |
+| `contactId` | Comma-separated contact ids |
+| `bankAccountId` | Comma-separated virtual account ids |
+| `accountId` | The id of one external account or sub account. An archived account's rows stay readable. An unknown id returns `404 account_not_found` |
+| `tag` | Comma-separated tags. `UNTAGGED` keeps rows with no tag |
+| `hasInvoice` | `true` keeps rows linked to an invoice, `false` rows with none |
+| `fromDate`, `toDate` | ISO 8601 timestamps. `fromDate` after `toDate` returns `400` |
+| `asOf` | A `YYYY-MM-DD` cutoff at the end of that day, ignored when `toDate` is set |
+| `q` | Free text of at least two characters |
+| `sortBy`, `sortOrder` | `date` or `amount`, `asc` or `desc` |
 
-### Summary
+`summary` totals the same filters. With `accountId`, its totals count that account's rows, including `move` rows and external account income. Without it they leave those out.
 
-`GET /dapi/v1/transactions/summary` takes the same filters and returns settled and pending totals in USD ([Inflow and outflow totals](/api-reference/transactions/inflow-and-outflow-totals-for-the-same-filters)).
+## Statuses
 
-| Rows | Without `accountId` | With `accountId` |
+| `status` | Meaning | Next |
 | --- | --- | --- |
-| Sub account income and outflow | Counted | Counted for that account |
-| `move` rows | Left out | Counted for that account |
-| External account income | Left out | Counted for that account |
+| `pending` | The movement started and is not final | Poll |
+| `rfi` | The partner bank asks about the payment | Poll |
+| `success` | Settled | n/a |
+| `failed` | Did not settle | Quote again |
+| `refunded` | Returned to the sender | n/a |
 
-```json Response: 200
-{ "inflowUsd": "12040.50", "inflowCount": 9,
-  "outflowUsd": "8300.00", "outflowCount": 14,
-  "pendingInflowUsd": "2000.00", "pendingInflowCount": 1,
-  "pendingOutflowUsd": "0.00", "pendingOutflowCount": 0 }
-```
+A row appears once the partner bank reports the payment or the chain confirms the transfer. Until then, read the payin or payout by its `quoteId`.
 
-### Single transaction
+## Details
 
-`GET /dapi/v1/transactions/{transactionId}` returns the row with more detail ([Retrieve one transaction](/api-reference/transactions/retrieve-one-transaction)).
+`GET /api/v1/transactions/{transaction_id}/details` returns one row with its contact, invoice, attachments, `executorKind` and `explorerUrl` ([Get transaction details](/api-reference/transactions/get-transaction-details)). A read also refreshes the status of the row.
 
-## Exports
+## Tag and memo
 
-`GET /dapi/v1/transactions/export` streams a file: the filtered transaction list, a transaction report for one virtual account (`kind=statement`), a confirmation that a virtual account exists with its account details (`kind=confirmation`), or a receipt for one transaction (`kind=receipt`). The parameters each `kind` needs and the formats it takes: [Export transactions](/api-reference/transactions/export-transactions-a-statement-a-confirmation-or-a-receipt).
+`PATCH /api/v1/transactions/{transaction_id}` sets `tag`, `memo` or `documentIds`. Omit a field to keep it. `null` clears `tag` or `memo`. `documentIds` adds attachments and never detaches one.
 
 <CodeGroup>
 
 ```bash cURL
-curl -s "$HEVN_API/transactions/export?kind=statement&bankId=bnk_88Hq3T&format=pdf&from=2026-09-01&to=2026-09-30" \
-  -H "Authorization: Bearer $HEVN_ACCESS_TOKEN" \
-  -H "X-Hevn-Account: $HEVN_CLIENT_ID" \
-  -o statement.pdf
+curl -X PATCH "$HEVN_API/transactions/$TRANSACTION_ID" \
+  -H "Authorization: Bearer $HEVN_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"memo":"Invoice INV-2026-114","documentIds":["'"$DOCUMENT_ID"'"]}'
 ```
 
-```python Python
-client.download("/transactions/export", {
-    "kind": "statement", "bankId": "bnk_88Hq3T", "format": "pdf",
-    "from": "2026-09-01", "to": "2026-09-30",
-}, "statement.pdf")
-```
-
-```javascript Node
-await client.download("/transactions/export", {
-  kind: "statement", bankId: "bnk_88Hq3T", format: "pdf",
-  from: "2026-09-01", to: "2026-09-30",
-}, "statement.pdf");
-```
-
-```go Go
-_, err := client.Download("/transactions/export", hevn.Query{
-	"kind": "statement", "bankId": "bnk_88Hq3T", "format": "pdf",
-	"from": "2026-09-01", "to": "2026-09-30",
-}, "statement.pdf")
+```typescript TypeScript
+const updated = await hevn.patch(`/transactions/${transactionId}`, {
+  memo: "Invoice INV-2026-114",
+  documentIds: [documentId],
+});
 ```
 
 </CodeGroup>
 
-The `download` helper is in the [reference client](/developers/reference/client#download-an-export).
+The response has `id`, `tag`, `memo` and `attachments`. See [Update transaction tag, memo and attachments](/api-reference/transactions/update-transaction-tag-memo-and-attachments).
+
+## Exports
+
+`GET /api/v1/transactions/export` streams a file of the filtered ledger. `format` is `csv`, `xlsx` or `pdf`. `scope` is `all`, `bank`, `fiat` or `crypto`, and `bank` needs one `bankAccountId`. The range uses `fromDate` and `toDate`.
+
+<CodeGroup>
+
+```bash cURL
+curl "$HEVN_API/transactions/export?format=csv&scope=all&fromDate=2026-11-01T00:00:00Z&toDate=2026-11-30T23:59:59Z" \
+  -H "Authorization: Bearer $HEVN_API_KEY" \
+  -o transactions.csv
+```
+
+```typescript TypeScript
+await download(hevn, "/transactions/export", {
+  format: "csv",
+  scope: "all",
+  fromDate: "2026-11-01T00:00:00Z",
+  toDate: "2026-11-30T23:59:59Z",
+}, "transactions.csv");
+```
+
+</CodeGroup>
+
+The `download` helper is in the [HTTP client](/developers/reference/client). The route has a rate limit and returns `429` over it ([Export transactions](/api-reference/transactions/export-transactions)).
+
+## Sync
+
+`POST /api/v1/transactions/sync` runs the full sync of the account: ingest from the partner bank and the chains, projection, status refresh and backfill. It returns `{ "projected": 3 }`, the number of projected rows.
+
+Reads do not refresh the ledger. Call sync once before a walk when a transfer made outside your integration must be visible. The limit is 6 calls per minute per IP address, and a burst returns `429` ([Rate limits](/developers/conventions#rate-limits)).
 
 ## Reconcile
 
-1. Store the newest `createdAt` you have processed, per client, and per `accountId` when you reconcile accounts apart.
-2. Request `from=<watermark>` and walk the cursor to the end.
-3. Match your records on `id`, and a payout on the `transactionId` its read returns.
+1. Store the newest `time` you have processed, per account, and per `accountId` when you reconcile accounts apart.
+2. Request `fromDate=<watermark>` with `sortBy=date` and `sortOrder=asc`, and walk the offset to the end.
+3. Match your records on `id`.
 4. Move the watermark after the walk completes. Ids are stable, so an overlapping replay is safe.
 
-A row appears once the partner bank reports the payment or the chain confirms the transfer. Until then, read the payin or payout by its id. A `pending` row is not an error.
-
-### Refresh the ledger
-
-`POST /dapi/v1/transactions/sync` refreshes one client's ledger from the partner bank and the chains its money moved over ([Refresh the ledger](/api-reference/transactions/refresh-the-clients-ledger-from-its-sources)).
-
-```json Response: 200
-{ "syncedAt": "2026-09-19T12:04:11Z", "written": 3 }
-```
-
-Reads do not refresh the ledger. When a transfer made outside your integration must be visible, call sync once before a walk. The route is rate-limited.
+A `pending` row is not an error.
 
 <Card title="Next: Escrow" icon="arrow-right" href="/developers/escrow" />

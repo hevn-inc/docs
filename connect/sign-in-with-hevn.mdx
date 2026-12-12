@@ -1,31 +1,66 @@
 ---
 title: "Sign in with HEVN: link, approve and verify clients"
 sidebarTitle: "Sign in with HEVN"
-description: "Open the HEVN sign-in window to link a customer's account, approve a payout, or verify an individual, then exchange the code and handle the callback."
+description: "Open the HEVN sign-in window to link a customer's account, approve a payout or verify an individual, then exchange the code and read the redirect."
 ---
 
-Sign in with HEVN is a HEVN-hosted popup. In it your customer links a HEVN account to your integrator account, approves a payout, or verifies their identity. Create a session with `POST /dapi/v1/connect/sessions` and open its `url` in the popup.
+Sign in with HEVN is a HEVN-hosted popup. In it your customer links a HEVN account to you, approves a payout or verifies their identity. Create a session with `POST /api/v1/connect/sessions` and open its `url` in the popup.
 
-The holder signs in with Google or a one-time email code. The window shows no separate consent screen and no HEVN product screens.
+The holder signs in with Google or a one-time email code. The window names your product and shows no other HEVN screens.
 
-## Configure the window
+## Allowed sites
 
-In the HEVN app, open **Settings → Partner program → Developer keys**. In the **Sign-in window** card, **Allowed sites** lists the origins the window may return to.
+The window returns only to origins you list. In the HEVN app open **Partner Program**, then the **Connect** tab. In the "Sign-in window" section, add each origin to the "Allowed sites" field.
 
-- An origin is `https://host`, or `http://localhost:<port>` and `http://127.0.0.1:<port>` in development, with no path or query.
+- An origin is `https://host[:port]`, or `http://localhost:<port>` and `http://127.0.0.1:<port>` in development, with no path or query.
 - The list holds up to 20 origins. An empty list allows no session.
-- Removing an origin stops the sessions already issued for it.
-- HEVN sets the title, logo, colours and theme on request. The API and the session URL cannot change them.
+- Removing an origin ends the sessions already issued for it.
+- HEVN sets the title, logo, colours and theme on request. The API cannot change them.
 
-Serve one static [callback page](#the-callback-page) from an allowed origin.
+Serve one static [callback page](#callback-page) from an allowed origin. The key that creates sessions needs `user:partner` and an active client partner behind it ([Partner program](/developers/clients#partner-program)). Without the role, the session and link routes return `403 client_creation_not_enabled`.
 
-Until HEVN [activates your integrator account](/developers/sandbox#what-hevn-must-enable), `POST /dapi/v1/connect/sessions` and `POST /dapi/v1/clients/link` return `403 client_creation_not_enabled`.
+## Sessions
 
-## Link an account
+`POST /api/v1/connect/sessions` returns a signed URL for one `action`. Call it from your server with your API key and without `X-Hevn-Account`.
 
-### 1. Open the popup
+| Field | Notes |
+| --- | --- |
+| `action` | `link`, `sign` or `verify` |
+| `payoutId` | Required for `sign`: the payout's `quoteId`. Refused for other actions |
+| `clientId` | Required for `verify`: a linked individual's `cl_…` id. Refused for other actions |
+| `redirectUri` | `https`, or `http` on `localhost` or `127.0.0.1`, with no fragment |
 
-Open an empty window in the click handler, before any `await`, then navigate it to the session `url`. Browsers block a popup opened later.
+A `redirectUri` whose origin is not in your allowed sites returns `403 redirect_uri_not_allowed`.
+
+<CodeGroup>
+
+```bash cURL
+curl -X POST "$HEVN_API/connect/sessions" \
+  -H "Authorization: Bearer $HEVN_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"action":"link","redirectUri":"https://app.example.com/hevn/callback"}'
+```
+
+```typescript TypeScript
+const session = await hevn.post("/connect/sessions", {
+  action: "link",
+  redirectUri: "https://app.example.com/hevn/callback",
+});
+```
+
+</CodeGroup>
+
+```json
+{
+  "url": "https://sandbox.gethevn.com/connect?session=eyJhbGciOiJFUzI1NiIs…",
+  "state": "pQ8v2Zr0cJ3mX7tLkN1wA5yHs9dE4fBq",
+  "expiresAt": "2026-12-12T10:14:11Z"
+}
+```
+
+HEVN binds the URL to your account, the action, the payout or client, and `redirectUri`. The session lasts 10 minutes. `state` comes back unchanged on the redirect. See [Create a sign-in window session](/api-reference/partners-and-connect/create-a-sign-in-window-session).
+
+Open an empty window in the click handler, before any `await`, then navigate it to `url`. Browsers block a popup opened later.
 
 ```javascript Browser
 button.addEventListener("click", async () => {
@@ -44,57 +79,15 @@ button.addEventListener("click", async () => {
 });
 ```
 
-### 2. Create a session
+To sign the holder in with an email you hold, add `login_hint` to `url` before you navigate the popup. The window sends a one-time code to that address. `login_hint` is not signed, so the code exchange below tells you which account signed in.
 
-Call `POST /dapi/v1/connect/sessions` from your server with your access token, without `X-Hevn-Account`. The `action` values and field rules are in [Create a sign-in window session](/api-reference/accounts/create-a-sign-in-window-session).
+## Link
 
-<CodeGroup>
+A `link` session ends with a one-time `code` on the redirect. Bind the sign-in to the browser that started it, then exchange the code on your server.
 
-```bash cURL
-curl -X POST "$HEVN_API/connect/sessions" \
-  -H "Authorization: Bearer $HEVN_ACCESS_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"action":"link","redirectUri":"https://app.example.com/hevn/callback"}'
-```
+Store `state` in an HttpOnly cookie when you create the session, and accept a code when the browser returns the same `state`.
 
-```python Python
-session = hevn.post("/connect/sessions", {
-    "action": "link",
-    "redirectUri": "https://app.example.com/hevn/callback",
-})
-```
-
-```javascript Node
-const session = await hevn.post("/connect/sessions", {
-  action: "link",
-  redirectUri: "https://app.example.com/hevn/callback",
-});
-```
-
-```go Go
-session, err := api.Post("/connect/sessions", hevn.Body{
-	"action":      "link",
-	"redirectUri": "https://app.example.com/hevn/callback",
-})
-```
-
-</CodeGroup>
-
-```json Response 201
-{
-  "url": "https://sandbox.gethevn.com/connect?session=eyJhbGciOiJFUzI1NiIs…",
-  "state": "pQ8v2Zr0cJ3mX7tLkN1wA5yHs9dE4fBq",
-  "expiresAt": "2026-09-17T10:14:11Z"
-}
-```
-
-HEVN signs `url` and binds it to your integrator account, the action, the payout or client, and `redirectUri`. It also binds a one-time nonce, returned as `state`.
-
-### 3. Bind the session to this browser
-
-Store `state` in an HttpOnly cookie when you create the session. Accept a code only when the browser returns the same `state` with that cookie.
-
-```javascript Node
+```typescript TypeScript
 app.post("/hevn/link/start", async (req, res) => {
   const session = await hevn.post("/connect/sessions", {
     action: "link",
@@ -107,63 +100,118 @@ app.post("/hevn/link/start", async (req, res) => {
 });
 ```
 
-### 4. Exchange the code
-
-Exchange the returned `code` from your server with `POST /dapi/v1/clients/link`. Its validity and retry rules are in [Connect an existing account](/api-reference/accounts/connect-an-existing-account).
+Exchange the code with `POST /api/v1/partner/clients/link`. The code is valid for 5 minutes and only for your account.
 
 <CodeGroup>
 
 ```bash cURL
-curl -X POST "$HEVN_API/clients/link" \
-  -H "Authorization: Bearer $HEVN_ACCESS_TOKEN" \
+curl -X POST "$HEVN_API/partner/clients/link" \
+  -H "Authorization: Bearer $HEVN_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"code":"eyJhbGciOiJFUzI1NiIs…"}'
 ```
 
-```python Python
-client = hevn.post("/clients/link", {"code": code})
-```
-
-```javascript Node
+```typescript TypeScript
 app.post("/hevn/link/finish", async (req, res) => {
   const attempt = verify(req.cookies.hevn_link);
   res.clearCookie("hevn_link", { path: "/hevn/link" });
   if (!attempt || !timingSafeEqual(attempt.state, req.body.state)) {
     return res.status(400).json({ code: "state_mismatch" });
   }
-  const client = await hevn.post("/clients/link", { code: req.body.code });
+  const client = await hevn.post("/partner/clients/link", { code: req.body.code });
   req.session.clientId = client.id;
   res.json({ signedIn: true });
 });
 ```
 
-```go Go
-client, err := api.Post("/clients/link", hevn.Body{"code": code})
+</CodeGroup>
+
+```json
+{
+  "id": "cl_9f2c1ab84d7e4f1fa3c65b0e7d9a2c41",
+  "status": "ready",
+  "email": "jane@acme.example",
+  "baseSmartWallet": "0x9b2e…",
+  "kybStatus": "notStarted",
+  …
+}
+```
+
+Store `id` on your server and send it in `X-Hevn-Account`. Do not accept it from the browser. The call gives your partner account an owner seat on the holder's account. See [Connect an existing account](/api-reference/partners-and-connect/connect-an-existing-account).
+
+| Response | Cause | Next |
+| --- | --- | --- |
+| `400 link_code_invalid` | The code is malformed or was issued for another account | Start a new sign-in |
+| `410 link_code_expired` | More than 5 minutes passed | Start a new sign-in |
+| `409 client_already_linked` | The account is linked to an integrator already | Do not retry |
+
+The same code again returns the same client.
+
+Only an account created after the session opened can be linked. The window signs out any HEVN session in the browser first, so the holder chooses the account.
+
+| The person signing in | Result |
+| --- | --- |
+| Has no HEVN account | A new account and a `code` |
+| Is already linked to you | A new `code` for the same client |
+| Has a HEVN account created before the session | Refused with `already_registered` |
+| Is linked to another integrator | Refused with `already_linked` |
+
+## Sign
+
+A `sign` session lets the holder approve one payout that waits for their signature. Book the payout first, then pass its `quoteId` as `payoutId` ([Book a payout](/connect/money-movement#book-a-payout)).
+
+```json
+{
+  "action": "sign",
+  "payoutId": "po_5c1e9a3b8d7f4a20b6e1c4d9a2f70e38",
+  "redirectUri": "https://app.example.com/hevn/callback"
+}
+```
+
+Prefix the `quoteId` with `po_`, as the window expects. The route returns `404 payout_not_found` when the payout does not belong to a client linked to you, and `409 payout_not_awaiting_signature` when it no longer waits.
+
+The holder signs in, then sees the amount and who requested the payout. Their wallet signs the debit. The redirect carries `status=submitted`, `payout` and `reference`.
+
+If the payout was no longer waiting when the window opened, no signature is made and `status` holds its current value. Do not act on the redirect. Read the payout ([Open the window](/connect/money-movement#open-the-window)).
+
+## Verify
+
+A `verify` session runs the identity check of a linked individual in the window. A business client verifies through [KYB](/developers/clients#verification).
+
+<CodeGroup>
+
+```bash cURL
+curl -X POST "$HEVN_API/connect/sessions" \
+  -H "Authorization: Bearer $HEVN_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"action":"verify","clientId":"cl_9f2c1ab84d7e4f1fa3c65b0e7d9a2c41","redirectUri":"https://app.example.com/hevn/callback"}'
+```
+
+```typescript TypeScript
+const session = await hevn.post("/connect/sessions", {
+  action: "verify",
+  clientId: client.id,
+  redirectUri: "https://app.example.com/hevn/callback",
+});
 ```
 
 </CodeGroup>
 
-```json Response 200
-{ "id": "cl_7YQ2Kf3mN8", "status": "ready", … }
-```
+The route returns `404 client_not_found` for a client that is not linked to you, and `409 verification_not_applicable` for a business or an account with no declared type. The holder must sign in to that exact account, otherwise the window returns `account_mismatch`.
 
-The response is the [client record](/developers/clients). Store `id` on your server and send it in `X-Hevn-Account`. Do not accept it from the browser.
+The redirect carries `status`. It is a hint, because a review can finish after the window closes.
 
-On `400 link_code_invalid` or `410 link_code_expired`, start a new sign-in. Do not retry `409 client_already_linked`.
+| `status` | Meaning | Next |
+| --- | --- | --- |
+| `approved` | Verified | Read the client |
+| `inReview` | Submitted | Poll the client |
+| `actionRequired` | Something is missing | Open a new `verify` session |
+| `rejected` | Declined | n/a |
+| `notStarted` | The holder left before submitting | Open a new `verify` session |
 
-### Pass a known email
+Read `verifiedAt` on `GET /api/v1/partner/clients/{clientId}` ([Verify an individual](/developers/clients#verify-an-individual)). In the sandbox, `POST /api/v1/sandbox/kyb/status` verifies the account in tests ([Decide KYB](/developers/sandbox#decide-kyb)).
 
-To sign the holder in with an email you hold, add `login_hint` to the session URL. Do it before you navigate the popup.
-
-```javascript Browser
-const opened = new URL(url);
-opened.searchParams.set("login_hint", "jane@acme.example");
-popup.location.href = opened.toString();
-```
-
-The window sends a one-time code to that address, and the holder cannot change it. `login_hint` is not signed and does not prove who signed in. `POST /dapi/v1/clients/link` returns the account that did.
-
-## The callback page
+## Callback page
 
 The window finishes by navigating to `redirectUri` with `state` and the result in the query string.
 
@@ -174,7 +222,7 @@ The window finishes by navigating to `redirectUri` with `state` and the result i
 | `verify` | `status` |
 | Refused | `error` |
 
-The callback page posts the query to the opener over a `BroadcastChannel`, because `window.opener` is `null` after Google sign-in.
+The callback page posts the query to the opener over a `BroadcastChannel`, because `window.opener` is `null` after a Google sign-in.
 
 ```html callback.html
 <!doctype html>
@@ -191,7 +239,7 @@ The callback page posts the query to the opener over a `BroadcastChannel`, becau
 </script>
 ```
 
-The opener resolves on the result whose `state` matches its session.
+The opener resolves on the result whose `state` matches its session. A `BroadcastChannel` reaches pages of one origin, so serve the callback page from the opener's origin.
 
 ```javascript Browser
 function hevnResult(url, popup, timeoutMs = 10 * 60_000) {
@@ -212,117 +260,21 @@ function hevnResult(url, popup, timeoutMs = 10 * 60_000) {
 }
 ```
 
-A `BroadcastChannel` reaches pages of one origin, so serve the callback page from the opener's origin. Matching `state` in the browser routes the result and does not authenticate it. The cookie check in [step 3](#3-bind-the-session-to-this-browser) does.
-
-<Note>
-  [hevn-inc/dapi-sdk](https://github.com/hevn-inc/dapi-sdk) has this browser code as `HevnConnect`. The repository is a reference and is not a supported package.
-</Note>
-
-## Who can be linked
-
-An account can be linked only if it was created in the sign-in window. The window signs out any HEVN session in the browser before each `link` sign-in, so the holder chooses the account.
-
-| The person signing in | Result |
-| --- | --- |
-| Has no HEVN account | A new account and a `code`. |
-| Is already linked to you | A new `code` for the same client. Use this to log a returning customer in. |
-| Has a HEVN account not created in the window | Refused with `already_registered`. The window offers to open HEVN. |
-| Is linked to another integrator | Refused with `already_linked`. |
-
-The window names your product. It tells the holder that you can see balances, request virtual accounts and prepare transfers. It also says that the holder approves each transfer in the window.
-
-## Approve a payout
-
-A payout booked for a linked client returns `authorization: "client"`, and the holder signs it. Create a `sign` session with the call from [step 2](#2-create-a-session) and open the popup as for a link.
-
-```json POST /dapi/v1/connect/sessions
-{
-  "action": "sign",
-  "payoutId": "po_6d21…",
-  "redirectUri": "https://app.example.com/hevn/callback"
-}
-```
-
-The route returns `404 payout_not_found` when the payout does not belong to a client linked to you. It returns `409 payout_not_awaiting_signature` when the payout is no longer `awaitingSignature`.
-
-The holder signs in, or reuses a HEVN session open in that browser. The window shows the amount, the contact's name and who requested the payout. The holder's wallet signs the debit.
-
-The callback receives `status=submitted`, `payout=po_…` and, when the debit was sent, `reference`. If the payout was no longer waiting when the window opened, nothing is signed. The callback receives its current `status`.
-
-Do not act on the redirect. Read `GET /dapi/v1/payouts/{payoutId}` with the client in `X-Hevn-Account` and follow it to `settled` ([Money movement](/connect/money-movement#track-the-payout)).
-
-## Verify an individual
-
-A linked individual verifies their identity in a `verify` session. HEVN does not issue a verification link to you. A business client verifies through [KYB](/developers/clients#write-the-document).
-
-Create a `verify` session when a virtual account has the [`verification_required` blocker](/developers/virtual-accounts#what-still-blocks-it), and open the popup as for a link.
-
-<CodeGroup>
-
-```bash cURL
-curl -X POST "$HEVN_API/connect/sessions" \
-  -H "Authorization: Bearer $HEVN_ACCESS_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"action":"verify","clientId":"cl_7YQ2Kf3mN8","redirectUri":"https://app.example.com/hevn/callback"}'
-```
-
-```python Python
-session = hevn.post("/connect/sessions", {
-    "action": "verify",
-    "clientId": client_id,
-    "redirectUri": "https://app.example.com/hevn/callback",
-})
-```
-
-```javascript Node
-const session = await hevn.post("/connect/sessions", {
-  action: "verify",
-  clientId,
-  redirectUri: "https://app.example.com/hevn/callback",
-});
-```
-
-```go Go
-session, err := api.Post("/connect/sessions", hevn.Body{
-	"action":      "verify",
-	"clientId":    clientID,
-	"redirectUri": "https://app.example.com/hevn/callback",
-})
-```
-
-</CodeGroup>
-
-The route returns `404 client_not_found` for a client that does not exist or is not linked to you. It returns `409 verification_not_applicable` for a business client. For a verified client, the window says so and returns `status=approved`.
-
-The identity check runs in the window. When the holder finishes or closes it, the callback receives `status`.
-
-| `status` | Meaning | Next |
-| --- | --- | --- |
-| `approved` | Verified. | Read the client. |
-| `inReview` | Submitted and under review. | Poll the client. |
-| `actionRequired` | Something is missing. | Open a new `verify` session when the holder is ready. |
-| `rejected` | Refused. | n/a |
-| `notStarted` | The holder left before submitting. | Open a new `verify` session. |
-
-A review can finish after the window closes. Poll [`verifiedAt`](/developers/clients) on `GET /dapi/v1/client`, or poll `GET /dapi/v1/banks/{product}`.
-
-In the sandbox the window accepts test documents. In automated tests, verify an individual with [`POST /dapi/v1/sandbox/kyb/status`](/developers/sandbox#decide-a-kyb-application).
+Matching `state` in the browser routes the result. The cookie check in [Link](#link) authenticates it.
 
 ## Errors
 
-The window returns a refusal as `error` on the redirect. API errors are in the [error reference](/developers/reference/errors).
-
-A session that is invalid or expired when it opens sends no result. The window shows "This link has expired or is invalid". Stop waiting at `expiresAt` and close the popup.
+The window returns a refusal as `error` on the redirect. A session that is invalid or expired when it opens sends no result, so stop waiting at `expiresAt` and close the popup. API errors are in the [error reference](/developers/reference/errors#clients-and-sign-in-window).
 
 | `error` | Cause | Next |
 | --- | --- | --- |
-| `access_denied` | The holder cancelled. | Let them try again. |
-| `already_registered` | The Google account has a HEVN account not created in the window. | Ask the customer to use another Google account. |
-| `already_linked` | The account is linked to another integrator. | Do not retry. |
-| `account_mismatch` | `verify`: the holder signed in to an account other than the session's client. | Ask the holder to use the linked account. |
-| `not_found` | `sign`: the holder does not hold the payout, or it is not linked to you. Usually the wrong Google account. | Ask the holder to use the linked account. |
-| `unsupported` | The payout cannot be approved in the window. | See [Approve the payout](/connect/money-movement#approve-the-payout). |
-| `expired` | The session expired while the holder was in the window. | Create a new session. |
-| `failed` | Any other failure. | Create a new session. |
+| `access_denied` | The holder cancelled | Let them try again |
+| `already_registered` | The account was created before the session | Ask for an account created in the window |
+| `already_linked` | The account is linked to another integrator | Do not retry |
+| `account_mismatch` | `verify`: the holder signed in to another account | Ask the holder to use the linked account |
+| `not_found` | `sign`: the holder does not hold the payout, or it is not linked to you | Ask the holder to use the linked account |
+| `unsupported` | The payout has no debit the window can sign | Read the payout and book it again |
+| `expired` | The session expired while the holder was in the window | Create a new session |
+| `invalid_request`, `failed` | The session or the request was refused | Create a new session |
 
 <Card title="Next: Money movement" icon="arrow-right" href="/connect/money-movement" />

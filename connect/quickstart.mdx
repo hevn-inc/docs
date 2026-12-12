@@ -4,16 +4,15 @@ sidebarTitle: "Quickstart"
 description: "Link a client through the HEVN sign-in window in the sandbox, fund its wallet, and settle a payout that the account holder approves in the window."
 ---
 
-Link one client, fund its wallet and settle one holder-approved payout in the sandbox. Start by logging in with `POST /dapi/v1/auth/challenge` and `POST /dapi/v1/auth/token`.
+Link one client, fund its wallet and settle one holder-approved payout in the sandbox. Start by creating an API key with `user:partner` in the sandbox app.
 
 ## Before you start
 
-1. Sign up at [`https://sandbox.gethevn.com`](https://sandbox.gethevn.com).
-2. Open **Settings → Partner program → Developer keys** and create a developer key. Set its [IP allowlist](/developers/authentication#the-ip-allowlist) to your machine's egress address.
-3. Save the private key to `$HEVN_KEY_PEM` with mode `0600`.
-4. In the Sign-in window card, add `http://localhost:8080` under **Allowed sites** and save.
-5. Have a second Google account with no HEVN sandbox account. Linking an existing account fails with `already_registered`.
-6. Set the environment and install the dependencies.
+1. Ask HEVN for [sandbox access](/developers/sandbox#get-access). Your account becomes a client partner.
+2. Sign in at [`https://sandbox.gethevn.com`](https://sandbox.gethevn.com). Open Agent Controls and create an API key with `user:read`, `user:write`, `user:partner` and `user:sandbox`. Set its allowed IPs to your machine's egress address ([Create a key](/developers/authentication#create-a-key)).
+3. Open **Partner Program**, then **Connect**. In "Sign-in window", add `http://localhost:8080` under "Allowed sites" and save.
+4. Have an email address with no HEVN sandbox account. Linking an older account fails with `already_registered`.
+5. Set the environment and install the dependencies.
 
 import Env from "/snippets/env.mdx";
 import Install from "/snippets/install.mdx";
@@ -28,10 +27,6 @@ import SandboxCaps from "/snippets/sandbox-caps.mdx";
 ## Steps
 
 <Steps>
-  <Step title="Log in">
-    Run the login code in [Sessions](/developers/authentication#sessions). Export `accessToken` as `HEVN_ACCESS_TOKEN` and `userId` as `HEVN_USER_ID`. The Python, Node and Go tabs use the [reference client](/developers/reference/client).
-  </Step>
-
   <Step title="Serve the two pages">
     Save both files in an empty folder and serve it on the allowed origin.
 
@@ -75,311 +70,227 @@ import SandboxCaps from "/snippets/sandbox-caps.mdx";
   </Step>
 
   <Step title="Create a link session">
-    Call `POST /dapi/v1/connect/sessions` with `action: "link"`. Do not send `X-Hevn-Account`.
+    Call `POST /api/v1/connect/sessions` with `action: "link"`. Do not send `X-Hevn-Account`. Keep `state`.
 
     <CodeGroup>
 
     ```bash cURL
     curl -s -X POST "$HEVN_API/connect/sessions" \
-      -H "Authorization: Bearer $HEVN_ACCESS_TOKEN" -H "Content-Type: application/json" \
-      -d '{"action":"link","redirectUri":"http://localhost:8080/callback.html"}' | jq -r .url
+      -H "Authorization: Bearer $HEVN_API_KEY" -H "Content-Type: application/json" \
+      -d '{"action":"link","redirectUri":"http://localhost:8080/callback.html"}'
     ```
 
-    ```python Python
-    session = hevn.post("/connect/sessions", {
-        "action": "link", "redirectUri": "http://localhost:8080/callback.html",
-    })
-    print(session["url"])
-    ```
-
-    ```javascript Node
+    ```typescript TypeScript
     const session = await hevn.post("/connect/sessions", {
-      action: "link", redirectUri: "http://localhost:8080/callback.html",
+      action: "link",
+      redirectUri: "http://localhost:8080/callback.html",
     });
-    console.log(session.url);
-    ```
-
-    ```go Go
-    session, err := api.Post("/connect/sessions", hevn.Body{
-    	"action": "link", "redirectUri": "http://localhost:8080/callback.html",
-    })
-    fmt.Println(session.Str("url"))
+    console.log(session.url, session.state);
     ```
 
     </CodeGroup>
 
-    ```json Response
-    { "url": "https://sandbox.gethevn.com/connect?session=eyJ…", … }
+    ```json
+    {
+      "url": "https://sandbox.gethevn.com/connect?session=eyJ…",
+      "state": "pQ8v2Zr0cJ3mX7tLkN1wA5yHs9dE4fBq",
+      "expiresAt": "2026-12-12T10:14:11Z"
+    }
     ```
 
     | Error | Cause |
     | --- | --- |
-    | `403 redirect_uri_not_allowed` | `http://localhost:8080` is not an allowed site. |
-    | `403 client_creation_not_enabled` | Your account is [not an active integrator](/developers/sandbox#what-hevn-must-enable). |
+    | `403 redirect_uri_not_allowed` | `http://localhost:8080` is not an allowed site |
+    | `403 client_creation_not_enabled` | Your account is not an active client partner |
   </Step>
 
   <Step title="Sign in as the customer">
-    Paste the URL into the page within 10 minutes, click **Open HEVN** and sign in with the second Google account. The page shows the result.
+    Paste `url` into the page within 10 minutes, click **Open HEVN** and sign in with the new email address. The page shows the result.
 
     ```json
-    { "code": "eyJhbGciOiJFUzI1NiIs…", "state": "pQ8v2Zr0…" }
+    { "code": "eyJhbGciOiJFUzI1NiIs…", "state": "pQ8v2Zr0cJ3mX7tLkN1wA5yHs9dE4fBq" }
     ```
+
+    Continue when this `state` equals the one from the previous step. In production, keep `state` in an HttpOnly cookie ([Link](/connect/sign-in-with-hevn#link)).
   </Step>
 
   <Step title="Exchange the code">
-    Call `POST /dapi/v1/clients/link` with the code within 5 minutes.
+    Call `POST /api/v1/partner/clients/link` from your server with the code within 5 minutes.
 
     <CodeGroup>
 
     ```bash cURL
-    curl -s -X POST "$HEVN_API/clients/link" \
-      -H "Authorization: Bearer $HEVN_ACCESS_TOKEN" -H "Content-Type: application/json" \
-      -d '{"code":"eyJhbGciOiJFUzI1NiIs…"}' | jq '{id, status, baseSmartWallet}'
+    curl -s -X POST "$HEVN_API/partner/clients/link" \
+      -H "Authorization: Bearer $HEVN_API_KEY" -H "Content-Type: application/json" \
+      -d '{"code":"eyJhbGciOiJFUzI1NiIs…"}'
     ```
 
-    ```python Python
-    linked = hevn.post("/clients/link", {"code": code})
-    client = hevn.acting_as(linked["id"])
-    ready = poll_until(lambda: client.get("/client"),
-                       lambda seen: seen["status"] != "provisioning")
-    ```
-
-    ```javascript Node
-    const linked = await hevn.post("/clients/link", { code });
-    const client = hevn.actingAs(linked.id);
-    const ready = await pollUntil(() => client.get("/client"),
-      (seen) => seen.status !== "provisioning");
-    ```
-
-    ```go Go
-    linked, err := api.Post("/clients/link", hevn.Body{"code": code})
-    client := api.ActingAs(linked.Str("id"))
-    ready, err := hevn.PollUntil(
-    	func() (hevn.Payload, error) { return client.Get("/client") },
-    	func(seen hevn.Payload) bool { return seen.Str("status") != "provisioning" },
-    	2*time.Minute,
-    )
+    ```typescript TypeScript
+    const linked = await hevn.post("/partner/clients/link", { code });
+    const client = hevn.actingFor(linked.id);
     ```
 
     </CodeGroup>
 
-    ```json Response
-    { "id": "cl_7YQ2Kf3mN8", "status": "ready", "baseSmartWallet": "0x2f1c9d0b8a7e6532d41ac9f0b3e27d5581a4c6f9" }
+    ```json
+    { "id": "cl_9f2c1ab84d7e4f1fa3c65b0e7d9a2c41", "status": "ready", "baseSmartWallet": "0x9b2e…", … }
     ```
 
-    Export the id as `HEVN_CLIENT_ID`. While `status` is `provisioning`, poll `GET /dapi/v1/client` with the id in `X-Hevn-Account` every two seconds.
+    Export the id as `HEVN_ACCOUNT`. Your partner account now holds an owner seat on the client.
   </Step>
 
   <Step title="Fund the wallet">
-    Call [`POST /dapi/v1/sandbox/deposits`](/developers/sandbox#mint-money) with the client id in `X-Hevn-Account`.
+    Call [`POST /api/v1/sandbox/crypto/deposits`](/developers/sandbox#mint-tokens) with the client in `X-Hevn-Account`.
 
     <CodeGroup>
 
     ```bash cURL
-    curl -X POST "$HEVN_API/sandbox/deposits" \
-      -H "Authorization: Bearer $HEVN_ACCESS_TOKEN" \
-      -H "X-Hevn-Account: $HEVN_CLIENT_ID" \
+    curl -X POST "$HEVN_API/sandbox/crypto/deposits" \
+      -H "Authorization: Bearer $HEVN_API_KEY" \
+      -H "X-Hevn-Account: $HEVN_ACCOUNT" \
       -H "Idempotency-Key: quickstart-deposit-1" \
-      -H "Content-Type: application/json" -d '{"amount":"5.00","token":"USDC"}'
+      -H "Content-Type: application/json" -d '{"amount":"1.00","token":"USDC"}'
     ```
 
-    ```python Python
-    credit = client.post("/sandbox/deposits", {"amount": "5.00", "token": "USDC"},
-                            idempotency_key="quickstart-deposit-1")
-    ```
-
-    ```javascript Node
-    const credit = await client.post("/sandbox/deposits",
-      { amount: "5.00", token: "USDC" },
-      { idempotencyKey: "quickstart-deposit-1" });
-    ```
-
-    ```go Go
-    credit, err := client.Post("/sandbox/deposits", hevn.Body{"amount": "5.00", "token": "USDC"},
-    	hevn.IdempotencyKey("quickstart-deposit-1"))
+    ```typescript TypeScript
+    const credit = await client.post(
+      "/sandbox/crypto/deposits",
+      { amount: "1.00", token: "USDC" },
+      { idempotencyKey: "quickstart-deposit-1" },
+    );
     ```
 
     </CodeGroup>
+
+    ```json
+    { "depositId": "sbx_cd_6f1a9c2e4b7d3a85e0c1f2d49b7a6e53", "status": "completed", "token": "USDC", "amount": "1", … }
+    ```
 
     `200` means the tokens are in the wallet. On `202`, repeat the request with the same `Idempotency-Key`.
   </Step>
 
   <Step title="Read the balance">
-    Call `GET /dapi/v1/client/balance`. Without `X-Hevn-Account` the route returns `422`.
+    Call `GET /api/v1/balance` with the client in `X-Hevn-Account`.
 
     <CodeGroup>
 
     ```bash cURL
-    curl -s "$HEVN_API/client/balance" \
-      -H "Authorization: Bearer $HEVN_ACCESS_TOKEN" \
-      -H "X-Hevn-Account: $HEVN_CLIENT_ID" | jq
+    curl -s "$HEVN_API/balance" \
+      -H "Authorization: Bearer $HEVN_API_KEY" \
+      -H "X-Hevn-Account: $HEVN_ACCOUNT"
     ```
 
-    ```python Python
-    balance = client.get("/client/balance")
-    ```
-
-    ```javascript Node
-    const balance = await client.get("/client/balance");
-    ```
-
-    ```go Go
-    balance, err := client.Get("/client/balance")
+    ```typescript TypeScript
+    const balance = await client.get("/balance");
     ```
 
     </CodeGroup>
 
-    ```json Response
-    { "baseSmartWallet": "0x2f1c…", "accounts": [{ "account": "USDC", "balance": "5.000000" }], … }
+    ```json
+    { "accounts": [{ "chainId": "base", "balanceUsd": 1.0, "balanceByToken": { "USDC": "1.000000" }, … }], … }
     ```
   </Step>
 
   <Step title="Book a payout">
-    Read your wallet address from `GET /dapi/v1/client/balance` with `userId` from step 1 in `X-Hevn-Account`. Save it with `POST /dapi/v1/contacts`, then book `1.00` to it with `POST /dapi/v1/payouts`.
+    Save a wallet contact with `POST /api/v1/user/contacts`, quote `0.50` to it, then submit the quote ([Payouts](/developers/payouts)). Use any Base address you hold.
 
     <CodeGroup>
 
     ```bash cURL
-    export HEVN_OWN_WALLET=$(curl -s "$HEVN_API/client/balance" \
-      -H "Authorization: Bearer $HEVN_ACCESS_TOKEN" \
-      -H "X-Hevn-Account: $HEVN_USER_ID" | jq -r .baseSmartWallet)
-
-    export HEVN_CONTACT_ID=$(curl -s -X POST "$HEVN_API/contacts" \
-      -H "Authorization: Bearer $HEVN_ACCESS_TOKEN" -H "X-Hevn-Account: $HEVN_CLIENT_ID" \
+    export HEVN_CONTACT_ID=$(curl -s -X POST "$HEVN_API/user/contacts" \
+      -H "Authorization: Bearer $HEVN_API_KEY" -H "X-Hevn-Account: $HEVN_ACCOUNT" \
       -H "Content-Type: application/json" \
-      -d "{\"name\":\"Treasury\",\"crypto\":{\"chain\":\"base\",\"token\":\"USDC\",\"address\":\"$HEVN_OWN_WALLET\"}}" | jq -r .id)
+      -d '{"name":"Treasury","crypto":{"chain":"base","token":"USDC","address":"0x1111111111111111111111111111111111111111"}}' | jq -r .id)
 
-    curl -s -X POST "$HEVN_API/payouts" \
-      -H "Authorization: Bearer $HEVN_ACCESS_TOKEN" -H "X-Hevn-Account: $HEVN_CLIENT_ID" \
-      -H "Idempotency-Key: quickstart-payout-1" -H "Content-Type: application/json" \
-      -d "{\"contactId\":\"$HEVN_CONTACT_ID\",\"amount\":\"1.00\"}"
+    export HEVN_QUOTE_ID=$(curl -s -X POST "$HEVN_API/balance/payout/quote" \
+      -H "Authorization: Bearer $HEVN_API_KEY" -H "X-Hevn-Account: $HEVN_ACCOUNT" \
+      -H "Content-Type: application/json" \
+      -d "{\"contactId\":\"$HEVN_CONTACT_ID\",\"amount\":0.5,\"sourceAccount\":\"USDC\"}" | jq -r .quoteId)
+
+    curl -s -X POST "$HEVN_API/balance/payout/quote/submit" \
+      -H "Authorization: Bearer $HEVN_API_KEY" -H "X-Hevn-Account: $HEVN_ACCOUNT" \
+      -H "Content-Type: application/json" \
+      -d "{\"quoteId\":\"$HEVN_QUOTE_ID\"}"
     ```
 
-    ```python Python
-    own_wallet = hevn.acting_as(user_id).get("/client/balance")["baseSmartWallet"]
-    contact = client.post("/contacts", {
-        "name": "Treasury",
-        "crypto": {"chain": "base", "token": "USDC", "address": own_wallet},
-    })
-    payout = client.post("/payouts", {"contactId": contact["id"], "amount": "1.00"},
-                            idempotency_key="quickstart-payout-1")
-    ```
-
-    ```javascript Node
-    const { baseSmartWallet: ownWallet } = await hevn.actingAs(userId).get("/client/balance");
-    const contact = await client.post("/contacts", {
+    ```typescript TypeScript
+    const contact = await client.post("/user/contacts", {
       name: "Treasury",
-      crypto: { chain: "base", token: "USDC", address: ownWallet },
+      crypto: { chain: "base", token: "USDC", address: "0x1111111111111111111111111111111111111111" },
     });
-    const payout = await client.post("/payouts", { contactId: contact.id, amount: "1.00" },
-      { idempotencyKey: "quickstart-payout-1" });
-    ```
-
-    ```go Go
-    own, err := api.ActingAs(userID).Get("/client/balance")
-    contact, err := client.Post("/contacts", hevn.Body{
-    	"name":   "Treasury",
-    	"crypto": hevn.Body{"chain": "base", "token": "USDC", "address": own.Str("baseSmartWallet")},
-    })
-    payout, err := client.Post("/payouts", hevn.Body{"contactId": contact.Str("id"), "amount": "1.00"},
-    	hevn.IdempotencyKey("quickstart-payout-1"))
+    const quote = await client.post("/balance/payout/quote", {
+      contactId: contact.id,
+      amount: 0.5,
+      sourceAccount: "USDC",
+    });
+    const booked = await client.post("/balance/payout/quote/submit", { quoteId: quote.quoteId });
     ```
 
     </CodeGroup>
 
-    ```json Response
-    { "id": "po_6d21…", "status": "awaitingSignature", "authorization": "client", … }
+    ```json
+    { "status": "…", "executionContract": { "requiresExecution": true, … } }
     ```
 
-    `authorization: "client"` means the holder approves this payout. Export the id as `HEVN_PAYOUT_ID`.
-
-    A new [`Idempotency-Key`](/developers/conventions#idempotency-key) books a second payout.
+    `requiresExecution: true` means the payout is sent when the holder signs it.
   </Step>
 
   <Step title="Approve the payout">
-    Call `POST /dapi/v1/connect/sessions` with `action: "sign"` and the payout id, then open the URL from the page as in step 4.
+    Call `POST /api/v1/connect/sessions` with `action: "sign"` and `payoutId` set to `po_` plus the `quoteId`, then open the URL from the page as before.
 
     <CodeGroup>
 
     ```bash cURL
     curl -s -X POST "$HEVN_API/connect/sessions" \
-      -H "Authorization: Bearer $HEVN_ACCESS_TOKEN" -H "Content-Type: application/json" \
-      -d "{\"action\":\"sign\",\"payoutId\":\"$HEVN_PAYOUT_ID\",\"redirectUri\":\"http://localhost:8080/callback.html\"}" \
-      | jq -r .url
+      -H "Authorization: Bearer $HEVN_API_KEY" -H "Content-Type: application/json" \
+      -d "{\"action\":\"sign\",\"payoutId\":\"po_$HEVN_QUOTE_ID\",\"redirectUri\":\"http://localhost:8080/callback.html\"}"
     ```
 
-    ```python Python
-    session = hevn.post("/connect/sessions", {
-        "action": "sign", "payoutId": payout["id"],
-        "redirectUri": "http://localhost:8080/callback.html",
-    })
-    ```
-
-    ```javascript Node
-    const session = await hevn.post("/connect/sessions", {
-      action: "sign", payoutId: payout.id,
+    ```typescript TypeScript
+    const approval = await hevn.post("/connect/sessions", {
+      action: "sign",
+      payoutId: `po_${quote.quoteId}`,
       redirectUri: "http://localhost:8080/callback.html",
     });
     ```
 
-    ```go Go
-    session, err := api.Post("/connect/sessions", hevn.Body{
-    	"action": "sign", "payoutId": payout.Str("id"),
-    	"redirectUri": "http://localhost:8080/callback.html",
-    })
-    ```
-
     </CodeGroup>
 
-    Sign in with the second Google account and [approve the payout](/connect/sign-in-with-hevn#approve-a-payout). The page shows:
+    Sign in with the same email address and approve ([Sign](/connect/sign-in-with-hevn#sign)). The page shows:
 
     ```json
-    { "status": "submitted", "payout": "po_6d21…", … }
+    { "status": "submitted", "payout": "po_5c1e9a3b8d7f4a20b6e1c4d9a2f70e38", "reference": "0x…", "state": "…" }
     ```
   </Step>
 
   <Step title="Read the payout">
-    Do not act on the redirect. Poll `GET /dapi/v1/payouts/{payoutId}` until the status leaves `awaitingSignature` and `submitted`, then read `GET /dapi/v1/transactions`.
+    Do not act on the redirect. Poll `GET /api/v1/balance/transaction/status/{quote_id}` until `status` settles, then read `GET /api/v1/transactions`.
 
     <CodeGroup>
 
     ```bash cURL
-    curl -s "$HEVN_API/payouts/$HEVN_PAYOUT_ID" \
-      -H "Authorization: Bearer $HEVN_ACCESS_TOKEN" -H "X-Hevn-Account: $HEVN_CLIENT_ID" \
-      | jq '{status, transactionHash}'
+    curl -s "$HEVN_API/balance/transaction/status/$HEVN_QUOTE_ID" \
+      -H "Authorization: Bearer $HEVN_API_KEY" -H "X-Hevn-Account: $HEVN_ACCOUNT"
     ```
 
-    ```python Python
-    done = poll_until(lambda: client.get(f"/payouts/{payout['id']}"),
-                      lambda seen: seen["status"] not in ("awaitingSignature", "submitted"))
-    rows = client.get("/transactions", {"limit": 5})["items"]
-    ```
-
-    ```javascript Node
-    const done = await pollUntil(() => client.get(`/payouts/${payout.id}`),
-      (seen) => !["awaitingSignature", "submitted"].includes(seen.status));
-    const { items: rows } = await client.get("/transactions", { limit: 5 });
-    ```
-
-    ```go Go
-    done, err := hevn.PollUntil(
-    	func() (hevn.Payload, error) { return client.Get("/payouts/" + payout.Str("id")) },
-    	func(seen hevn.Payload) bool { s := seen.Str("status"); return s != "awaitingSignature" && s != "submitted" },
-    	2*time.Minute,
-    )
-    page, err := client.Get("/transactions", hevn.Query{"limit": "5"})
+    ```typescript TypeScript
+    const done = await pollUntil(
+      () => client.get(`/balance/transaction/status/${quote.quoteId}`),
+      (seen) => ["confirmed", "failed", "refunded", "expired"].includes(seen.status),
+    );
+    const page = await client.get("/transactions", { limit: 5 });
     ```
 
     </CodeGroup>
 
-    ```json Response
-    { "status": "settled", "transactionHash": "0x3a77…" }
+    ```json
+    { "quoteId": "5c1e9a3b8d7f4a20b6e1c4d9a2f70e38", "status": "confirmed", "fromAmount": 0.5, "destinationTxHash": "0x3a77…", … }
     ```
 
-    In the ledger row, `from` and `to` are both `1.000000 USDC`. To see the 1 USDC in your account, repeat step 7 with `$HEVN_USER_ID` in `X-Hevn-Account`.
+    The statuses are in [Track the payout](/developers/payouts#track-the-payout).
   </Step>
 </Steps>
 
-A transfer to `baseSmartWallet` and a payout to a wallet contact need a `ready` client and no verification. Account details and bank payouts need a verified client and an active [virtual account](/developers/virtual-accounts). A bank payout names that virtual account in [`bankId`](/developers/payouts#virtual-account-of-a-payout). A business verifies through a [KYB application](/developers/clients#write-the-document), and an individual in a [`verify` session](/connect/sign-in-with-hevn#verify-an-individual).
+Bank payouts and virtual accounts need a verified client ([Verification](/developers/clients#verification)).
 
 <Card title="Next: Sign in with HEVN" icon="log-in" href="/connect/sign-in-with-hevn" />

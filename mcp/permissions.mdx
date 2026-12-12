@@ -9,11 +9,12 @@ A connection gives one AI tool a set of permissions on the HEVN accounts you cho
 
 | Permission | Consent screen | What it allows |
 | --- | --- | --- |
-| `user:read` | View account data | Read balances, transactions, invoices, contacts, payroll, cards and account details |
-| `user:write` | Prepare payments and changes | Make account changes, such as invoices, contacts and payroll updates. Payments are prepared as requests for your approval. It does not send a payment |
-| `user:kyb` | Verification help | Read your business verification and your support and compliance chats. With `user:write`, also edit the verification, upload and file documents, submit it for review and reply to chats. Verification tools work where HEVN has turned them on for the account. Document contents and download links are not shared with the assistant |
+| `user:read` | View balances, transactions, invoices and account details | Read balances, transactions, invoices, contacts, payroll, cards and account details |
+| `user:write` | Prepare payments, invoices and other changes | Make account changes, such as invoices, contacts and payroll updates. Payments are prepared as requests for your approval. It does not send a payment |
+| `user:kyb` | Fill in KYB and review onboarding steps | Read your business verification and your support and compliance chats. With `user:write`, also edit the verification, upload and file documents, submit it for review and reply to chats. Verification tools work where HEVN has turned them on for the account. Document contents and download links are not shared with the assistant |
+| `user:pay` | Pay for paid tools from your Agentic Account and any free credit you have, within your limits | Run paid tools and pay for each call. Every other payment needs your approval. Paid tools work where HEVN has turned them on for the account |
 
-The consent screen lists the permissions your AI tool requests. HEVN grants `user:read` and `user:write` when a tool asks for none. A connection cannot gain a permission later. To add `user:kyb`, reconnect HEVN in your AI tool and allow it on the consent screen.
+The consent screen lists the permissions your AI tool requests. When a tool asks for none, HEVN offers `user:read`, `user:write` and `user:kyb`, and `user:pay` where paid tools are turned on. `user:partner` and `user:sandbox` are for API keys and never appear on the consent screen. A connection cannot gain a permission later. To add a permission, reconnect HEVN in your AI tool and allow it on the consent screen.
 
 ## Accounts
 
@@ -38,13 +39,27 @@ It can request turning off dual approval. Another owner or admin approves that r
 
 Payments it prepares appear under Inbox in the app. Money leaves only after you approve them there.
 
-To let a program send USDC with no approval step, use a capped key. That is a separate feature, described in [Remote transfers](/general/remote-transfers).
+To let a program send USDC with no approval step, use a remote transfer key. That is a separate feature, described in [Remote transfers](/general/remote-transfers).
+
+## API keys
+
+An API key is a static credential for a tool that cannot sign in with OAuth. It acts as the person who created it, within the permissions, accounts and allowed IPs chosen at creation.
+
+| Setting | Rule |
+| --- | --- |
+| Permissions | `user:read` is always on. Add `user:write`, `user:kyb` and `user:pay`. `user:partner` and `user:sandbox` are offered for API keys only |
+| Accounts | 1 to 50 |
+| Allowed IPs | Optional, up to 20 IPv4, IPv6 or CIDR entries |
+| Active keys | Up to 20 |
+| Expiry | 30 days without use |
+
+Create and revoke keys in Settings → Agent Controls, under API keys. A key without a permission a tool needs is refused with "This API key lacks the … permission". See [Connect your assistant](/mcp/setup#api-key) and [Authentication](/developers/authentication#api-keys).
 
 ## Session lifetime
 
 | Event | Result |
 | --- | --- |
-| You use the assistant | Access renews automatically |
+| You use the assistant | Access tokens last 1 hour and renew automatically |
 | The connection is unused for 30 days | The connection expires |
 | 90 days pass since you approved the connection | The connection ends. Connect again to continue |
 

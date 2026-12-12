@@ -1,12 +1,22 @@
 <CodeGroup>
 
+```typescript TypeScript
+import { writeFile } from "node:fs/promises";
+
+export async function download(hevn: Hevn, path: string, params: Record<string, string>, into: string) {
+  const response = await hevn.request(path, params);
+  if (!response.ok) {
+    const error = (await response.json())?.error ?? {};
+    throw new HevnError(response.status, error.code ?? "internal_error", error.message ?? "", error.details ?? {});
+  }
+  await writeFile(into, Buffer.from(await response.arrayBuffer()));
+  return into;
+}
+```
+
 ```python Python
-def download(self, path, params, into):
-    """A method on Hevn. The export route streams a file, and the other routes return JSON."""
-    headers = {"Authorization": f"Bearer {self.session.token()}"}
-    if self.client_id:
-        headers["X-Hevn-Account"] = self.client_id
-    with self.http.stream("GET", path, params=params, headers=headers) as response:
+def download(hevn, path, params, into):
+    with hevn.http.stream("GET", path, params=params, headers=hevn.headers()) as response:
         if response.status_code >= 400:
             response.read()
             raise HevnError(response.status_code, response.json())
@@ -16,40 +26,28 @@ def download(self, path, params, into):
     return into
 ```
 
-```javascript Node
-// A method on Hevn. The export route streams a file, and the other routes return JSON.
-export async function download(path, params, into) {
-  const url = new URL(this.api + path);
-  for (const [k, v] of Object.entries(params ?? {})) url.searchParams.set(k, String(v));
-  const headers = { authorization: `Bearer ${await this.session.token()}` };
-  if (this.clientId) headers["x-hevn-account"] = this.clientId;
-
-  const response = await fetch(url, { headers });
-  if (!response.ok) throw new HevnError(response.status, await response.json());
-  await writeFile(into, Buffer.from(await response.arrayBuffer()));
-  return into;
-}
-```
-
 ```go Go
-// Download streams an export to a file. The other routes return JSON.
-func (c *Client) Download(path string, query Query, into string) (string, error) {
-	res, err := c.HTTP.Do(c.request("GET", path, nil, Opts{Query: query}))
+func (c *Client) Download(path string, query url.Values, into string) error {
+	req, err := c.NewRequest("GET", path+"?"+query.Encode(), nil, "")
 	if err != nil {
-		return "", err
+		return err
+	}
+	res, err := c.HTTP.Do(req)
+	if err != nil {
+		return err
 	}
 	defer res.Body.Close()
 	if res.StatusCode >= 400 {
-		payload, status := decode(res)
-		return "", asAPIError(status, payload)
+		raw, _ := io.ReadAll(res.Body)
+		return DecodeError(res.StatusCode, raw)
 	}
 	file, err := os.Create(into)
 	if err != nil {
-		return "", err
+		return err
 	}
 	defer file.Close()
 	_, err = io.Copy(file, res.Body)
-	return into, err
+	return err
 }
 ```
 

@@ -1,317 +1,98 @@
 ---
-title: "Escrow API: hold funds on-chain, capture or refund"
+title: "Escrow API: open and read on-chain escrow deals"
 sidebarTitle: "Escrow"
-description: "Hold a buyer's funds in an on-chain escrow contract, then authorize, capture, void or refund them with signed actions, windows, fees and statuses."
+description: "Open a draft escrow deal and read its deals, actions and on-chain state with an API key, then sign each deal action in the HEVN app."
 ---
 
-An escrow deal holds a buyer's funds in an on-chain contract until you capture them for the seller. Create a deal with `POST /dapi/v1/escrow`, then drive it with the operator actions in [The matrix](#the-matrix).
+An escrow deal holds a payer's funds in an on-chain contract until they are captured for a receiver. Open a draft with `POST /api/v1/escrow`, then read it with `GET /api/v1/escrow/{escrow_id}`.
 
-```mermaid
-stateDiagram-v2
-    [*] --> draft: POST /dapi/v1/escrow
-    draft --> authorized: authorize
-    draft --> charged: charge
-    authorized --> partiallyCaptured: capture (part)
-    partiallyCaptured --> captured: capture (rest)
-    authorized --> captured: capture (all)
-    authorized --> voided: void
-    partiallyCaptured --> voided: void
-    authorized --> reclaimed: reclaim (after holdUntil)
-    partiallyCaptured --> reclaimed: reclaim
-    captured --> partiallyRefunded: refund
-    charged --> partiallyRefunded: refund
-    partiallyRefunded --> refunded: refund
-    captured --> refunded: refund
-    charged --> refunded: refund
-```
+## What a key can do
 
-Escrow routes are self-scoped and refuse `X-Hevn-Account` ([Acting as a client](/developers/authentication#acting-as-a-client)). A deal moves money between main wallets, and a sub account takes no part in it.
+A signing key refuses escrow intents with `403 signing_key_intent_refused` ([Refusals](/developers/signing#refusals)). Authorizing, capturing, voiding, reclaiming and refunding happen in the HEVN app.
 
-<Warning>
-  The buyer approves a deal with their key, and the [sign-in window](/connect/sign-in-with-hevn) does not offer escrow approvals. `POST /dapi/v1/escrow` with a buyer linked through Sign in with HEVN returns `403 account_not_controlled`. Contact HEVN before you build on escrow.
-</Warning>
-
-## Parties
-
-| Party | Role |
-| --- | --- |
-| Sender | A client, the buyer. Funds the deal and approves its spend permission. Can `reclaim` an uncaptured hold after `holdUntil`. |
-| Receiver | Another client, the seller. Receives what you capture. |
-| Operator | You. Signs `authorize`, `charge`, `capture`, `void` and `refund` with your developer key on your wallet. |
-
-The parties are different accounts. Sender and receiver are `ready` [clients](/developers/clients) linked to you through [Sign in with HEVN](/connect/sign-in-with-hevn). A referred account does not qualify. HEVN enables escrow for your account in both environments ([What HEVN must enable](/developers/sandbox#what-hevn-must-enable)).
-
-The deal uses each party's Base smart wallet address at creation. Its terms are hashed into an on-chain payment record and cannot be changed.
-
-## Amounts
-
-`capturableAmount` is held in the contract. `refundableAmount` is paid to the seller and still refundable. Choose the next action from `availableActions` and these two amounts.
-
-A draft not approved before `approveBy` stays `draft` with an empty `availableActions`. There is no `expired` status.
-
-Amounts use the [money format](/developers/conventions#money), for example `"100.000000"` for USDC. Field meanings are on [Read one escrow](/api-reference/escrow/read-one-escrow).
-
-## Windows
-
-HEVN converts `approveWithin`, `holdFor` and `refundableFor` into the deadlines in `windows` when it creates the deal. Each window starts when the previous one ends. `void` has no window and is available while `capturableAmount` is positive.
-
-Defaults, the duration format and the create refusals are on [Open an escrow](/api-reference/escrow/open-an-escrow-and-return-the-payers-approval).
-
-## Fees
-
-- `feeBps` on the deal is your fee ceiling. `capture` and `charge` take a fee up to it, paid to your Base smart wallet. There is no `feeReceiver` field.
-- `refund` returns the gross amount from your wallet. The fee is not taken back.
-- HEVN sponsors the gas for each action.
-
-## Run an order
-
-<Steps>
-  <Step title="Create the deal">
-    Call `POST /dapi/v1/escrow`. It moves no funds and prepares the approval that the buyer signs.
-
-    <CodeGroup>
-    ```python Python
-    deal = hevn.post("/escrow", {
-        "senderClientId": "cl_7YQ2Kf3mN8",
-        "receiverClientId": "cl_2ABxR9dL4m",
-        "token": "USDC",
-        "maxAmount": "100.00",
-        "approveWithin": "1h", "holdFor": "14d", "refundableFor": "90d",
-        "feeBps": 250,
-        "reference": {"orderId": "A-1187"},
-    }, idempotency_key="order-A-1187")
-    ```
-
-    ```javascript Node
-    const deal = await hevn.post("/escrow", {
-      senderClientId: "cl_7YQ2Kf3mN8",
-      receiverClientId: "cl_2ABxR9dL4m",
-      token: "USDC",
-      maxAmount: "100.00",
-      approveWithin: "1h", holdFor: "14d", refundableFor: "90d",
-      feeBps: 250,
-      reference: { orderId: "A-1187" },
-    }, { idempotencyKey: "order-A-1187" });
-    ```
-
-    ```go Go
-    deal, err := api.Post("/escrow", hevn.Body{
-    	"senderClientId":   "cl_7YQ2Kf3mN8",
-    	"receiverClientId": "cl_2ABxR9dL4m",
-    	"token":            "USDC",
-    	"maxAmount":        "100.00",
-    	"approveWithin":    "1h", "holdFor": "14d", "refundableFor": "90d",
-    	"feeBps":    250,
-    	"reference": hevn.Body{"orderId": "A-1187"},
-    }, hevn.IdempotencyKey("order-A-1187"))
-    ```
-    </CodeGroup>
-
-    ```json Response 201, Location: /dapi/v1/escrow/esc_5Qb4e17c9d
-    {
-      "id": "esc_5Qb4e17c9d",
-      "status": "draft",
-      "availableActions": ["approve"],
-      "maxAmount": "100.000000", "authorizedAmount": "0.000000",
-      "capturableAmount": "0.000000", "refundableAmount": "0.000000",
-      "windows": { "approveBy": "2026-09-17T11:04:11Z",
-                   "holdUntil": "2026-10-01T11:04:11Z",
-                   "refundableUntil": "2026-12-30T11:04:11Z" },
-      "action": { "action": "approve", "idempotencyKey": "order-A-1187",
-                  "status": "awaitingSignature",
-                  "approval": { "id": "a7c1…", "payload": "eyJ…",
-                                "expiresAt": "2026-09-17T10:05:11Z" } },
-      "…": "…"
-    }
-    ```
-
-    Read the deal until `availableActions` is `["authorize", "charge"]`. The buyer's approval is then on chain.
-  </Step>
-
-  <Step title="Authorize the hold">
-    Prepare `authorize` with `POST /dapi/v1/escrow/{escrowId}/actions`, then sign and confirm it as described in [Signing](/developers/signing). It moves the amount from the buyer's wallet into the contract. The wallet must hold the token when you confirm.
-
-    A deal accepts `authorize` once. An amount below `maxAmount` leaves the remainder unusable.
-
-    <CodeGroup>
-    ```python Python
-    action = hevn.post(f"/escrow/{deal['id']}/actions",
-                       {"action": "authorize", "amount": "100.00"},
-                       idempotency_key="order-A-1187-authorize")
-    hevn.post(f"/escrow/{deal['id']}/actions/order-A-1187-authorize/confirm",
-              {"signature": key.sign_payload(action["action"]["approval"]["payload"])})
-    ```
-
-    ```javascript Node
-    const action = await hevn.post(`/escrow/${deal.id}/actions`,
-      { action: "authorize", amount: "100.00" },
-      { idempotencyKey: "order-A-1187-authorize" });
-
-    await hevn.post(`/escrow/${deal.id}/actions/order-A-1187-authorize/confirm`,
-      { signature: key.signPayload(action.action.approval.payload) });
-    ```
-
-    ```go Go
-    action, err := api.Post("/escrow/"+deal.Str("id")+"/actions",
-    	hevn.Body{"action": "authorize", "amount": "100.00"},
-    	hevn.IdempotencyKey("order-A-1187-authorize"))
-
-    signature, err := key.SignPayload(action.Str("action.approval.payload"))
-    _, err = api.Post("/escrow/"+deal.Str("id")+"/actions/order-A-1187-authorize/confirm",
-    	hevn.Body{"signature": signature})
-    ```
-    </CodeGroup>
-
-    ```json Response 200
-    { "deal": { "status": "authorized", "capturableAmount": "100.000000",
-                "availableActions": ["capture", "void"], "…": "…" },
-      "action": { "action": "authorize", "status": "confirmed",
-                  "amount": "100.000000", "transactionHash": "0x3a77…", "…": "…" },
-      "events": [ { "name": "PaymentAuthorized", "amount": "100.000000",
-                    "transactionHash": "0x3a77…", "blockNumber": 19884412 } ] }
-    ```
-  </Step>
-
-  <Step title="Capture with your fee">
-    Before `holdUntil`, prepare and confirm `capture` the same way, with the body `{"action": "capture", "amount": "100.00", "feeBps": 250}` and the key `order-A-1187-capture`. You can repeat it up to `capturableAmount`.
-
-    The seller receives 97.50 USDC and your wallet receives 2.50. The deal is `captured` with `refundableAmount: "100.000000"`.
-  </Step>
-</Steps>
-
-## Cancel or refund
-
-| Case | Action | Status |
+| Operation | Needs | Use |
 | --- | --- | --- |
-| Cancelled before capture | `void` | `voided` |
-| Partly delivered | `capture` that part, then `void` | `partiallyCaptured`, then `voided`. The captured amount stays refundable. |
-| Returned after capture | `refund` | `partiallyRefunded`, then `refunded` |
-| Not captured before `holdUntil` | The buyer's `reclaim`, which you cannot send | `reclaimed` |
+| `GET /api/v1/escrow/config` | `user:read` | Chain, contract addresses, supported tokens and `approvalTtlSeconds` |
+| `POST /api/v1/escrow` | `user:write` | Open a draft with the acting account as payer |
+| `GET /api/v1/escrow` | `user:read` | List deals with a cursor and filters |
+| `GET /api/v1/escrow/{escrow_id}` | `user:read` | Read a deal, with `availableActions` |
+| `GET /api/v1/escrow/{escrow_id}/actions` | `user:read` | List the actions of a deal |
+| `GET /api/v1/escrow/{escrow_id}/actions/{action_id}` | `user:read` | Read one action |
+| `POST /api/v1/escrow/{escrow_id}/sync` | `user:write` | Re-read the deal from the chain. Limited to 30 per minute per account |
 
-Keep the deal's token in your wallet for refunds. If the wallet cannot cover the amount, `refund` returns `409 simulation_failed`.
+The two action reads work on your own account. With `X-Hevn-Account` naming another account they return `403 actor_not_authorized`.
 
-`void`, `refund` and `reclaim` remain available while your relationship with a client is paused or your profile is suspended.
+## Open a deal
 
-## The matrix
-
-Prepare an operator action with `POST /dapi/v1/escrow/{escrowId}/actions` and sign the returned payload. Then confirm it at `POST /dapi/v1/escrow/{escrowId}/actions/{idempotencyKey}/confirm`. The `amount` and `feeBps` rules are on [Prepare an escrow action](/api-reference/escrow/prepare-an-escrow-action-and-return-the-payload-to-sign).
-
-| Action | Allowed when | Resulting status |
-| --- | --- | --- |
-| `authorize` | Before `approveBy`, while no funds are collected | `authorized` |
-| `charge` | Before `approveBy`, while no funds are collected | `charged` |
-| `capture` | Before `holdUntil`, repeatable | `partiallyCaptured`, then `captured` |
-| `void` | While `capturableAmount` is positive | `voided` |
-| `refund` | Before `refundableUntil`, repeatable | `partiallyRefunded`, then `refunded` |
-
-`charge` is `authorize` and `capture` in one on-chain action, with no hold.
-
-## Prepare an action
-
-```json Request: POST /dapi/v1/escrow/esc_5Qb4e17c9d/actions, Idempotency-Key: order-A-1187-capture
-{ "action": "capture", "amount": "40.00", "feeBps": 250 }
-```
-
-```json Response 201
-{
-  "deal": { "id": "esc_5Qb4e17c9d", "status": "authorized", "…": "…" },
-  "action": { "action": "capture", "idempotencyKey": "order-A-1187-capture",
-              "status": "awaitingSignature", "amount": "40.000000", "…": "…",
-              "approval": { "id": "b1d0…", "payload": "eyJ…",
-                            "expiresAt": "2026-09-17T10:31:02Z" } }
-}
-```
-
-Confirm with `action.idempotencyKey` in the path. A replayed key returns the same record ([Idempotency-Key](/developers/conventions#idempotency-key)).
-
-## Confirm an action
-
-Sign the decoded bytes of `approval.payload` as described in [Signing](/developers/signing), then send the signature.
-
-```json Request: POST /dapi/v1/escrow/esc_5Qb4e17c9d/actions/order-A-1187-capture/confirm
-{ "signature": "MEUCIQDk3f8Zc0xq2w1Yv7pB9nH4mJ6sR2tL5uD8aE0cQ1oXgAIg…" }
-```
-
-| Response | Meaning | Next |
-| --- | --- | --- |
-| `200` | Mined. The body has the deal and its `events`. | Read `action.status`: `confirmed` or `reverted`. |
-| `202` with `pollUrl` | The action is `submitted`. `pollUrl` is the deal read. | Call `POST /dapi/v1/escrow/{escrowId}/sync` while the action is `signing` or `submitted`. |
-| `403 forbidden` | The developer key was deleted, or the IP is outside its [allowlist](/developers/authentication#the-ip-allowlist). The prepared action is unchanged. | Confirm from an allowlisted host. |
-| `403 account_not_controlled` | The action would sign on the buyer's wallet. | Confirm operator actions only. |
-| `410 approval_expired` | The approval closed, or none is open. | Prepare again with the same key. |
-| `409 approval_consumed` | The approval was already used. | Read the deal, then prepare again with the same key. |
-| `409 escrow_state_changed` | No capturable amount is left, or the payment was already collected. | Read the deal. Pick from `availableActions`. |
-
-`400 signature_invalid`, `503 bundler_rejected` and `503 bundler_unavailable` are handled as in [Retrying a confirm](/developers/signing#retrying-a-confirm).
-
-### Action in flight
-
-A signing wallet runs one on-chain action at a time across all its deals. While one is `signing` or `submitted`, the next prepare or confirm returns `409 action_in_flight` with no `details`.
-
-Queue actions per signing wallet and store the id of the deal in flight. Sync that deal before you retry.
-
-## Statuses
-
-`status` records the last transition. Choose the next action from `availableActions` ([Amounts](#amounts)).
-
-| Deal status | Meaning | Next |
-| --- | --- | --- |
-| `draft` | No funds held. The buyer's approval does not change the status. | `authorize` or `charge`, after the buyer's approval |
-| `authorized` | The hold is in the contract. | `capture` or `void` |
-| `charged` | Paid to the seller in one action. | `refund` |
-| `partiallyCaptured` | Part of the hold was paid to the seller. | `capture` or `void` |
-| `captured` | No capturable amount is left. | `refund` |
-| `voided` | The hold returned to the buyer. | `refund` if part was captured |
-| `reclaimed` | The buyer took the hold back after `holdUntil`. | `refund` if part was captured |
-| `partiallyRefunded` | Part was refunded from your wallet. | `refund` |
-| `refunded` | The paid amount was refunded from your wallet. | n/a |
-
-| Action status | Meaning | Next |
-| --- | --- | --- |
-| `awaitingSignature` | Prepared, with an open approval. | Sign and confirm within 60 seconds. |
-| `signing` | Confirm in progress. | Wait. Do not prepare again. |
-| `submitted` | Sent to the bundler, with no receipt yet. | Sync the deal as described in [Reads](#reads). |
-| `confirmed` | Mined and applied to the deal. | n/a |
-| `reverted` | Mined and reverted. No funds moved. | Read the deal. Prepare again with a new key. |
-| `failed` | Not sent to the bundler. | Prepare again with the same key. |
-| `dropped` | No receipt within the timeout. | Keep syncing. It can confirm for up to 24 hours. |
-| `superseded` | Replaced by a later prepare. | Ignore. |
-
-## Reads
-
-`GET /dapi/v1/escrow/{escrowId}` returns one deal with its last action. There is no action list.
-
-`GET /dapi/v1/escrow` lists the deals you operate ([List the escrows](/api-reference/escrow/list-the-escrows-this-account-operates)).
+Send `receiverUserId`, `operatorUserId`, `token`, `maxAmount` and three expiry times as Unix seconds.
 
 <CodeGroup>
 
 ```bash cURL
-curl "$HEVN_API/escrow?status=authorized&status=partiallyCaptured&limit=50" \
-  -H "Authorization: Bearer $HEVN_ACCESS_TOKEN"
+curl -X POST "$HEVN_API/escrow" \
+  -H "Authorization: Bearer $HEVN_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "receiverUserId": "0c5a7e12-4b1d-4f6a-9d3e-2a8b6c1f9e40",
+    "operatorUserId": "7d2f9b03-6e4a-4c1b-8a5d-3f0e1c2b7a96",
+    "token": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "maxAmount": "100000000",
+    "preApprovalExpiry": 1797000000,
+    "authorizationExpiry": 1797600000,
+    "refundExpiry": 1800000000,
+    "description": "Order 2041"
+  }'
 ```
 
-```python Python
-open_deals = hevn.get("/escrow?status=authorized&status=partiallyCaptured&limit=50")["items"]
-```
-
-```javascript Node
-const { items: openDeals } =
-  await hevn.get("/escrow?status=authorized&status=partiallyCaptured&limit=50");
-```
-
-```go Go
-page, err := api.Get("/escrow?status=authorized&status=partiallyCaptured&limit=50")
-openDeals := page.List("items")
+```typescript TypeScript
+const deal = await hevn.post("/escrow", {
+  receiverUserId: "0c5a7e12-4b1d-4f6a-9d3e-2a8b6c1f9e40",
+  operatorUserId: "7d2f9b03-6e4a-4c1b-8a5d-3f0e1c2b7a96",
+  token: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+  maxAmount: "100000000",
+  preApprovalExpiry: 1797000000,
+  authorizationExpiry: 1797600000,
+  refundExpiry: 1800000000,
+  description: "Order 2041",
+});
 ```
 
 </CodeGroup>
 
-Write a repeated `status` into the path, because the HTTP client's parameter map holds one value per name.
+```json
+{
+  "id": "e14b2c7a-9f30-4d8e-a1b6-5c7d0e3f8a21",
+  "status": "draft",
+  "capturableAmount": "0",
+  "refundableAmount": "0",
+  "availableActions": ["approve", "authorize", "charge"]
+}
+```
 
-`POST /dapi/v1/escrow/{escrowId}/sync` reconciles the deal with the chain and returns it with `consistent` ([Reconcile one escrow](/api-reference/escrow/reconcile-one-escrow-with-the-chain)).
+`maxAmount` is in the token's smallest unit. The expiries must not decrease from `preApprovalExpiry` to `refundExpiry`, and `preApprovalExpiry` must be in the future.
 
-## Errors
+The payer, receiver and operator must be three different HEVN accounts with a Base smart wallet. A violated rule returns `400`. See [Create Escrow Deal](/api-reference/escrow/create-escrow-deal) for every field.
 
-A closed window, a fee above the ceiling or an amount above the cap returns `400 invalid_request` with no `details`. There is no `window_closed` or `amount_out_of_range` code. Read the deal and pick from `availableActions`. Other codes are in [Errors](/developers/reference/errors#escrow).
+## List deals
 
-<Card title="Next: Sandbox" icon="flask" href="/developers/sandbox" />
+`GET /api/v1/escrow` returns `items` and `nextCursor`. `limit` takes 1 to 100 and defaults to 50.
+
+Filter with `role` (`sender`, `receiver` or `operator`), `status`, `sender`, `receiver` and `operator`. A cursor sent to another query returns `400 invalid_cursor` ([Pagination](/developers/conventions#pagination)).
+
+## Statuses
+
+| Status | Meaning | Next |
+| --- | --- | --- |
+| `draft` | The deal exists and no funds are held | Approve, authorize or charge it in the HEVN app |
+| `authorized` | Funds are held in the contract | Capture, void or reclaim in the app |
+| `charged` | Funds were paid to the receiver and can be refunded | Refund in the app |
+| `partially_captured` | Part of the held funds was paid to the receiver | Capture the rest or void in the app |
+| `captured` | All held funds were paid to the receiver | Refund in the app |
+| `voided` | The held funds returned to the payer | None |
+| `reclaimed` | The payer took the held funds back after the hold ended | None |
+| `partially_refunded` | Part of the paid amount returned to the payer | Refund the rest in the app |
+| `refunded` | All paid funds returned to the payer | None |
+
+After an action in the app, call `POST /api/v1/escrow/{escrow_id}/sync` to read the new state. Escrow errors are in [Errors](/developers/reference/errors#escrow).
+
+<Card title="Next: Sandbox" icon="arrow-right" href="/developers/sandbox" />

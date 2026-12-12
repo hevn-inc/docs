@@ -1,204 +1,106 @@
 ---
 title: "HEVN API conventions: ids, idempotency and limits"
 sidebarTitle: "Conventions"
-description: "Money format, ids, casing, idempotency keys, pagination, status codes, errors, rate limits and lifetimes that apply to every /dapi/v1 route of the API."
+description: "Formats, ids, idempotency keys, pagination, polling, errors, rate limits and lifetimes that apply to the /api/v1 routes of the HEVN API."
 ---
 
-All `/dapi/v1` routes share one format for money, ids, casing, idempotency and pagination, and one set of limits. Send amounts as decimal strings, and send an `Idempotency-Key` with `POST /dapi/v1/payouts` and other writes that book a payment.
+The `/api/v1` routes share one casing, one error envelope and one set of rate limits. Read the type of each field on its REST API page, then send writes that create something with an `Idempotency-Key` where the route takes one.
 
-## Money
-
-An amount is a decimal string in the major unit of the asset: `"500.00"`, `"0.9247"`, `"1204.500000"`. Do not send a fractional JSON number, an atomic-unit integer or exponent notation. Rates use the same format. `feeBps` is an integer number of basis points.
-
-Precision depends on the route:
-
-| Route | Too many digits |
-| --- | --- |
-| Escrow, sandbox credits and payouts | More decimals than the token allows return `422 validation_failed` with `details.fields[0].code = "amount_precision"`. A payout checks `amount` against the source token. |
-| Payins, swaps and payouts | An amount with more than 15 significant digits can return `422 amount_precision_unsupported` with `details.field`. |
-
-A payin, swap or payout takes `amount`, the side sent, or `amountTo`, the side received, and not both. HEVN prices the other side.
-
-In JavaScript and Go a decimal arrives as a string, so a `typeof x === "number"` check skips it. Parse with a decimal type.
-
-## Ids
-
-An id is a prefixed, opaque string. Store it as text. Do not parse it, derive it or assume a length.
-
-| Prefix | Resource |
-| --- | --- |
-| `cl_` | Client, and your integrator account |
-| `po_` | Payout, over a bank rail or on chain |
-| `pi_` | Payin |
-| `swp_` | Swap |
-| `txn_` | Transaction |
-| `ct_` | Contact |
-| `bnk_` | Virtual account |
-| `acc_` | External account or sub account ([Accounts](/developers/accounts)) |
-| `doc_` | Document |
-| `kyb_` | KYB application |
-| `esc_` | Escrow deal |
-| `dk_` | [Developer key](/developers/authentication#developer-key). Not sent to this API. |
-
-An id of the wrong kind in a body or query field returns `400 invalid_id`, with the expected prefix in `details`. In a path it returns the `404` of that resource.
-
-## Casing
+## Formats
 
 | Item | Rule |
 | --- | --- |
-| Request bodies, query parameters, response fields, keys in `error.details` | camelCase |
+| Field names in bodies and responses | camelCase |
+| Query and path parameters | As the REST API page names them, for example `limit`, `cursor`, `{quote_id}` |
 | `error.code` | Lowercase `snake_case` |
-| Enum values | Send them as the spec prints them, without case-folding. Most are `snake_case`, and some are upper case or ranges. |
-| Unknown keys | `422 validation_failed` with `code: "extra_forbidden"` |
-| Null fields | Omitted from responses. A missing key is unset. |
-| Timestamps | RFC 3339 in UTC with a `Z` suffix: `2026-09-17T10:04:11Z` |
+| Timestamps | ISO 8601 |
+| Amounts | Most are JSON numbers in the major unit of the asset. Fields typed as decimals, such as `feeBps`, are strings. Read the type on the REST API page |
 
-A contact's `address`, and the `fields` and `holder` of a `bank` or `payer` requisite, ignore unknown keys. A misspelt `streetAddress` counts as missing: on a bank contact that needs an address, `POST /dapi/v1/contacts` returns `422 validation_failed`, and the message names the missing keys in `snake_case`.
+A payin, swap or payout quote takes `amount`, the side sent, or `amountTo`, the side received, and not both. HEVN prices the other side.
 
-The `fields` keys on `PUT /dapi/v1/documents/{documentId}/content` are document field names such as `registration_number` and `address.street_address`. A refusal that requires one of these fields returns its name. See [Fill a document's fields by hand](/developers/clients#fill-a-documents-fields-by-hand).
+## Ids
+
+Most ids are UUIDs. Store every id as text, and do not parse it or assume its length.
+
+| Id | Form | Where |
+| --- | --- | --- |
+| Client | `cl_` and 32 hex characters | `/api/v1/partner/clients`, `X-Hevn-Account` |
+| Signing key | `dk_…` | The HEVN app |
+| Quote | An opaque string | `quoteId` of payout, swap and payin quotes |
+| Account, contact, virtual account, transaction, transfer request | UUID | The resource's routes |
+
+A payout, swap or quoted payin is named by its `quoteId` from quote to status.
 
 ## Idempotency-Key
 
-Every write accepts `Idempotency-Key`, and no route requires it. The value matches `^[A-Za-z0-9._:-]{1,128}$`.
+`Idempotency-Key` takes 1 to 128 characters from `A-Z a-z 0-9 . _ : -`. A malformed key returns `400 idempotency_key_invalid`.
 
-Derive the key from an id in your system.
-
-<CodeGroup>
-
-```python Python
-key = f"payout-{invoice.id}"  # "payout-INV-2026-114"
-client.post("/payouts", payout, idempotency_key=key)
-```
-
-```javascript Node
-const key = `payout-${invoice.id}`;
-await client.post("/payouts", payout, { idempotencyKey: key });
-```
-
-```go Go
-key := "payout-" + invoice.ID
-client.Post("/payouts", payout, hevn.IdempotencyKey(key))
-```
-
-</CodeGroup>
+| Route | Header | A retry |
+| --- | --- | --- |
+| `POST /api/v1/partner/clients` | Optional | Same key and body: the same client. Same key, other body: `409 idempotency_key_reused` |
+| `POST /api/v1/transfer_requests`, `POST /api/v1/invoices/{invoice_id}/payment-proposals` | Optional | Same key and request: the request already filed |
+| `POST /api/v1/sandbox/deposits`, `POST /api/v1/sandbox/crypto/deposits` | Required | Same key and deposit: the same deposit. Other deposit: `409 conflict` with `details.reason: "idempotency_key_reused"` |
+| `POST /api/v1/balance/payout/quote/submit` | None | `quoteId` is the handle. A second submit of a bank payout returns the booking. A concurrent one returns `409 payout_already_executing` |
+| `POST /api/v1/signing/submit` | None | `approvalId` is used once. A repeat returns `409 payment_already_sent` |
+| `POST /api/v1/user/contacts` | None | The same destination with other details returns `409 contact_destination_conflict` |
 
 <Warning>
-  Do not generate the key in the helper that sends the request, from a clock or at random. Do not change it on a retry. A new key books a second payment.
+  Do not quote and submit a payout again after a timeout. Read its status first ([Track the payout](/developers/payouts#track-the-payout)).
 </Warning>
-
-| Case | Result |
-| --- | --- |
-| Same key, same request | `200` with `Idempotency-Replayed: true` and the first resource |
-| Same key, after a payout or swap has moved, failed or expired | `200` with the resource as it stands and no `approval`. Read it. There is no approval to sign. |
-| Same key, different body | `409 idempotency_key_reused`. `details` names the key's resource. |
-| Malformed key | `400 idempotency_key_invalid` |
-| No key | HEVN derives one from the request and returns it as `idempotencyKey`. An identical repeat is a replay. Later retries can send the returned value as `Idempotency-Key`. |
-| Replay window | 7 days for a key you send, 2 hours for a derived key |
-| Scope | Your account and the operation. The same key on `POST /payouts` and `POST /contacts` is not a replay. |
-
-To book two identical payouts within 2 hours, send a different key with each.
-
-| Route under `/dapi/v1` | What the key identifies |
-| --- | --- |
-| `POST /payouts` | The payment. For a bank contact, the booking and its price. For a wallet contact, the key is part of the `po_` id. |
-| `POST /swaps` | The swap or move |
-| `POST /escrow` | The deal, its resolved windows and its `approve` action. The raw key is returned as `action.idempotencyKey`. |
-| `POST /escrow/{escrowId}/actions` | The action. The raw key is the `{idempotencyKey}` segment of the confirm URL. |
-| `POST /sandbox/deposits`, `/sandbox/payins/{payinId}/complete`, `/sandbox/payouts/{payoutId}/status` | The emulated credit or status change |
-| `POST /contacts`, `PATCH` and `DELETE /contacts/{contactId}` | None. Account details deduplicate a contact. |
-| `POST /clients` | The creation request. The same key returns the same client. |
-| `POST /client/accounts` | None. The address and label identify an external account ([External accounts](/external-wallets/external-accounts)). The label and `asset` identify a sub account ([Sub accounts](/sub-accounts/overview)). |
-| `POST /clients/link`, `POST /banks`, `PUT /client/kyb`, `POST /client/kyb/complete`, `POST /payins`, `POST /payins/{payinId}/instructions` | None. The linked account, product, client or payin identifies the request. A key sent to these routes is accepted and has no effect. |
-
-## Why a retry cannot pay twice
-
-Each payout has one slot in the paying wallet, the main wallet or a sub account: an ERC-4337 nonce derived from the payout. The network accepts one operation per slot.
-
-When the slot is used or an operation is in flight, the call returns `409 already_funded`, `409 payment_slot_consumed` or `409 funding_in_progress`. After `payment_slot_consumed` an operation has landed, possibly reverted, and signing again has no effect. [Retrying a confirm](/developers/signing#retrying-a-confirm) lists the next step for each.
-
-Escrow actions and payments sent from the HEVN app use the same slots.
 
 ## Pagination
 
-A list returns a cursor page.
+Lists come in three shapes.
 
-```json
-{ "items": [ … ], "nextCursor": "eyJ2IjoiMjAyNi0wOS0xN1QxMDowNDoxMVoiLCJpIjoi…" }
-```
-
-Send `cursor`, the unchanged `nextCursor` of the previous page, until the response omits `nextCursor`.
-
-A cursor sent to a different query returns `400 invalid_cursor`. Lists have no `offset` and no total count. `GET /dapi/v1/transactions/summary` takes the `GET /dapi/v1/transactions` filters and returns totals.
-
-## Status codes
-
-| Code | When | Read |
+| Shape | Routes | Read the next page |
 | --- | --- | --- |
-| `200` | A read, an update, or a replay of a create | `Idempotency-Replayed: true` on a replay |
-| `201` | A resource was created | `Location` |
-| `202` | Accepted, not final | `status` and `pollUrl` in the body |
-| `4xx`, `5xx` | Refused | The [error envelope](#errors) |
+| Cursor page `{ "items": [], "nextCursor": "…" }` | `GET /api/v1/partner/clients`, `GET /api/v1/escrow` | Send `cursor` until `nextCursor` is absent. `limit` is 1 to 100 |
+| Offset | `GET /api/v1/transactions`, `GET /api/v1/proposals`, `GET /api/v1/user/contacts` | Raise `offset` by `limit` |
+| Full list | `GET /api/v1/user/accounts`, `GET /api/v1/banks`, `GET /api/v1/invoices` | No paging |
 
-No route returns `204`. `Location` and `pollUrl` are paths from the host root, including `/dapi/v1`.
+A cursor sent to a different query returns `400 invalid_cursor`.
 
-The API sends no webhooks. After a `202`, read `pollUrl` with backoff until `status` is final. See [HTTP client](/developers/reference/client) for the helper and [Rate limits](#rate-limits) for read limits.
+## Polling
 
-A client's `pollUrl` is `/dapi/v1/client`. Poll it with the new `cl_…` in `X-Hevn-Account`.
+The API sends no webhooks. Poll the route of the resource with backoff until its status is final.
 
-A payout with `authorization: "wallet"` has no confirm call. Poll `GET /dapi/v1/payouts/{payoutId}` after the customer's wallet sends the transfer.
+| After | Poll |
+| --- | --- |
+| `202` from `POST /api/v1/partner/clients` | `GET /api/v1/partner/clients/{clientId}` until `ready` or `failed` |
+| An on-chain payout or a swap was signed | `GET /api/v1/balance/transaction/status/{quote_id}` |
+| A bank payout was signed | `GET /api/v1/transactions` ([Track the payout](/developers/payouts#track-the-payout)) |
+| A payin quote was opened | `GET /api/v1/balance/payin/{quote_id}/status` |
+| A transfer request was filed | `GET /api/v1/proposals/{proposal_id}` |
+| A virtual account was requested | `GET /api/v1/banks/requests` |
+| KYB was submitted | `GET /api/v1/kyb/applications` |
+
+The polling helper is in [HTTP client](/developers/reference/client).
 
 ## Errors
 
-A refusal returns `{ "error": { "code", "message", "details" } }`. Branch on `code`. The fields, the `details` keys and the full list of codes are in [Errors](/developers/reference/errors).
-
-<Warning>
-  Funding refusals report `details.available` and `details.required` in atomic units: `"3000000"` is 3 USDC. Do not mix them with major-unit amounts.
-</Warning>
+A refusal returns `{ "error": { "code", "message", "details" } }`. Branch on `code`. The fields and the codes are in [Errors](/developers/reference/errors).
 
 ## Rate limits
 
-A request over a rate limit returns `429 rate_limited` with a `Retry-After` header. Wait that many seconds, then retry.
+A request over a limit returns `429` with a `Retry-After` header in seconds. Wait that long, then retry.
 
-| Window | Limit | Keyed on | Applies to |
-| --- | --- | --- | --- |
-| Writes | 120 per minute | credential | `POST`, `PUT`, `PATCH` and `DELETE` under `/dapi/v1` |
-| Reads | 600 per minute | credential | `GET` under `/dapi/v1` |
-| Login | 20 per 5 minutes | client IP | `POST /dapi/v1/auth/challenge`, `POST /dapi/v1/auth/token` |
-| Login, per email | 10 per 5 minutes | the email in the body | `POST /dapi/v1/auth/challenge` |
-| Login, per challenge | 10 per 5 minutes | `challengeId` | `POST /dapi/v1/auth/token` |
-| Sandbox money | 60 per hour | account | `POST /dapi/v1/sandbox/deposits`, `/payins/{payinId}/complete`, `/payouts/{payoutId}/status` |
-
-Requests with different `X-Hevn-Account` values share the write and read counters of one credential.
-
-`POST /dapi/v1/auth/refresh` has no login limit. It counts as a write.
-
-Booking and confirming a signed payout counts as two writes. Poll with backoff ([Status codes](#status-codes)), and read `GET /dapi/v1/transactions` once for the account where you can, not once per client.
-
-A sandbox host may run with the credential and account limits off. Test the `Retry-After` path before you go live. Sandbox amount caps and faucet rules are listed in [Sandbox](/developers/sandbox#limits).
+| Limit | Counted per | Routes |
+| --- | --- | --- |
+| 120 requests per minute | User, across all of the user's API keys | Every `/api/v1` call with an API key |
+| 600 requests per minute | User | Every authenticated call |
+| 30 requests per minute without a valid key | Client IP address | Every `/api/v1` call. Over it, every API key from that address is refused |
+| 120 writes and 600 reads per minute | API key | `/api/v1/partner/clients`, `POST /api/v1/connect/sessions`, `PATCH /api/v1/kyb` |
+| 6 per minute | Client IP address | `POST /api/v1/transactions/sync` |
+| 5 client companies per rolling hour | Partner | `POST /api/v1/partner/clients`. Returns `429 client_creation_rate_limited` |
 
 ## Lifetimes
 
 | Item | Lifetime | After it ends |
 | --- | --- | --- |
-| Login challenge | Up to 5 minutes, set with `requestExpiry` | `410 challenge_expired` |
-| Access token | 1 hour | `401 token_expired`. Call `POST /dapi/v1/auth/refresh`. |
-| Payout quote | Until `quote.expiresAt` | `410 quote_expired` |
-| Payout approval, on your main wallet or a sub account | 120 seconds | `409 funding_attempt_expired`, or `410 approval_expired` with `authorization: intent`. Book again with the same `Idempotency-Key` for a new approval. |
-| Swap or move approval | 120 seconds | `409 swap_not_confirmable` |
-| Transfer that funds a payout from an external account | Until `transfer.expiresAt` | A transfer mined later does not fund the payout ([External wallets](/external-wallets/money-movement)). |
-| Link code from the sign-in window | 5 minutes | `410 link_code_expired` on `POST /dapi/v1/clients/link`. Start a new sign-in. |
-| Escrow action approval | 60 seconds | `410 approval_expired` on confirm. Prepare the action again with the same `Idempotency-Key`. |
-
-Other lifetimes are on the REST API pages: the refresh token on [Exchange a signed login challenge](/api-reference/auth/exchange-a-signed-login-challenge-for-a-session), the sign-in window session on [Create a sign-in window session](/api-reference/accounts/create-a-sign-in-window-session), the payin quote on [Create an incoming transfer quote](/api-reference/transfers/create-an-incoming-transfer-quote), the escrow windows on [Open an escrow](/api-reference/escrow/open-an-escrow-and-return-the-payers-approval) and the escrow chain read on [Reconcile one escrow](/api-reference/escrow/reconcile-one-escrow-with-the-chain). After a sign-in window session expires, create a new one. The replay windows of an `Idempotency-Key` are in [Idempotency-Key](#idempotency-key).
-
-## Setting limits
-
-Field sizes on API requests are on the REST API page of each operation. These limits apply to settings in the HEVN app:
-
-| Setting | Limit |
-| --- | --- |
-| Allowed sites in the sign-in window | 20 origins |
-| `publicKey` on a developer key | 4,096 characters, DER-encoded |
-| IP allowlist on a developer key | 1 to 64 addresses or CIDR networks, fixed when the key is created |
+| API key | 30 days after its last accepted call | `401 unauthenticated`. Create a new key |
+| Payout, swap or payin quote | Until `expiresAt`, at most 2 minutes | `quote_expired`, `410` or `409` by route. Quote again |
+| Signing approval | `requestExpiry`, at most 5 minutes | Prepare again |
+| Sign-in window session | 10 minutes | Create a new session |
+| Link code from the sign-in window | 5 minutes | `410 link_code_expired`. Start a new sign-in |
 
 <Card title="Next: Accounts" icon="arrow-right" href="/developers/accounts" />

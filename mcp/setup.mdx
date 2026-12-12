@@ -12,7 +12,7 @@ You need:
 - a HEVN account you can sign in to at [app.gethevn.com](https://app.gethevn.com)
 - one of the supported AI tools: Claude, Claude Code, ChatGPT, Codex or Cursor. Some tools offer custom connectors on selected plans, and a workspace admin can turn them off
 
-You do not need an API key. You sign in to HEVN in the browser instead.
+You do not need an API key to sign in with OAuth. You sign in to HEVN in the browser instead. A tool that cannot open a browser window uses an [API key](#api-key).
 
 ## Connection details
 
@@ -22,7 +22,7 @@ You do not need an API key. You sign in to HEVN in the browser instead.
 | Server URL | `https://api.hevn.finance/mcp` |
 | Transport | Streamable HTTP |
 | Authentication | Browser sign-in (OAuth) |
-| API key, client ID, client secret, headers | Leave empty |
+| API key, client ID, client secret, headers | Leave empty for browser sign-in |
 
 ## Use the HEVN app
 
@@ -91,6 +91,16 @@ Open **Settings → MCP** in [the app](https://app.gethevn.com/settings/mcp) and
 ## Other AI tools
 
 HEVN accepts sign-in only from the tools above. Other MCP clients, such as VS Code, Gemini CLI, Hermes or OpenClaw, cannot connect yet.
+
+## API key
+
+A client that cannot complete the OAuth sign-in sends an API key as `Authorization: Bearer <key>` to the same server URL. Create the key in Settings → Agent Controls, under API keys, with Create key. Choose its permissions, accounts and allowed IPs.
+
+```bash
+claude mcp add --transport http hevn https://api.hevn.finance/mcp --header "Authorization: Bearer $HEVN_API_KEY"
+```
+
+The same key calls `/api/v1`. See [API keys](/developers/authentication#api-keys) and [Permissions and access](/mcp/permissions#api-keys).
 
 ## Sign in and approve
 

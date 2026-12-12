@@ -9,583 +9,843 @@ info:
   version: 1.0.0
 extends: ../openapi.json
 actions:
-  - target: "$.paths['/auth/challenge'].post"
+  - target: "$.paths['/api/v1/balance'].get"
     update:
       x-mint:
         metadata:
-          title: "Start a developer key login with an auth challenge"
-          sidebarTitle: "Start a developer-key login and receive the payload to sign"
-          description: "Start a developer key login and receive the payload to sign, then exchange the signature once at POST /auth/token before the challenge expires."
+          title: "Get wallet and account balances with HEVN API"
+          sidebarTitle: "Get wallet balances"
+          description: "Read the balances of the account across its main wallet, sub accounts and external accounts. Returns one row per account key with its amount."
         content: ""
-  - target: "$.paths['/auth/challenge'].post['x-mint'].content"
-    copy: "$.paths['/auth/challenge'].post.description"
-  - target: "$.paths['/auth/token'].post"
+  - target: "$.paths['/api/v1/balance'].get['x-mint'].content"
+    copy: "$.paths['/api/v1/balance'].get.description"
+  - target: "$.paths['/api/v1/balance/payin/capabilities'].post"
     update:
       x-mint:
         metadata:
-          title: "Exchange a signed login challenge for API tokens"
-          sidebarTitle: "Exchange a signed login challenge for a session"
-          description: "Exchange a signed developer key challenge for an access token and a refresh token, with the errors for a used, expired or unsupported login."
+          title: "Check the rails that can receive a payin in HEVN"
+          sidebarTitle: "Where this account can be paid in"
+          description: "List the rails a payin can arrive over, with the limits of each and whether the payer must be named. Unavailable rails return available false."
         content: ""
-  - target: "$.paths['/auth/token'].post['x-mint'].content"
-    copy: "$.paths['/auth/token'].post.description"
-  - target: "$.paths['/auth/refresh'].post"
+  - target: "$.paths['/api/v1/balance/payin/capabilities'].post['x-mint'].content"
+    copy: "$.paths['/api/v1/balance/payin/capabilities'].post.description"
+  - target: "$.paths['/api/v1/balance/payin/pendings'].get"
     update:
       x-mint:
         metadata:
-          title: "Refresh an API session and act for a client account"
-          sidebarTitle: "Exchange a refresh token for a session, optionally acting for an account"
-          description: "Send the refresh token as the bearer to get a new access token, optionally for a userId. A deleted key or a source IP off its allowlist returns 403."
+          title: "List pending crypto payins for an account in HEVN"
+          sidebarTitle: "Crypto deposits on their way"
+          description: "List crypto payins whose address was issued in the last 24 hours and that have not settled, expired or been cancelled, each with its live stage."
         content: ""
-  - target: "$.paths['/auth/refresh'].post['x-mint'].content"
-    copy: "$.paths['/auth/refresh'].post.description"
-  - target: "$.paths['/clients'].post"
+  - target: "$.paths['/api/v1/balance/payin/pendings'].get['x-mint'].content"
+    copy: "$.paths['/api/v1/balance/payin/pendings'].get.description"
+  - target: "$.paths['/api/v1/balance/payin/quote'].post"
     update:
       x-mint:
         metadata:
-          title: "Create a client for an external wallets integration"
-          sidebarTitle: "Create a client"
-          description: "Open a company client through the API, register its wallet addresses as external accounts, and poll until the client moves from provisioning to ready."
+          title: "Quote a payin into a wallet account with HEVN API"
+          sidebarTitle: "Get a payin quote"
+          description: "Price a payin into the Base wallet for a chain or a rail, from the amount the payer sends or the amount received. Open the quote at the submit route."
         content: ""
-  - target: "$.paths['/clients'].post['x-mint'].content"
-    copy: "$.paths['/clients'].post.description"
-  - target: "$.paths['/clients'].get"
+  - target: "$.paths['/api/v1/balance/payin/quote'].post['x-mint'].content"
+    copy: "$.paths['/api/v1/balance/payin/quote'].post.description"
+  - target: "$.paths['/api/v1/balance/payin/quote/submit'].post"
     update:
       x-mint:
         metadata:
-          title: "List the clients linked to your integrator account"
+          title: "Open a priced payin quote and get funding details"
+          sidebarTitle: "Open a payin quote"
+          description: "Open a payin quote at its fixed price. Returns the address to fund for a chain, or the account details, QR payload or page for a bank transfer."
+        content: ""
+  - target: "$.paths['/api/v1/balance/payin/quote/submit'].post['x-mint'].content"
+    copy: "$.paths['/api/v1/balance/payin/quote/submit'].post.description"
+  - target: "$.paths['/api/v1/balance/payin/{quote_id}/cancel'].post"
+    update:
+      x-mint:
+        metadata:
+          title: "Cancel a crypto payin before it is funded in HEVN"
+          sidebarTitle: "Cancel a crypto deposit"
+          description: "Stop tracking a crypto payin the account will not fund. Allowed until money reaches the address, then 409 deposit_not_cancellable. Safe to repeat."
+        content: ""
+  - target: "$.paths['/api/v1/balance/payin/{quote_id}/cancel'].post['x-mint'].content"
+    copy: "$.paths['/api/v1/balance/payin/{quote_id}/cancel'].post.description"
+  - target: "$.paths['/api/v1/balance/payin/{quote_id}/status'].get"
+    update:
+      x-mint:
+        metadata:
+          title: "Read the live status of one crypto payin in HEVN"
+          sidebarTitle: "Crypto deposit status"
+          description: "Poll the live stage of one crypto payin by quote id. Use it after funding the address, until the payin is credited to the account."
+        content: ""
+  - target: "$.paths['/api/v1/balance/payin/{quote_id}/status'].get['x-mint'].content"
+    copy: "$.paths['/api/v1/balance/payin/{quote_id}/status'].get.description"
+  - target: "$.paths['/api/v1/balance/payout/quote'].post"
+    update:
+      x-mint:
+        metadata:
+          title: "Quote a payout to a saved contact with HEVN API"
+          sidebarTitle: "Get payout quote"
+          description: "Price a payout to a contact. The channel is detected from the contact, and sourceAccount names the account that pays. Activate the quote at the submit route."
+        content: ""
+  - target: "$.paths['/api/v1/balance/payout/quote'].post['x-mint'].content"
+    copy: "$.paths['/api/v1/balance/payout/quote'].post.description"
+  - target: "$.paths['/api/v1/balance/payout/quote/dry_run'].post"
+    update:
+      x-mint:
+        metadata:
+          title: "Estimate payout amount and fees without a contact"
+          sidebarTitle: "Estimate payout quote"
+          description: "Estimate what a payout would deliver and cost without a contact or any activation. Creates no quote, so there is nothing to submit or cancel."
+        content: ""
+  - target: "$.paths['/api/v1/balance/payout/quote/dry_run'].post['x-mint'].content"
+    copy: "$.paths['/api/v1/balance/payout/quote/dry_run'].post.description"
+  - target: "$.paths['/api/v1/balance/payout/quote/submit'].post"
+    update:
+      x-mint:
+        metadata:
+          title: "Activate a payout quote and get what to sign or fund"
+          sidebarTitle: "Activate payout quote"
+          description: "Activate a payout quote. Returns an address to fund, a transaction to broadcast, or an approval to sign when executionContract requires execution."
+        content: ""
+  - target: "$.paths['/api/v1/balance/payout/quote/submit'].post['x-mint'].content"
+    copy: "$.paths['/api/v1/balance/payout/quote/submit'].post.description"
+  - target: "$.paths['/api/v1/balance/payout/quote/{quote_id}/cancel'].post"
+    update:
+      x-mint:
+        metadata:
+          title: "Cancel a payout paid from an external account in HEVN"
+          sidebarTitle: "Cancel a payout paid from an external account before it is funded"
+          description: "Stop waiting for the funding transfer of a payout paid from an external account. The payout reads cancelled, and the address stays open until it expires."
+        content: ""
+  - target: "$.paths['/api/v1/balance/payout/quote/{quote_id}/cancel'].post['x-mint'].content"
+    copy: "$.paths['/api/v1/balance/payout/quote/{quote_id}/cancel'].post.description"
+  - target: "$.paths['/api/v1/balance/payout/quote/{quote_id}/funding'].get"
+    update:
+      x-mint:
+        metadata:
+          title: "Read the funding state of an external account payout"
+          sidebarTitle: "Read the funding of a payout paid from an external account"
+          description: "Read the send instruction of a payout paid from an external account and where funding stands: awaiting, funded with the transaction hash, or cancelled."
+        content: ""
+  - target: "$.paths['/api/v1/balance/payout/quote/{quote_id}/funding'].get['x-mint'].content"
+    copy: "$.paths['/api/v1/balance/payout/quote/{quote_id}/funding'].get.description"
+  - target: "$.paths['/api/v1/balance/payout/quote/{quote_id}/funding-confirmation'].get"
+    update:
+      x-mint:
+        metadata:
+          title: "Download the funding PDF of an external payout"
+          sidebarTitle: "Download the payment instruction PDF of a payout paid from an external account"
+          description: "Download a PDF that confirms the exact transfer from the external account to the address will be paid out to the beneficiary details it lists."
+        content: ""
+  - target: "$.paths['/api/v1/balance/payout/quote/{quote_id}/funding-confirmation'].get['x-mint'].content"
+    copy: "$.paths['/api/v1/balance/payout/quote/{quote_id}/funding-confirmation'].get.description"
+  - target: "$.paths['/api/v1/balance/payout/recipient/capabilities'].post"
+    update:
+      x-mint:
+        metadata:
+          title: "Check what a payout to one beneficiary can do in HEVN"
+          sidebarTitle: "Read payout capabilities for one recipient"
+          description: "List the options for a payout to one beneficiary, one per rail that can reach them, with limits, fees, memo rules and the blockers in the way."
+        content: ""
+  - target: "$.paths['/api/v1/balance/payout/recipient/capabilities'].post['x-mint'].content"
+    copy: "$.paths['/api/v1/balance/payout/recipient/capabilities'].post.description"
+  - target: "$.paths['/api/v1/balance/swap/quote'].post"
+    update:
+      x-mint:
+        metadata:
+          title: "Quote a swap or a move between accounts with HEVN API"
+          sidebarTitle: "Get swap quote"
+          description: "Price a swap between two accounts of one integrator account, or a move to or from a sub account. Activate the quote at the submit route."
+        content: ""
+  - target: "$.paths['/api/v1/balance/swap/quote'].post['x-mint'].content"
+    copy: "$.paths['/api/v1/balance/swap/quote'].post.description"
+  - target: "$.paths['/api/v1/balance/swap/quote/submit'].post"
+    update:
+      x-mint:
+        metadata:
+          title: "Activate a swap quote and get the route instructions"
+          sidebarTitle: "Activate swap quote"
+          description: "Activate a swap or move quote. Returns the address to fund or the transaction to broadcast, or an approval to co-sign when execution is required."
+        content: ""
+  - target: "$.paths['/api/v1/balance/swap/quote/submit'].post['x-mint'].content"
+    copy: "$.paths['/api/v1/balance/swap/quote/submit'].post.description"
+  - target: "$.paths['/api/v1/balance/transaction/status/{quote_id}'].get"
+    update:
+      x-mint:
+        metadata:
+          title: "Read the status of any quoted transaction in HEVN"
+          sidebarTitle: "Get transaction status"
+          description: "Read the status of a payin, payout or swap by its quote id. Poll it after submitting a quote until the transaction reaches a final status."
+        content: ""
+  - target: "$.paths['/api/v1/balance/transaction/status/{quote_id}'].get['x-mint'].content"
+    copy: "$.paths['/api/v1/balance/transaction/status/{quote_id}'].get.description"
+  - target: "$.paths['/api/v1/banks'].get"
+    update:
+      x-mint:
+        metadata:
+          title: "List virtual accounts and rails of an account in HEVN"
+          sidebarTitle: "List all bank rails"
+          description: "List every supported rail. For the rails the account holds, the response includes the virtual account and its account details, read live."
+        content: ""
+  - target: "$.paths['/api/v1/banks'].get['x-mint'].content"
+    copy: "$.paths['/api/v1/banks'].get.description"
+  - target: "$.paths['/api/v1/banks'].post"
+    update:
+      x-mint:
+        metadata:
+          title: "Request a virtual account for a product with HEVN API"
+          sidebarTitle: "Request a rail product"
+          description: "Request a product, such as a region with a receiving account or a payout-only country. A receiving product also opens its virtual account. Safe to repeat."
+        content: ""
+  - target: "$.paths['/api/v1/banks'].post['x-mint'].content"
+    copy: "$.paths['/api/v1/banks'].post.description"
+  - target: "$.paths['/api/v1/banks/deposit-rates'].get"
+    update:
+      x-mint:
+        metadata:
+          title: "Get the payin exchange rate of a rail with HEVN API"
+          sidebarTitle: "Get a bank rail's deposit FX rate"
+          description: "Read the exchange rate that applies to a payin on one rail, from the payer's currency into the currency of the account the virtual account credits."
+        content: ""
+  - target: "$.paths['/api/v1/banks/deposit-rates'].get['x-mint'].content"
+    copy: "$.paths['/api/v1/banks/deposit-rates'].get.description"
+  - target: "$.paths['/api/v1/banks/institutions'].get"
+    update:
+      x-mint:
+        metadata:
+          title: "List the institutions a local payout rail reaches"
+          sidebarTitle: "List the banks a local payout rail reaches"
+          description: "List the receiving banks and wallets a local rail can address by institution. The returned id goes into the contact as the institution field."
+        content: ""
+  - target: "$.paths['/api/v1/banks/institutions'].get['x-mint'].content"
+    copy: "$.paths['/api/v1/banks/institutions'].get.description"
+  - target: "$.paths['/api/v1/banks/products'].get"
+    update:
+      x-mint:
+        metadata:
+          title: "List the products an account can request in HEVN"
+          sidebarTitle: "List Requestable Bank Products"
+          description: "List the products the account can request at POST /banks, such as eu, us, uk or swift, with the rail each one resolves to."
+        content: ""
+  - target: "$.paths['/api/v1/banks/products'].get['x-mint'].content"
+    copy: "$.paths['/api/v1/banks/products'].get.description"
+  - target: "$.paths['/api/v1/banks/requests'].get"
+    update:
+      x-mint:
+        metadata:
+          title: "List the products an account has requested in HEVN"
+          sidebarTitle: "List requested rail products"
+          description: "List every product the account requested, with the onboarding status of the partner bank that provides it, or null when no single partner does."
+        content: ""
+  - target: "$.paths['/api/v1/banks/requests'].get['x-mint'].content"
+    copy: "$.paths['/api/v1/banks/requests'].get.description"
+  - target: "$.paths['/api/v1/connect/sessions'].post"
+    update:
+      x-mint:
+        metadata:
+          title: "Create a HEVN Connect sign-in window session"
+          sidebarTitle: "Create a sign-in window session"
+          description: "Create a short-lived URL for the sign-in window. Modes are link, sign and verify, and the window returns a code, an approval or a verification result."
+        content: ""
+  - target: "$.paths['/api/v1/connect/sessions'].post['x-mint'].content"
+    copy: "$.paths['/api/v1/connect/sessions'].post.description"
+  - target: "$.paths['/api/v1/escrow'].get"
+    update:
+      x-mint:
+        metadata:
+          title: "List escrow deals of an account with HEVN API"
+          sidebarTitle: "Page Escrow Deals"
+          description: "List the escrow deals of the account page by page, with the status of each deal. Read one deal in full by its escrow id."
+        content: ""
+  - target: "$.paths['/api/v1/escrow'].get['x-mint'].content"
+    copy: "$.paths['/api/v1/escrow'].get.description"
+  - target: "$.paths['/api/v1/escrow'].post"
+    update:
+      x-mint:
+        metadata:
+          title: "Create an escrow deal between two parties in HEVN"
+          sidebarTitle: "Create Escrow Deal"
+          description: "Create an escrow deal with a receiver, an operator, a token, a maximum amount and expiry times. Restricted to owners and admins."
+        content: ""
+  - target: "$.paths['/api/v1/escrow'].post['x-mint'].content"
+    copy: "$.paths['/api/v1/escrow'].post.description"
+  - target: "$.paths['/api/v1/escrow/config'].get"
+    update:
+      x-mint:
+        metadata:
+          title: "Read the escrow settings of an account in HEVN"
+          sidebarTitle: "Get Escrow Config"
+          description: "Read the escrow configuration the account deals run under. Call it before creating a deal to learn what the account may set."
+        content: ""
+  - target: "$.paths['/api/v1/escrow/config'].get['x-mint'].content"
+    copy: "$.paths['/api/v1/escrow/config'].get.description"
+  - target: "$.paths['/api/v1/escrow/{escrow_id}'].get"
+    update:
+      x-mint:
+        metadata:
+          title: "Retrieve one escrow deal and its status in HEVN"
+          sidebarTitle: "Get Escrow Deal"
+          description: "Retrieve one escrow deal by id, with its receiver, operator, token, limits and current status. Use the actions route to read what happened."
+        content: ""
+  - target: "$.paths['/api/v1/escrow/{escrow_id}'].get['x-mint'].content"
+    copy: "$.paths['/api/v1/escrow/{escrow_id}'].get.description"
+  - target: "$.paths['/api/v1/escrow/{escrow_id}/actions'].get"
+    update:
+      x-mint:
+        metadata:
+          title: "List the actions taken on an escrow deal in HEVN"
+          sidebarTitle: "List Escrow Actions"
+          description: "List the actions recorded on one escrow deal, in order. Use it to follow a deal and to find the id of a single action to read."
+        content: ""
+  - target: "$.paths['/api/v1/escrow/{escrow_id}/actions'].get['x-mint'].content"
+    copy: "$.paths['/api/v1/escrow/{escrow_id}/actions'].get.description"
+  - target: "$.paths['/api/v1/escrow/{escrow_id}/actions/{action_id}'].get"
+    update:
+      x-mint:
+        metadata:
+          title: "Retrieve one action of an escrow deal in HEVN"
+          sidebarTitle: "Get Escrow Action"
+          description: "Retrieve one recorded action of an escrow deal by its action id, with its status and the details of what the action did to the deal."
+        content: ""
+  - target: "$.paths['/api/v1/escrow/{escrow_id}/actions/{action_id}'].get['x-mint'].content"
+    copy: "$.paths['/api/v1/escrow/{escrow_id}/actions/{action_id}'].get.description"
+  - target: "$.paths['/api/v1/escrow/{escrow_id}/sync'].post"
+    update:
+      x-mint:
+        metadata:
+          title: "Sync an escrow deal with its latest status in HEVN"
+          sidebarTitle: "Sync Escrow Deal"
+          description: "Refresh one escrow deal so that its status and actions match the latest state. Restricted to owners and admins. Read the deal after the call."
+        content: ""
+  - target: "$.paths['/api/v1/escrow/{escrow_id}/sync'].post['x-mint'].content"
+    copy: "$.paths['/api/v1/escrow/{escrow_id}/sync'].post.description"
+  - target: "$.paths['/api/v1/invoices'].get"
+    update:
+      x-mint:
+        metadata:
+          title: "List the invoices of an account with HEVN API"
+          sidebarTitle: "List invoices for the current account"
+          description: "List the invoices of the account page by page. Read one invoice in full by its id, or its PDF link at the pdf-link route."
+        content: ""
+  - target: "$.paths['/api/v1/invoices'].get['x-mint'].content"
+    copy: "$.paths['/api/v1/invoices'].get.description"
+  - target: "$.paths['/api/v1/invoices'].post"
+    update:
+      x-mint:
+        metadata:
+          title: "Create an invoice to get paid with HEVN API"
+          sidebarTitle: "Create invoice"
+          description: "Create an invoice for the account to send to a payer. Returns the invoice with its id and status, and the pdf-link route returns the document."
+        content: ""
+  - target: "$.paths['/api/v1/invoices'].post['x-mint'].content"
+    copy: "$.paths['/api/v1/invoices'].post.description"
+  - target: "$.paths['/api/v1/invoices/share-links'].post"
+    update:
+      x-mint:
+        metadata:
+          title: "Generate a share link for creating an invoice"
+          sidebarTitle: "Generate a share link for invoice creation"
+          description: "Generate a link that opens invoice creation with the fields prefilled, to share with a counterparty. The call creates no invoice."
+        content: ""
+  - target: "$.paths['/api/v1/invoices/share-links'].post['x-mint'].content"
+    copy: "$.paths['/api/v1/invoices/share-links'].post.description"
+  - target: "$.paths['/api/v1/invoices/{invoice_id}'].get"
+    update:
+      x-mint:
+        metadata:
+          title: "Retrieve one invoice by its id with HEVN API"
+          sidebarTitle: "Get invoice by ID"
+          description: "Retrieve one invoice by id, with its amount, payer details and status. Use it to check whether the invoice was paid, or to read it before you update it."
+        content: ""
+  - target: "$.paths['/api/v1/invoices/{invoice_id}'].get['x-mint'].content"
+    copy: "$.paths['/api/v1/invoices/{invoice_id}'].get.description"
+  - target: "$.paths['/api/v1/invoices/{invoice_id}'].put"
+    update:
+      x-mint:
+        metadata:
+          title: "Update the status of an invoice with HEVN API"
+          sidebarTitle: "Update invoice status"
+          description: "Update the status of one invoice, with an optional paid time, onchain transaction id and comment. Returns the invoice with its new status."
+        content: ""
+  - target: "$.paths['/api/v1/invoices/{invoice_id}'].put['x-mint'].content"
+    copy: "$.paths['/api/v1/invoices/{invoice_id}'].put.description"
+  - target: "$.paths['/api/v1/invoices/{invoice_id}/payment-proposals'].post"
+    update:
+      x-mint:
+        metadata:
+          title: "Ask approvers to pay an invoice with HEVN API"
+          sidebarTitle: "Ask the account's approvers to pay an invoice"
+          description: "Ask the approvers of the paying account to pay one invoice. Creates a proposal, and nothing is sent until an approver signs it."
+        content: ""
+  - target: "$.paths['/api/v1/invoices/{invoice_id}/payment-proposals'].post['x-mint'].content"
+    copy: "$.paths['/api/v1/invoices/{invoice_id}/payment-proposals'].post.description"
+  - target: "$.paths['/api/v1/invoices/{invoice_id}/pdf-link'].get"
+    update:
+      x-mint:
+        metadata:
+          title: "Get the PDF download link of an invoice in HEVN"
+          sidebarTitle: "Get the invoice PDF link"
+          description: "Get a link to the PDF of one invoice. Use it to hand the document to a payer without sending the payer into the HEVN app, and fetch it when needed."
+        content: ""
+  - target: "$.paths['/api/v1/invoices/{invoice_id}/pdf-link'].get['x-mint'].content"
+    copy: "$.paths['/api/v1/invoices/{invoice_id}/pdf-link'].get.description"
+  - target: "$.paths['/api/v1/kyb'].get"
+    update:
+      x-mint:
+        metadata:
+          title: "Read the KYB questionnaire of an account in HEVN"
+          sidebarTitle: "Read the KYB questionnaire"
+          description: "Read every entity the account owns, with ownership links, filed documents, what submission still lacks and the latest application, in one request."
+        content: ""
+  - target: "$.paths['/api/v1/kyb'].get['x-mint'].content"
+    copy: "$.paths['/api/v1/kyb'].get.description"
+  - target: "$.paths['/api/v1/kyb'].patch"
+    update:
+      x-mint:
+        metadata:
+          title: "Change the KYB questionnaire of an account in HEVN"
+          sidebarTitle: "Change the KYB questionnaire"
+          description: "Change the company, entities, relationships and documents in one atomic write. Nothing is sent for review until you submit the application."
+        content: ""
+  - target: "$.paths['/api/v1/kyb'].patch['x-mint'].content"
+    copy: "$.paths['/api/v1/kyb'].patch.description"
+  - target: "$.paths['/api/v1/kyb/applications'].get"
+    update:
+      x-mint:
+        metadata:
+          title: "List KYB applications with reviewer comments in HEVN"
+          sidebarTitle: "List the KYB applications with the reviewer's comment, newest first"
+          description: "List the KYB applications of the account, newest first, each with its status and the comment of the reviewer who handled it."
+        content: ""
+  - target: "$.paths['/api/v1/kyb/applications'].get['x-mint'].content"
+    copy: "$.paths['/api/v1/kyb/applications'].get.description"
+  - target: "$.paths['/api/v1/kyb/applications'].post"
+    update:
+      x-mint:
+        metadata:
+          title: "Submit the KYB questionnaire for review in HEVN"
+          sidebarTitle: "Submit the KYB questionnaire for HEVN review"
+          description: "Run the submission checks and file the questionnaire as a pending application. Submitting unchanged data returns the live application."
+        content: ""
+  - target: "$.paths['/api/v1/kyb/applications'].post['x-mint'].content"
+    copy: "$.paths['/api/v1/kyb/applications'].post.description"
+  - target: "$.paths['/api/v1/kyb/documents'].post"
+    update:
+      x-mint:
+        metadata:
+          title: "Upload a KYB document into an entity slot in HEVN"
+          sidebarTitle: "Upload a document straight into one entity's slot"
+          description: "Upload a document straight into one slot of one entity. Returns the filed document, which later reads of the questionnaire list."
+        content: ""
+  - target: "$.paths['/api/v1/kyb/documents'].post['x-mint'].content"
+    copy: "$.paths['/api/v1/kyb/documents'].post.description"
+  - target: "$.paths['/api/v1/kyb/documents/{document_id}'].get"
+    update:
+      x-mint:
+        metadata:
+          title: "Read a filed KYB document with a download link"
+          sidebarTitle: "Read a filed KYB document with a fresh download link"
+          description: "Read one filed KYB document by id, with its slot and entity. Each read returns a fresh download link, so fetch the link right before you use it."
+        content: ""
+  - target: "$.paths['/api/v1/kyb/documents/{document_id}'].get['x-mint'].content"
+    copy: "$.paths['/api/v1/kyb/documents/{document_id}'].get.description"
+  - target: "$.paths['/api/v1/kyb/rail-applications'].get"
+    update:
+      x-mint:
+        metadata:
+          title: "List rail applications that run in the HEVN app"
+          sidebarTitle: "List the account's UI-only rail applications"
+          description: "List the rail applications of the account that are completed in the HEVN app and not through the API, with the status of each application."
+        content: ""
+  - target: "$.paths['/api/v1/kyb/rail-applications'].get['x-mint'].content"
+    copy: "$.paths['/api/v1/kyb/rail-applications'].get.description"
+  - target: "$.paths['/api/v1/kyb/ubo-verifications'].get"
+    update:
+      x-mint:
+        metadata:
+          title: "Read the identity checks of each owner in HEVN"
+          sidebarTitle: "Read every UBO's identity check as the bank reports it now"
+          description: "Read the live identity check of each beneficial owner with a fresh verification link. The questionnaire holds only the last stored state."
+        content: ""
+  - target: "$.paths['/api/v1/kyb/ubo-verifications'].get['x-mint'].content"
+    copy: "$.paths['/api/v1/kyb/ubo-verifications'].get.description"
+  - target: "$.paths['/api/v1/kyc'].get"
+    update:
+      x-mint:
+        metadata:
+          title: "Get identity verification status of a person in HEVN"
+          sidebarTitle: "Get identity verification status"
+          description: "Read the verification status of an individual, as reported by the verifier. Poll it after the person completes the verification."
+        content: ""
+  - target: "$.paths['/api/v1/kyc'].get['x-mint'].content"
+    copy: "$.paths['/api/v1/kyc'].get.description"
+  - target: "$.paths['/api/v1/kyc'].post"
+    update:
+      x-mint:
+        metadata:
+          title: "Start identity verification of a person in HEVN"
+          sidebarTitle: "Start identity verification"
+          description: "Start or resume the identity verification of an individual. Returns a verification page URL for link delivery or an SDK access token."
+        content: ""
+  - target: "$.paths['/api/v1/kyc'].post['x-mint'].content"
+    copy: "$.paths['/api/v1/kyc'].post.description"
+  - target: "$.paths['/api/v1/partner/clients'].get"
+    update:
+      x-mint:
+        metadata:
+          title: "List the clients of an integrator account in HEVN"
           sidebarTitle: "List clients"
-          description: "List every client linked to your integrator account, newest first, whether linked through HEVN Connect or created through the API, to recover an id."
+          description: "List every client linked to the integrator account, newest first, each with its cl id and status. Use it to recover a client id you lost."
         content: ""
-  - target: "$.paths['/clients'].get['x-mint'].content"
-    copy: "$.paths['/clients'].get.description"
-  - target: "$.paths['/clients/link'].post"
+  - target: "$.paths['/api/v1/partner/clients'].get['x-mint'].content"
+    copy: "$.paths['/api/v1/partner/clients'].get.description"
+  - target: "$.paths['/api/v1/partner/clients'].post"
     update:
       x-mint:
         metadata:
-          title: "Link a HEVN account as a client with a sign-in code"
+          title: "Create a client for your customer with HEVN API"
+          sidebarTitle: "Create a client"
+          description: "Create a company client for your customer. Returns 202 with the client in provisioning, so poll pollUrl until it is ready."
+        content: ""
+  - target: "$.paths['/api/v1/partner/clients'].post['x-mint'].content"
+    copy: "$.paths['/api/v1/partner/clients'].post.description"
+  - target: "$.paths['/api/v1/partner/clients/link'].post"
+    update:
+      x-mint:
+        metadata:
+          title: "Link a client with a HEVN Connect code in HEVN"
           sidebarTitle: "Connect an existing account"
-          description: "Exchange the code the HEVN sign-in window returned for access to the holder's account as a client, and see which link errors to restart or not retry."
+          description: "Exchange the code from the sign-in window for access to the holder's account. The same code returns the same client, and a bad code returns 400."
         content: ""
-  - target: "$.paths['/clients/link'].post['x-mint'].content"
-    copy: "$.paths['/clients/link'].post.description"
-  - target: "$.paths['/client'].get"
+  - target: "$.paths['/api/v1/partner/clients/link'].post['x-mint'].content"
+    copy: "$.paths['/api/v1/partner/clients/link'].post.description"
+  - target: "$.paths['/api/v1/partner/clients/{clientId}'].get"
     update:
       x-mint:
         metadata:
-          title: "Retrieve the client selected by X-Hevn-Account"
-          sidebarTitle: "Retrieve one account"
-          description: "Retrieve the client selected by the X-Hevn-Account header. Unknown, malformed and foreign account ids all return the same not-found response."
+          title: "Retrieve one client of an integrator account in HEVN"
+          sidebarTitle: "Retrieve one client"
+          description: "Retrieve one client by its cl id, with its status. Unknown, malformed and foreign client ids all return the same not found response."
         content: ""
-  - target: "$.paths['/client'].get['x-mint'].content"
-    copy: "$.paths['/client'].get.description"
-  - target: "$.paths['/client'].patch"
+  - target: "$.paths['/api/v1/partner/clients/{clientId}'].get['x-mint'].content"
+    copy: "$.paths['/api/v1/partner/clients/{clientId}'].get.description"
+  - target: "$.paths['/api/v1/proposals'].get"
     update:
       x-mint:
         metadata:
-          title: "Update a client's phone number and postal address"
-          sidebarTitle: "Update a client profile"
-          description: "Update the phone and postal address of the client selected by X-Hevn-Account. Keys you do not send stay unchanged, and other company data goes in KYB."
+          title: "List the proposals awaiting approval in HEVN"
+          sidebarTitle: "List proposals for the selected organization"
+          description: "List the proposals of the account, such as transfer requests and invoice payments, with the status of each. Open one by its proposal id."
         content: ""
-  - target: "$.paths['/client'].patch['x-mint'].content"
-    copy: "$.paths['/client'].patch.description"
-  - target: "$.paths['/client/accounts'].get"
+  - target: "$.paths['/api/v1/proposals'].get['x-mint'].content"
+    copy: "$.paths['/api/v1/proposals'].get.description"
+  - target: "$.paths['/api/v1/proposals/{proposal_id}'].get"
     update:
       x-mint:
         metadata:
-          title: "List a client's external accounts and sub accounts"
-          sidebarTitle: "List accounts"
-          description: "List every active external account and sub account of the client selected by X-Hevn-Account, oldest first, with the kind field telling them apart."
+          title: "Retrieve one proposal and its approval status in HEVN"
+          sidebarTitle: "Get an accessible proposal"
+          description: "Retrieve one proposal the caller can access, with what it asks for, who filed it and its status. Use it to follow a transfer request."
         content: ""
-  - target: "$.paths['/client/accounts'].get['x-mint'].content"
-    copy: "$.paths['/client/accounts'].get.description"
-  - target: "$.paths['/client/accounts'].post"
+  - target: "$.paths['/api/v1/proposals/{proposal_id}'].get['x-mint'].content"
+    copy: "$.paths['/api/v1/proposals/{proposal_id}'].get.description"
+  - target: "$.paths['/api/v1/proposals/{proposal_id}/actions'].post"
+    update:
+      x-mint:
+        metadata:
+          title: "Act on a proposal such as cancelling it in HEVN"
+          sidebarTitle: "Cancel a request you filed or one on your account"
+          description: "Act on one proposal, for example to cancel a request you filed or one on your account. Returns the proposal with its new status."
+        content: ""
+  - target: "$.paths['/api/v1/proposals/{proposal_id}/actions'].post['x-mint'].content"
+    copy: "$.paths['/api/v1/proposals/{proposal_id}/actions'].post.description"
+  - target: "$.paths['/api/v1/public/chains'].get"
+    update:
+      x-mint:
+        metadata:
+          title: "Read the chain and token catalog of the HEVN API"
+          sidebarTitle: "Chain & token catalog"
+          description: "Read the static catalog of chains and tokens HEVN routes on, with chain codes, token addresses, decimals and provider identifiers. No login is needed."
+        content: ""
+  - target: "$.paths['/api/v1/public/chains'].get['x-mint'].content"
+    copy: "$.paths['/api/v1/public/chains'].get.description"
+  - target: "$.paths['/api/v1/sandbox/crypto/deposits'].post"
+    update:
+      x-mint:
+        metadata:
+          title: "Simulate a crypto payin in the HEVN sandbox"
+          sidebarTitle: "Simulate Crypto Deposit"
+          description: "Simulate a crypto payin to an address in the sandbox, where providers are emulated. Needs a key with the user:sandbox scope."
+        content: ""
+  - target: "$.paths['/api/v1/sandbox/crypto/deposits'].post['x-mint'].content"
+    copy: "$.paths['/api/v1/sandbox/crypto/deposits'].post.description"
+  - target: "$.paths['/api/v1/sandbox/deposits'].post"
+    update:
+      x-mint:
+        metadata:
+          title: "Simulate an incoming bank payment in the sandbox"
+          sidebarTitle: "Simulate Deposit"
+          description: "Simulate an incoming bank payment to a virtual account in the sandbox, where providers are emulated. Needs a key with the user:sandbox scope."
+        content: ""
+  - target: "$.paths['/api/v1/sandbox/deposits'].post['x-mint'].content"
+    copy: "$.paths['/api/v1/sandbox/deposits'].post.description"
+  - target: "$.paths['/api/v1/sandbox/kyb/status'].post"
+    update:
+      x-mint:
+        metadata:
+          title: "Set the KYB status of an account in the sandbox"
+          sidebarTitle: "Set Kyb Status"
+          description: "Set the KYB status of an account in the sandbox, to test approval and rejection flows without a review. Needs the user:sandbox scope."
+        content: ""
+  - target: "$.paths['/api/v1/sandbox/kyb/status'].post['x-mint'].content"
+    copy: "$.paths['/api/v1/sandbox/kyb/status'].post.description"
+  - target: "$.paths['/api/v1/sandbox/payins/{quote_id}/complete'].post"
+    update:
+      x-mint:
+        metadata:
+          title: "Complete a payin quote in the HEVN API sandbox"
+          sidebarTitle: "Complete Payin"
+          description: "Complete a payin by its quote id in the sandbox, so the money is credited without a real transfer. Needs the user:sandbox scope."
+        content: ""
+  - target: "$.paths['/api/v1/sandbox/payins/{quote_id}/complete'].post['x-mint'].content"
+    copy: "$.paths['/api/v1/sandbox/payins/{quote_id}/complete'].post.description"
+  - target: "$.paths['/api/v1/sandbox/payouts/{payout_id}/status'].post"
+    update:
+      x-mint:
+        metadata:
+          title: "Set the status of a payout in the HEVN sandbox"
+          sidebarTitle: "Set Payout Status"
+          description: "Set the status of a payout in the sandbox, to test each outcome such as completed or failed. Needs a key with the user:sandbox scope."
+        content: ""
+  - target: "$.paths['/api/v1/sandbox/payouts/{payout_id}/status'].post['x-mint'].content"
+    copy: "$.paths['/api/v1/sandbox/payouts/{payout_id}/status'].post.description"
+  - target: "$.paths['/api/v1/sandbox/treasury'].get"
+    update:
+      x-mint:
+        metadata:
+          title: "Read the sandbox treasury balances in HEVN API"
+          sidebarTitle: "Get Treasury"
+          description: "Read the balances of the sandbox treasury that funds simulated payments, where providers are emulated. Needs a key with the user:sandbox scope."
+        content: ""
+  - target: "$.paths['/api/v1/sandbox/treasury'].get['x-mint'].content"
+    copy: "$.paths['/api/v1/sandbox/treasury'].get.description"
+  - target: "$.paths['/api/v1/signing/payload'].post"
+    update:
+      x-mint:
+        metadata:
+          title: "Prepare a signing request for user approval in HEVN"
+          sidebarTitle: "Prepare a Privy request for user authorization"
+          description: "Build the request the signing key signs to authorize a payment. Restricted to owners and admins. Sign the result and send it to the submit route."
+        content: ""
+  - target: "$.paths['/api/v1/signing/payload'].post['x-mint'].content"
+    copy: "$.paths['/api/v1/signing/payload'].post.description"
+  - target: "$.paths['/api/v1/signing/submit'].post"
+    update:
+      x-mint:
+        metadata:
+          title: "Co-sign an approved request and submit it in HEVN"
+          sidebarTitle: "Co-sign an approved request and submit what it authorizes"
+          description: "Co-sign a request the signing key approved and submit what it authorizes. Restricted to owners and admins. Returns the status of the payment."
+        content: ""
+  - target: "$.paths['/api/v1/signing/submit'].post['x-mint'].content"
+    copy: "$.paths['/api/v1/signing/submit'].post.description"
+  - target: "$.paths['/api/v1/transactions'].get"
+    update:
+      x-mint:
+        metadata:
+          title: "List the transactions of an account with HEVN API"
+          sidebarTitle: "Get user transactions"
+          description: "List the latest transactions of the account sorted by time. The call only reads, so use the sync route to refresh the list first."
+        content: ""
+  - target: "$.paths['/api/v1/transactions'].get['x-mint'].content"
+    copy: "$.paths['/api/v1/transactions'].get.description"
+  - target: "$.paths['/api/v1/transactions/export'].get"
+    update:
+      x-mint:
+        metadata:
+          title: "Export account transactions as CSV or XLSX in HEVN"
+          sidebarTitle: "Export transactions"
+          description: "Export the transactions of the account as a CSV or XLSX file, for reports and reconciliation. Filter the export by date and account."
+        content: ""
+  - target: "$.paths['/api/v1/transactions/export'].get['x-mint'].content"
+    copy: "$.paths['/api/v1/transactions/export'].get.description"
+  - target: "$.paths['/api/v1/transactions/sync'].post"
+    update:
+      x-mint:
+        metadata:
+          title: "Sync the transactions of an account with HEVN API"
+          sidebarTitle: "Sync user transactions"
+          description: "Run the full sync of the account and return the number of projected rows. Call it before listing transactions. Bursts return 429."
+        content: ""
+  - target: "$.paths['/api/v1/transactions/sync'].post['x-mint'].content"
+    copy: "$.paths['/api/v1/transactions/sync'].post.description"
+  - target: "$.paths['/api/v1/transactions/{transaction_id}'].patch"
+    update:
+      x-mint:
+        metadata:
+          title: "Update the tag, memo and files of a transaction"
+          sidebarTitle: "Update transaction tag, memo and attachments"
+          description: "Update the tag, memo and attachments of one transaction. Returns the transaction with the new values, and the amount does not change."
+        content: ""
+  - target: "$.paths['/api/v1/transactions/{transaction_id}'].patch['x-mint'].content"
+    copy: "$.paths['/api/v1/transactions/{transaction_id}'].patch.description"
+  - target: "$.paths['/api/v1/transactions/{transaction_id}/details'].get"
+    update:
+      x-mint:
+        metadata:
+          title: "Get the details of one transaction with HEVN API"
+          sidebarTitle: "Get transaction details"
+          description: "Get one transaction in full, with its status, parties, fees and document download links. The owner reads it signed in, others need a share key."
+        content: ""
+  - target: "$.paths['/api/v1/transactions/{transaction_id}/details'].get['x-mint'].content"
+    copy: "$.paths['/api/v1/transactions/{transaction_id}/details'].get.description"
+  - target: "$.paths['/api/v1/transfer_requests'].post"
+    update:
+      x-mint:
+        metadata:
+          title: "File a transfer request for owners to approve"
+          sidebarTitle: "Ask the account's owners to approve a transfer"
+          description: "File a transfer request for the owners of the paying account to approve. Nothing is sent until an owner signs the transfer."
+        content: ""
+  - target: "$.paths['/api/v1/transfer_requests'].post['x-mint'].content"
+    copy: "$.paths['/api/v1/transfer_requests'].post.description"
+  - target: "$.paths['/api/v1/user'].get"
+    update:
+      x-mint:
+        metadata:
+          title: "Get the profile of the current user in HEVN"
+          sidebarTitle: "Get current user"
+          description: "Read the profile of the account the credential acts for, including its id and verification state. Use it to confirm which account a call runs as."
+        content: ""
+  - target: "$.paths['/api/v1/user'].get['x-mint'].content"
+    copy: "$.paths['/api/v1/user'].get.description"
+  - target: "$.paths['/api/v1/user/accounts'].get"
+    update:
+      x-mint:
+        metadata:
+          title: "List the balance accounts of a user in HEVN"
+          sidebarTitle: "List user balance accounts"
+          description: "List the wallet and FDIC accounts, then the sub accounts, then the active external accounts, each with its acc id, chain, address and balance."
+        content: ""
+  - target: "$.paths['/api/v1/user/accounts'].get['x-mint'].content"
+    copy: "$.paths['/api/v1/user/accounts'].get.description"
+  - target: "$.paths['/api/v1/user/accounts'].post"
     update:
       x-mint:
         metadata:
           title: "Add an external account or open a sub account"
-          sidebarTitle: "Add an account"
-          description: "Register a wallet address the client holds as an external account, or open a sub account of your own account on Base with kind sub in one token."
+          sidebarTitle: "Add an external account or open a sub account"
+          description: "Register an external account address on a supported network, or open a sub account on Base. Returns the acc id to use as a source or destination."
         content: ""
-  - target: "$.paths['/client/accounts'].post['x-mint'].content"
-    copy: "$.paths['/client/accounts'].post.description"
-  - target: "$.paths['/client/accounts/{accountId}'].get"
+  - target: "$.paths['/api/v1/user/accounts'].post['x-mint'].content"
+    copy: "$.paths['/api/v1/user/accounts'].post.description"
+  - target: "$.paths['/api/v1/user/accounts/{account_id}'].get"
     update:
       x-mint:
         metadata:
-          title: "Retrieve one external account or sub account by id"
-          sidebarTitle: "Retrieve one account"
-          description: "Retrieve one active external account or sub account of the client by its acc_ id. Unknown and archived ids return the same not-found response."
+          title: "Retrieve one balance account and its balance in HEVN"
+          sidebarTitle: "Retrieve one balance account"
+          description: "Retrieve one visible account by its acc id, with its kind, chain, address and balance. Unknown and archived ids return 404."
         content: ""
-  - target: "$.paths['/client/accounts/{accountId}'].get['x-mint'].content"
-    copy: "$.paths['/client/accounts/{accountId}'].get.description"
-  - target: "$.paths['/client/accounts/{accountId}'].delete"
+  - target: "$.paths['/api/v1/user/accounts/{account_id}'].get['x-mint'].content"
+    copy: "$.paths['/api/v1/user/accounts/{account_id}'].get.description"
+  - target: "$.paths['/api/v1/user/accounts/{account_id}'].delete"
     update:
       x-mint:
         metadata:
-          title: "Archive an external account and its virtual accounts"
+          title: "Archive an external account of a client in HEVN"
           sidebarTitle: "Archive an external account"
-          description: "Archive an external account and close every virtual account opened on it. Adding the address again creates a new account. Sub accounts return 409."
+          description: "Archive an external account and close the virtual accounts opened on it. A sub account returns 409 account_archive_unsupported. Owners and admins only."
         content: ""
-  - target: "$.paths['/client/accounts/{accountId}'].delete['x-mint'].content"
-    copy: "$.paths['/client/accounts/{accountId}'].delete.description"
-  - target: "$.paths['/connect/sessions'].post"
+  - target: "$.paths['/api/v1/user/accounts/{account_id}'].delete['x-mint'].content"
+    copy: "$.paths['/api/v1/user/accounts/{account_id}'].delete.description"
+  - target: "$.paths['/api/v1/user/contacts'].get"
     update:
       x-mint:
         metadata:
-          title: "Create a HEVN sign-in window session for a customer"
-          sidebarTitle: "Create a sign-in window session"
-          description: "Issue a short-lived URL for the HEVN sign-in window to link an account, approve a payout that waits for the holder, or verify a linked individual."
+          title: "List the saved contacts of an account in HEVN"
+          sidebarTitle: "Get user contacts"
+          description: "List every contact of the account. A contact holds the destination of a payout, such as bank details or a wallet address."
         content: ""
-  - target: "$.paths['/connect/sessions'].post['x-mint'].content"
-    copy: "$.paths['/connect/sessions'].post.description"
-  - target: "$.paths['/client/kyb'].put"
+  - target: "$.paths['/api/v1/user/contacts'].get['x-mint'].content"
+    copy: "$.paths['/api/v1/user/contacts'].get.description"
+  - target: "$.paths['/api/v1/user/contacts'].post"
     update:
       x-mint:
         metadata:
-          title: "Provide KYB applicant information for a client"
-          sidebarTitle: "Provide applicant information"
-          description: "Save company, people and document details for a business client's KYB submission. The write is safe to repeat without an Idempotency-Key and starts no review."
+          title: "Create a contact to pay a beneficiary with HEVN API"
+          sidebarTitle: "Create contact"
+          description: "Create a contact that stores a payout destination, such as bank details or a wallet address. Returns the ct id used to quote payouts."
         content: ""
-  - target: "$.paths['/client/kyb'].put['x-mint'].content"
-    copy: "$.paths['/client/kyb'].put.description"
-  - target: "$.paths['/client/kyb'].get"
+  - target: "$.paths['/api/v1/user/contacts'].post['x-mint'].content"
+    copy: "$.paths['/api/v1/user/contacts'].post.description"
+  - target: "$.paths['/api/v1/user/contacts/validation'].post"
     update:
       x-mint:
         metadata:
-          title: "Retrieve a client's KYB verification submission"
-          sidebarTitle: "Retrieve the verification submission"
-          description: "Read the editable KYB applicant information, related people, filed documents, missing requirements and the latest review status of a client."
+          title: "Validate bank details before creating a contact"
+          sidebarTitle: "Prevalidate bank contact details"
+          description: "Check bank details for a contact before you save them. Returns the problems found, so the contact is created with details a payout accepts."
         content: ""
-  - target: "$.paths['/client/kyb'].get['x-mint'].content"
-    copy: "$.paths['/client/kyb'].get.description"
-  - target: "$.paths['/client/kyb/complete'].post"
+  - target: "$.paths['/api/v1/user/contacts/validation'].post['x-mint'].content"
+    copy: "$.paths['/api/v1/user/contacts/validation'].post.description"
+  - target: "$.paths['/api/v1/user/contacts/{contact_id}'].get"
     update:
       x-mint:
         metadata:
-          title: "Complete a KYB verification submission for review"
-          sidebarTitle: "Complete the verification submission"
-          description: "Send an immutable snapshot of the client's KYB submission for review. Missing entries return 422 kyb_incomplete, and a replay returns the application."
+          title: "Retrieve one saved contact by its id in HEVN"
+          sidebarTitle: "Get one contact"
+          description: "Retrieve one contact by its ct id, with its destination details and holder name. Unknown and deleted ids return 404 not found."
         content: ""
-  - target: "$.paths['/client/kyb/complete'].post['x-mint'].content"
-    copy: "$.paths['/client/kyb/complete'].post.description"
-  - target: "$.paths['/documents'].post"
+  - target: "$.paths['/api/v1/user/contacts/{contact_id}'].get['x-mint'].content"
+    copy: "$.paths['/api/v1/user/contacts/{contact_id}'].get.description"
+  - target: "$.paths['/api/v1/user/contacts/{contact_id}'].patch"
     update:
       x-mint:
         metadata:
-          title: "Upload a KYB document file and get its doc_ id"
-          sidebarTitle: "Upload a document"
-          description: "Store a base64 file and return the doc_ id that the KYB document references as uploadId. The same bytes in the same slot return the first id."
+          title: "Rename a contact or correct its payout details"
+          sidebarTitle: "Rename or correct a contact"
+          description: "Rename a contact or correct its address, bank address or holder name. Each replacement is registered again with the partner bank."
         content: ""
-  - target: "$.paths['/documents'].post['x-mint'].content"
-    copy: "$.paths['/documents'].post.description"
-  - target: "$.paths['/documents/{documentId}/content'].put"
+  - target: "$.paths['/api/v1/user/contacts/{contact_id}'].patch['x-mint'].content"
+    copy: "$.paths['/api/v1/user/contacts/{contact_id}'].patch.description"
+  - target: "$.paths['/api/v1/user/contacts/{contact_id}'].delete"
     update:
       x-mint:
         metadata:
-          title: "Fill the typed fields read off a KYB document"
-          sidebarTitle: "Fill the typed fields read off a document"
-          description: "Write the recognised fields of an uploaded KYB document by its doc_ id, so the verification gate accepts the submission, with the 422 field errors."
+          title: "Delete a saved contact from an account in HEVN"
+          sidebarTitle: "Delete contact"
+          description: "Delete one contact of the account. Payouts already quoted to it keep their destination, and new quotes can no longer use it."
         content: ""
-  - target: "$.paths['/documents/{documentId}/content'].put['x-mint'].content"
-    copy: "$.paths['/documents/{documentId}/content'].put.description"
-  - target: "$.paths['/escrow'].post"
+  - target: "$.paths['/api/v1/user/contacts/{contact_id}'].delete['x-mint'].content"
+    copy: "$.paths['/api/v1/user/contacts/{contact_id}'].delete.description"
+  - target: "$.paths['/api/v1/user/contacts/{contact_id}/actions'].post"
     update:
       x-mint:
         metadata:
-          title: "Open an escrow and return the payer's approval"
-          sidebarTitle: "Open an escrow and return the payer's approval"
-          description: "Create an escrow draft and return the approval the payer signs on its own wallet to fund it, with the idempotency outcomes for a repeated request."
+          title: "Find the holder name a bank accepts for a contact"
+          sidebarTitle: "Find the holder name the bank accepts"
+          description: "Suggest up to 25 likely spellings of the holder name for a contact whose payout failed with recipient_details_invalid. Use match_holder."
         content: ""
-  - target: "$.paths['/escrow'].post['x-mint'].content"
-    copy: "$.paths['/escrow'].post.description"
-  - target: "$.paths['/escrow'].get"
+  - target: "$.paths['/api/v1/user/contacts/{contact_id}/actions'].post['x-mint'].content"
+    copy: "$.paths['/api/v1/user/contacts/{contact_id}/actions'].post.description"
+  - target: "$.paths['/api/v1/user/kyc'].put"
     update:
       x-mint:
         metadata:
-          title: "List the escrows your account operates, newest first"
-          sidebarTitle: "List the escrows this account operates"
-          description: "List the escrow agreements the authenticated account operates, newest first, with cursor pagination and filters by status, sender and receiver."
+          title: "Create or update the KYC profile of a user in HEVN"
+          sidebarTitle: "Create or get current user"
+          description: "Create the profile of the individual or update its data for identity verification. Returns the profile, so start the verification at POST /kyc."
         content: ""
-  - target: "$.paths['/escrow'].get['x-mint'].content"
-    copy: "$.paths['/escrow'].get.description"
-  - target: "$.paths['/escrow/{escrowId}'].get"
+  - target: "$.paths['/api/v1/user/kyc'].put['x-mint'].content"
+    copy: "$.paths['/api/v1/user/kyc'].put.description"
+  - target: "$.paths['/api/v1/utils/rates'].get"
     update:
       x-mint:
         metadata:
-          title: "Read one escrow with balances, deadlines and actions"
-          sidebarTitle: "Read one escrow"
-          description: "Retrieve one escrow with its current balances, deadlines, the actions available now and the last on-chain state that HEVN reconciled for the deal."
-        content: ""
-  - target: "$.paths['/escrow/{escrowId}'].get['x-mint'].content"
-    copy: "$.paths['/escrow/{escrowId}'].get.description"
-  - target: "$.paths['/escrow/{escrowId}/sync'].post"
-    update:
-      x-mint:
-        metadata:
-          title: "Reconcile one escrow with its current on-chain state"
-          sidebarTitle: "Reconcile one escrow with the chain"
-          description: "Reconcile one escrow with current on-chain state and return it with consistent set. The chain is read at most once per 15 seconds per deal."
-        content: ""
-  - target: "$.paths['/escrow/{escrowId}/sync'].post['x-mint'].content"
-    copy: "$.paths['/escrow/{escrowId}/sync'].post.description"
-  - target: "$.paths['/escrow/{escrowId}/actions'].post"
-    update:
-      x-mint:
-        metadata:
-          title: "Prepare an escrow action and get the payload to sign"
-          sidebarTitle: "Prepare an escrow action and return the payload to sign"
-          description: "Prepare an escrow action such as a capture, void or refund and return the immutable payload to sign, without broadcasting it, plus 400 and 409 refusals."
-        content: ""
-  - target: "$.paths['/escrow/{escrowId}/actions'].post['x-mint'].content"
-    copy: "$.paths['/escrow/{escrowId}/actions'].post.description"
-  - target: "$.paths['/escrow/{escrowId}/actions/{idempotencyKey}/confirm'].post"
-    update:
-      x-mint:
-        metadata:
-          title: "Submit the signature for a prepared escrow action"
-          sidebarTitle: "Submit the signature for a prepared escrow action"
-          description: "Submit the signature for a prepared escrow action. The call returns 200 once the action is mined, or 202 with pollUrl while it is still submitted."
-        content: ""
-  - target: "$.paths['/escrow/{escrowId}/actions/{idempotencyKey}/confirm'].post['x-mint'].content"
-    copy: "$.paths['/escrow/{escrowId}/actions/{idempotencyKey}/confirm'].post.description"
-  - target: "$.paths['/payouts'].post"
-    update:
-      x-mint:
-        metadata:
-          title: "Create a payout to a bank account or a wallet"
-          sidebarTitle: "Create an outgoing transfer"
-          description: "Validate the contact, fix the payout terms and return how to authorize them, with the Idempotency-Key rules for retries and the paying account options."
-        content: ""
-  - target: "$.paths['/payouts'].post['x-mint'].content"
-    copy: "$.paths['/payouts'].post.description"
-  - target: "$.paths['/payouts/preview'].post"
-    update:
-      x-mint:
-        metadata:
-          title: "Preview a payout quote with its fees and minimum"
-          sidebarTitle: "Create an outgoing transfer quote"
-          description: "Estimate the delivered amount, minimum and fees of a payout for a payment method and a source amount. The preview takes no contact and has no side effects."
-        content: ""
-  - target: "$.paths['/payouts/preview'].post['x-mint'].content"
-    copy: "$.paths['/payouts/preview'].post.description"
-  - target: "$.paths['/payouts/{payoutId}/confirm'].post"
-    update:
-      x-mint:
-        metadata:
-          title: "Confirm a payout with the developer key signature"
-          sidebarTitle: "Authorize an outgoing transfer"
-          description: "Verify the developer key signature against the payout approval and fund it. A retry cannot change its terms, and a wallet-funded payout has no confirm."
-        content: ""
-  - target: "$.paths['/payouts/{payoutId}/confirm'].post['x-mint'].content"
-    copy: "$.paths['/payouts/{payoutId}/confirm'].post.description"
-  - target: "$.paths['/payouts/{payoutId}'].get"
-    update:
-      x-mint:
-        metadata:
-          title: "Retrieve a payout with its quote and current status"
-          sidebarTitle: "Retrieve an outgoing transfer"
-          description: "Retrieve the current lifecycle of a payout, including its quote, contact, settlement result and any failure that you can act on before retrying."
-        content: ""
-  - target: "$.paths['/payouts/{payoutId}'].get['x-mint'].content"
-    copy: "$.paths['/payouts/{payoutId}'].get.description"
-  - target: "$.paths['/swaps'].post"
-    update:
-      x-mint:
-        metadata:
-          title: "Create a swap or a move between your own accounts"
-          sidebarTitle: "Create a transfer between the client's own accounts"
-          description: "Price and reserve a swap between two accounts of your integrator account, or a move to or from a sub account, and return 201 with the approval to sign."
-        content: ""
-  - target: "$.paths['/swaps'].post['x-mint'].content"
-    copy: "$.paths['/swaps'].post.description"
-  - target: "$.paths['/swaps/preview'].post"
-    update:
-      x-mint:
-        metadata:
-          title: "Preview the best swap price between two accounts"
-          sidebarTitle: "Price a transfer between the client's own accounts"
-          description: "Compare the routes that serve a pair of accounts and return the best swap price. The preview has no side effects and accepts a client in X-Hevn-Account."
-        content: ""
-  - target: "$.paths['/swaps/preview'].post['x-mint'].content"
-    copy: "$.paths['/swaps/preview'].post.description"
-  - target: "$.paths['/swaps/{swapId}/confirm'].post"
-    update:
-      x-mint:
-        metadata:
-          title: "Confirm a swap with the developer key signature"
-          sidebarTitle: "Authorize a transfer between the client's own accounts"
-          description: "Verify the developer key signature against the swap approval and start settlement with 202 and pollUrl, or get 409 swap_not_confirmable once it is used."
-        content: ""
-  - target: "$.paths['/swaps/{swapId}/confirm'].post['x-mint'].content"
-    copy: "$.paths['/swaps/{swapId}/confirm'].post.description"
-  - target: "$.paths['/swaps/{swapId}'].get"
-    update:
-      x-mint:
-        metadata:
-          title: "Retrieve a swap with its quote and lifecycle status"
-          sidebarTitle: "Retrieve a transfer between the client's own accounts"
-          description: "Retrieve the current lifecycle of a swap or a move, the quote it was fixed at and any failure you can act on, for example after you confirm it."
-        content: ""
-  - target: "$.paths['/swaps/{swapId}'].get['x-mint'].content"
-    copy: "$.paths['/swaps/{swapId}'].get.description"
-  - target: "$.paths['/contacts'].post"
-    update:
-      x-mint:
-        metadata:
-          title: "Create a contact for payouts to a bank or a wallet"
-          sidebarTitle: "Create a contact"
-          description: "Save a reusable contact from account details, a wallet address or an email. Details that match a saved contact return 200 and the existing contact."
-        content: ""
-  - target: "$.paths['/contacts'].post['x-mint'].content"
-    copy: "$.paths['/contacts'].post.description"
-  - target: "$.paths['/contacts'].get"
-    update:
-      x-mint:
-        metadata:
-          title: "List saved contacts for payouts with cursor paging"
-          sidebarTitle: "List saved contacts"
-          description: "List the saved contacts of the selected account with opaque cursor pagination, to pick the destination of a payout to a bank account or a wallet."
-        content: ""
-  - target: "$.paths['/contacts'].get['x-mint'].content"
-    copy: "$.paths['/contacts'].get.description"
-  - target: "$.paths['/contacts/{contactId}'].get"
-    update:
-      x-mint:
-        metadata:
-          title: "Retrieve one saved contact by its ct_ contact id"
-          sidebarTitle: "Retrieve one contact"
-          description: "Retrieve one saved contact by its ct_ id, with its account details or wallet address and without internal routing or infrastructure identifiers."
-        content: ""
-  - target: "$.paths['/contacts/{contactId}'].get['x-mint'].content"
-    copy: "$.paths['/contacts/{contactId}'].get.description"
-  - target: "$.paths['/contacts/{contactId}'].patch"
-    update:
-      x-mint:
-        metadata:
-          title: "Update a saved contact without changing its details"
-          sidebarTitle: "Update a contact"
-          description: "Update the fields you send on a saved contact and keep the rest. Account identifiers, method and currency cannot change, so save a new contact for those."
-        content: ""
-  - target: "$.paths['/contacts/{contactId}'].patch['x-mint'].content"
-    copy: "$.paths['/contacts/{contactId}'].patch.description"
-  - target: "$.paths['/contacts/{contactId}'].delete"
-    update:
-      x-mint:
-        metadata:
-          title: "Delete a saved contact and return the removed record"
-          sidebarTitle: "Delete a contact"
-          description: "Remove a saved contact and return the removed record. Payouts already booked to the contact stay readable through the payout routes afterwards."
-        content: ""
-  - target: "$.paths['/contacts/{contactId}'].delete['x-mint'].content"
-    copy: "$.paths['/contacts/{contactId}'].delete.description"
-  - target: "$.paths['/contacts/{contactId}/capabilities'].get"
-    update:
-      x-mint:
-        metadata:
-          title: "Retrieve a contact's payout channels, limits and fees"
-          sidebarTitle: "Retrieve contact channels"
-          description: "Return the payment options for a contact with limits, fees, the payout fields each one requires and its blockers. The read is point in time and fixes no quote."
-        content: ""
-  - target: "$.paths['/contacts/{contactId}/capabilities'].get['x-mint'].content"
-    copy: "$.paths['/contacts/{contactId}/capabilities'].get.description"
-  - target: "$.paths['/banks'].get"
-    update:
-      x-mint:
-        metadata:
-          title: "List virtual accounts and products a client can use"
-          sidebarTitle: "List virtual accounts and available payment methods"
-          description: "List the products a client can request and the virtual accounts already requested on its wallet, external accounts and sub accounts, by accountId."
-        content: ""
-  - target: "$.paths['/banks'].get['x-mint'].content"
-    copy: "$.paths['/banks'].get.description"
-  - target: "$.paths['/banks'].post"
-    update:
-      x-mint:
-        metadata:
-          title: "Request a virtual account for a product such as eu"
-          sidebarTitle: "Request a receiving account for a product"
-          description: "Request one virtual account per call by product. It stays preparing while blockers lists what is pending, and a repeat returns the same record."
-        content: ""
-  - target: "$.paths['/banks'].post['x-mint'].content"
-    copy: "$.paths['/banks'].post.description"
-  - target: "$.paths['/banks/{product}'].get"
-    update:
-      x-mint:
-        metadata:
-          title: "Retrieve one virtual account and its account details"
-          sidebarTitle: "Retrieve one virtual account"
-          description: "Retrieve one product in the list shape, with the account details once the virtual account is active, or the one that delivers to an accountId."
-        content: ""
-  - target: "$.paths['/banks/{product}'].get['x-mint'].content"
-    copy: "$.paths['/banks/{product}'].get.description"
-  - target: "$.paths['/banks/{product}/rate'].get"
-    update:
-      x-mint:
-        metadata:
-          title: "Retrieve the payin conversion rate for a product"
-          sidebarTitle: "Retrieve the receiving conversion rate"
-          description: "Return the indicative conversion rate and fixed fee of an incoming payment on one product. Each payin is priced by its own quote, not by this rate."
-        content: ""
-  - target: "$.paths['/banks/{product}/rate'].get['x-mint'].content"
-    copy: "$.paths['/banks/{product}/rate'].get.description"
-  - target: "$.paths['/payins'].post"
-    update:
-      x-mint:
-        metadata:
-          title: "Create a payin quote for a bank or on-chain payment"
-          sidebarTitle: "Create an incoming transfer quote"
-          description: "Price money arriving for a client, with a rail for a local payment method or originChainId for an on-chain transfer. The quote holds until expiresAt."
-        content: ""
-  - target: "$.paths['/payins'].post['x-mint'].content"
-    copy: "$.paths['/payins'].post.description"
-  - target: "$.paths['/payins/{payinId}/instructions'].post"
-    update:
-      x-mint:
-        metadata:
-          title: "Open a payin and retrieve the payer's instructions"
-          sidebarTitle: "Open the incoming transfer and retrieve funding instructions"
-          description: "Open a quoted payin and return what the payer needs to send the money. A repeat returns the same instructions, and an expired quote returns 410."
-        content: ""
-  - target: "$.paths['/payins/{payinId}/instructions'].post['x-mint'].content"
-    copy: "$.paths['/payins/{payinId}/instructions'].post.description"
-  - target: "$.paths['/payins/{payinId}'].get"
-    update:
-      x-mint:
-        metadata:
-          title: "Retrieve a payin quote and its funding lifecycle"
-          sidebarTitle: "Retrieve an incoming transfer"
-          description: "Retrieve a payin quote and its current funding lifecycle. Use the instructions operation while the payer still needs the payment details to pay."
-        content: ""
-  - target: "$.paths['/payins/{payinId}'].get['x-mint'].content"
-    copy: "$.paths['/payins/{payinId}'].get.description"
-  - target: "$.paths['/client/balance'].get"
-    update:
-      x-mint:
-        metadata:
-          title: "Read a client's balances by account and sub account"
-          sidebarTitle: "Read a client's balances"
-          description: "Read one balance row per account the client holds: tokens on its smart wallet, any FDIC_USD balance, and one row per sub account in the token it holds."
-        content: ""
-  - target: "$.paths['/client/balance'].get['x-mint'].content"
-    copy: "$.paths['/client/balance'].get.description"
-  - target: "$.paths['/transactions/sync'].post"
-    update:
-      x-mint:
-        metadata:
-          title: "Refresh a client's transaction ledger from sources"
-          sidebarTitle: "Refresh the client's ledger from its sources"
-          description: "Refresh the client's ledger from the payment networks and chains its money moved over, and return how many entries changed. The route is rate-limited."
-        content: ""
-  - target: "$.paths['/transactions/sync'].post['x-mint'].content"
-    copy: "$.paths['/transactions/sync'].post.description"
-  - target: "$.paths['/transactions'].get"
-    update:
-      x-mint:
-        metadata:
-          title: "List ledger transactions newest first with filters"
-          sidebarTitle: "List transactions, newest first"
-          description: "List ledger transactions newest first with cursor paging and case-sensitive, comma-separated filters, including accountId for one external or sub account."
-        content: ""
-  - target: "$.paths['/transactions'].get['x-mint'].content"
-    copy: "$.paths['/transactions'].get.description"
-  - target: "$.paths['/transactions/summary'].get"
-    update:
-      x-mint:
-        metadata:
-          title: "Get inflow and outflow totals for transaction filters"
-          sidebarTitle: "Inflow and outflow totals for the same filters"
-          description: "Return settled and pending inflow and outflow totals in USD for the same filters as the transaction list, and how external and sub accounts are counted."
-        content: ""
-  - target: "$.paths['/transactions/summary'].get['x-mint'].content"
-    copy: "$.paths['/transactions/summary'].get.description"
-  - target: "$.paths['/transactions/export'].get"
-    update:
-      x-mint:
-        metadata:
-          title: "Export transactions as a CSV, XLSX or PDF file"
-          sidebarTitle: "Export transactions, a statement, a confirmation or a receipt"
-          description: "Stream a CSV, XLSX or PDF file of the filtered transaction list, or with kind=statement, confirmation or receipt, and the parameters each kind needs."
-        content: ""
-  - target: "$.paths['/transactions/export'].get['x-mint'].content"
-    copy: "$.paths['/transactions/export'].get.description"
-  - target: "$.paths['/transactions/{transactionId}'].get"
-    update:
-      x-mint:
-        metadata:
-          title: "Retrieve one ledger transaction with counterparties"
-          sidebarTitle: "Retrieve one transaction"
-          description: "Retrieve one ledger transaction with its detailed counterparties, payment references and attachments visible to the account in X-Hevn-Account."
-        content: ""
-  - target: "$.paths['/transactions/{transactionId}'].get['x-mint'].content"
-    copy: "$.paths['/transactions/{transactionId}'].get.description"
-  - target: "$.paths['/chains'].get"
-    update:
-      x-mint:
-        metadata:
-          title: "List supported chains and tokens with contracts"
-          sidebarTitle: "List supported chains and tokens"
-          description: "List every chain and token the HEVN API names, with each token's contract address and decimals, and the settlement chain and tokens for payouts."
-        content: ""
-  - target: "$.paths['/chains'].get['x-mint'].content"
-    copy: "$.paths['/chains'].get.description"
-  - target: "$.paths['/rates'].get"
-    update:
-      x-mint:
-        metadata:
-          title: "Retrieve a market reference rate between currencies"
+          title: "Get a market reference rate between two currencies"
           sidebarTitle: "Retrieve a market reference rate"
-          description: "Convert one currency or token into another at the current market rate, before any payment exists. A payment settles at the rate of its own quote."
+          description: "Convert one currency or token into another at the current market rate, to show a price. The rate a transfer settles at comes from its own quote."
         content: ""
-  - target: "$.paths['/rates'].get['x-mint'].content"
-    copy: "$.paths['/rates'].get.description"
-  - target: "$.paths['/sandbox/treasury'].get"
-    update:
-      x-mint:
-        metadata:
-          title: "Read the sandbox treasury that funds emulated credits"
-          sidebarTitle: "Read the sandbox treasury that funds emulated credits"
-          description: "Return the shared testnet faucet account that pays emulated sandbox credits and receives the funds of emulated payouts, regardless of X-Hevn-Account."
-        content: ""
-  - target: "$.paths['/sandbox/treasury'].get['x-mint'].content"
-    copy: "$.paths['/sandbox/treasury'].get.description"
-  - target: "$.paths['/sandbox/deposits'].post"
-    update:
-      x-mint:
-        metadata:
-          title: "Emulate a sandbox payin or a faucet token transfer"
-          sidebarTitle: "Emulate an incoming deposit: an account transfer with bankId, a token transfer without"
-          description: "With bankId, book an unquoted payin to a virtual account in the sandbox. Without it, send a faucet token transfer to the client's wallet or a sub account."
-        content: ""
-  - target: "$.paths['/sandbox/deposits'].post['x-mint'].content"
-    copy: "$.paths['/sandbox/deposits'].post.description"
-  - target: "$.paths['/sandbox/payins/{payinId}/complete'].post"
-    update:
-      x-mint:
-        metadata:
-          title: "Emulate the payer's transfer for a sandbox payin"
-          sidebarTitle: "Emulate the arrival of the funds a pay-in is waiting for"
-          description: "Emulate the payer's transfer for a quoted sandbox payin opened with the instructions route. A 202 means the transfer is unconfirmed, so repeat the call."
-        content: ""
-  - target: "$.paths['/sandbox/payins/{payinId}/complete'].post['x-mint'].content"
-    copy: "$.paths['/sandbox/payins/{payinId}/complete'].post.description"
-  - target: "$.paths['/sandbox/payouts/{payoutId}/status'].post"
-    update:
-      x-mint:
-        metadata:
-          title: "Move a sandbox payout to its next reported status"
-          sidebarTitle: "Move an emulated outgoing transfer to its next reported status"
-          description: "Move an emulated payout to submitted, settled, refunded or failed in the sandbox, with the 409 errors for an unfunded payout or a backward move."
-        content: ""
-  - target: "$.paths['/sandbox/payouts/{payoutId}/status'].post['x-mint'].content"
-    copy: "$.paths['/sandbox/payouts/{payoutId}/status'].post.description"
-  - target: "$.paths['/sandbox/kyb/status'].post"
-    update:
-      x-mint:
-        metadata:
-          title: "Approve or reject a client's KYB in the sandbox"
-          sidebarTitle: "Decide the client's latest KYB application, as the compliance reviewer would"
-          description: "Move a client's latest KYB application to approved, rfi or rejected in the sandbox, as a reviewer would, and return the KYB submission body."
-        content: ""
-  - target: "$.paths['/sandbox/kyb/status'].post['x-mint'].content"
-    copy: "$.paths['/sandbox/kyb/status'].post.description"
+  - target: "$.paths['/api/v1/utils/rates'].get['x-mint'].content"
+    copy: "$.paths['/api/v1/utils/rates'].get.description"

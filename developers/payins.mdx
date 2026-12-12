@@ -1,201 +1,183 @@
 ---
 title: "Payins: quote incoming bank and on-chain payments"
 sidebarTitle: "Payins"
-description: "Quote an incoming bank or on-chain payment, give the payer instructions, deliver it to an account and follow the payin through its statuses to settlement."
+description: "Quote an incoming bank or on-chain payment with POST /api/v1/balance/payin/quote, give the payer instructions and follow the payin to settlement."
 ---
 
-A payin is an arrival of money on a Base smart wallet, a sub account or an external account, recorded as an income row on the ledger. To fix the rate and fee before the payer pays, quote it with `POST /dapi/v1/payins`.
+A payin is an arrival of money on a main wallet, a sub account or an external account, recorded as an income row on the ledger. Quote one with `POST /api/v1/balance/payin/quote` to fix the rate and fee before the payer pays.
 
 | Shape | Call | Payer needs |
 | --- | --- | --- |
-| Quoted bank payin | `POST /dapi/v1/payins` with `rail` | The instructions, with `paymentReference` |
-| Quoted on-chain transfer | `POST /dapi/v1/payins` with `originChainId` | `address`, `chainId` and `memo` |
-| Unsolicited wire | None | `requisites` of an active virtual account |
-| Direct crypto | None | `baseSmartWallet` |
+| Quoted bank payin | `POST /api/v1/balance/payin/quote` with `rail` | `paymentInstructions` with `requisites` |
+| Quoted on-chain payin | `POST /api/v1/balance/payin/quote` with `originChainId` | `executionContract.depositAddress` |
+| Unsolicited wire | None | `requisites` of an active [virtual account](/developers/virtual-accounts) |
+| Direct crypto | None | `evmAddress` of `GET /api/v1/balance` |
 
-Send `X-Hevn-Account` to act for a client ([Acting as a client](/developers/authentication#acting-as-a-client)).
+A quoted payin is named by its `quoteId`. Send `X-Hevn-Account` to act for another account ([Acting for an account](/developers/authentication#acting-for-an-account)). The routes need the `user:write` scope and the `payment:deposit` permission.
+
+## Capabilities
+
+`POST /api/v1/balance/payin/capabilities` lists where the account can be paid in, so a quote does not refuse. Send `currency` and `amount` to narrow it, or an empty body.
+
+<CodeGroup>
+
+```bash cURL
+curl -X POST "$HEVN_API/balance/payin/capabilities" \
+  -H "Authorization: Bearer $HEVN_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"currency":"EUR","amount":2000}'
+```
+
+```typescript TypeScript
+const capabilities = await hevn.post("/balance/payin/capabilities", { currency: "EUR", amount: 2000 });
+```
+
+</CodeGroup>
+
+```json
+{
+  "available": true,
+  "options": [ { "rail": "sepa", "currency": "EUR", "available": true, "minAmount": "10",
+                 "maxAmount": "100000", "feeBps": 100, "payer": { "required": false, "method": null, "fields": [] },
+                 "destinationAccounts": ["EURC"] } ],
+  "onchain": [ { "provider": "…", "quotedByDefault": true, "originChains": ["arb", "eth"],
+                 "refundAddressRequiredOn": [] } ]
+}
+```
+
+An option with `available: false` would be refused by a quote. `refundAddressRequiredOn` lists the origin networks on which a quote needs `refundTo`. Fields are on [Where this account can be paid in](/api-reference/payins/where-this-account-can-be-paid-in).
 
 ## Quote a bank payin
 
-The client needs an active [virtual account](/developers/virtual-accounts) in the payer's currency.
+The account needs a bank transfer option for the payer's currency in the capabilities.
 
 <Steps>
   <Step title="Create the quote">
-    Call `POST /dapi/v1/payins`.
+    Call `POST /api/v1/balance/payin/quote` with `currency`, `amount` and `rail`. Send `amountTo` instead of `amount` to fix what the account receives.
 
     <CodeGroup>
+
     ```bash cURL
-    curl -s -X POST "$HEVN_API/payins" \
-      -H "Authorization: Bearer $HEVN_ACCESS_TOKEN" \
-      -H "X-Hevn-Account: $HEVN_CLIENT_ID" \
+    curl -X POST "$HEVN_API/balance/payin/quote" \
+      -H "Authorization: Bearer $HEVN_API_KEY" \
       -H "Content-Type: application/json" \
-      -d '{"amount":"2000.00","currency":"EUR","rail":"sepa","destinationAccount":"EURC"}'
+      -d '{"currency":"EUR","amount":2000,"rail":"sepa","destinationAccount":"EURC"}'
     ```
 
-    ```python Python
-    payin = client.post("/payins", {
-        "amount": "2000.00",
-        "currency": "EUR",
-        "rail": "sepa",
-        "destinationAccount": "EURC",
-    })
-    ```
-
-    ```javascript Node
-    const payin = await client.post("/payins", {
-      amount: "2000.00",
+    ```typescript TypeScript
+    const quote = await hevn.post("/balance/payin/quote", {
       currency: "EUR",
+      amount: 2000,
       rail: "sepa",
       destinationAccount: "EURC",
     });
     ```
 
-    ```go Go
-    payin, err := client.Post("/payins", hevn.Body{
-    	"amount":          "2000.00",
-    	"currency":        "EUR",
-    	"rail":            "sepa",
-    	"destinationAccount": "EURC",
-    })
-    ```
     </CodeGroup>
 
-    ```json Response: 201, Location: /dapi/v1/payins/pi_2b7…
-    { "id": "pi_2b7…", "status": "pending", "rail": "sepa",
-      "quote": { "settlementAmount": "1989.50", "feeAmount": "10.50",
-                 "feeCurrency": "EUR", "rate": "1.0000", … },
-      "expiresAt": "2026-09-17T10:06:11Z", … }
+    ```json
+    { "quoteId": "4c7e91a2b8d3", "paymentChannel": "fiat", "fromAmount": 2000, "fromCurrency": "EUR",
+      "toAmount": 1989.5, "toCurrency": "EURC", "feeAmount": 10.5, "feeCurrency": "EUR",
+      "expiresAt": "2026-12-12T10:06:11Z" }
     ```
 
-    Field rules are in [Create an incoming transfer quote](/api-reference/transfers/create-an-incoming-transfer-quote). Payment methods are listed in [Rails](/developers/reference/rails#what-each-method-needs).
+    `rail` takes a value of `options[].rail` from the capabilities. Fields are on [Get a payin quote](/api-reference/payins/get-a-payin-quote).
   </Step>
 
-  <Step title="Request the instructions">
-    Call `POST /dapi/v1/payins/{payinId}/instructions`.
+  <Step title="Open the quote">
+    Call `POST /api/v1/balance/payin/quote/submit` with the `quoteId` before `expiresAt`. A repriced quote returns `410 quote_expired`.
 
     <CodeGroup>
+
     ```bash cURL
-    curl -s -X POST "$HEVN_API/payins/pi_2b7…/instructions" \
-      -H "Authorization: Bearer $HEVN_ACCESS_TOKEN" \
-      -H "X-Hevn-Account: $HEVN_CLIENT_ID" \
-      -H "Content-Type: application/json" -d '{}'
+    curl -X POST "$HEVN_API/balance/payin/quote/submit" \
+      -H "Authorization: Bearer $HEVN_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{"quoteId":"'"$QUOTE_ID"'"}'
     ```
 
-    ```python Python
-    instructions = client.post(f"/payins/{payin['id']}/instructions", {})
+    ```typescript TypeScript
+    const opened = await hevn.post("/balance/payin/quote/submit", { quoteId: quote.quoteId });
     ```
 
-    ```javascript Node
-    const instructions = await client.post(`/payins/${payin.id}/instructions`, {});
-    ```
-
-    ```go Go
-    instructions, err := client.Post("/payins/"+payin.Str("id")+"/instructions", hevn.Body{})
-    ```
     </CodeGroup>
 
-    ```json Response: 200
-    { "payinId": "pi_2b7…", "kind": "bank_transfer",
-      "amount": "2000.00", "currency": "EUR",
-      "paymentReference": "HEVN-7QF3K2", "singleUse": true,
-      "requisites": { "fields": { "iban": "DE89…", "bic": "BANKDEFFXXX" }, … } }
+    ```json
+    { "status": "pending",
+      "paymentInstructions": { "kind": "bank_transfer", "amount": "2000", "currency": "EUR",
+                               "paymentReference": "HEVN-7QF3K2", "singleUse": true,
+                               "requisites": { "fields": { "iban": "DE89370400440532013000", "bic": "BANKDEFFXXX" },
+                                               "bankName": "Example Bank" } } }
     ```
 
-    Do not reuse the instructions for a second payment. Fields are in [Open the incoming transfer](/api-reference/transfers/open-the-incoming-transfer-and-retrieve-funding-instructions).
+    Give the payer `requisites` and `paymentReference`. Do not reuse them for a second payment ([Open a payin quote](/api-reference/payins/open-a-payin-quote)).
   </Step>
 </Steps>
 
-## Statuses
+`paymentInstructions.kind` is `bank_transfer`, `qr_code`, `hosted_page` or `manual`. For the last three read `qrPayload`, `url` or `message`.
 
-Poll `GET /dapi/v1/payins/{payinId}` until the status is final ([Status codes](/developers/conventions#status-codes)).
+Some options need the payer's own account. Send it as `payer` with `method` and `requisites` on the submit call. `payer.fields` in the capabilities names the identifiers.
 
-| `status` | Meaning | Next |
-| --- | --- | --- |
-| `pending` | Quoted. No money has arrived. A `rail` quote holds for 2 minutes at most. | Request the instructions before `expiresAt`. After it, the call returns `410 payin_expired`. |
-| `awaitingFunds` | Instructions issued. The partner bank sets `expiresAt`. | Wait for the payer. Money that arrives after `expiresAt` can be returned to the payer. |
-| `processing` | The partner bank has the money and is converting it. | Keep polling. |
-| `inReview` | Held for an information request about the payment. | Keep polling. |
-| `completed` | The tokens are on the destination. | n/a |
-| `failed`, `canceled` | The money will not arrive. | Quote again. |
-| `refunded` | Returned to the payer. | n/a |
+## Quote an on-chain payin
 
-An unpaid payin expires without a charge and has no ledger row. No route lists payins, so store `payinId` when you quote.
-
-Once money arrives, a `pending` income row appears on the [ledger](/developers/balances-and-transactions). It shows `rfi` while the partner bank asks about the payment and ends as `success` or `refunded`.
-
-## Payer mistakes
-
-| Mistake | Result |
-| --- | --- |
-| Bank transfer, different amount, right currency and reference | The amount sent is usually credited. The partner bank may return it instead. |
-| Bank transfer, wrong currency or missing reference | The money may not be attributable. Recovery goes through HEVN support and is slow. |
-| On-chain, different amount | Returned to the sender. |
-| On-chain, wrong chain or token | The money does not arrive. Recovery is handled case by case with HEVN and is slow. |
-
-For a payer who types the details by hand, use [unsolicited wires](#unsolicited-wires-to-the-clients-account-details).
-
-## Quote an on-chain transfer
-
-Send `originChainId` in place of `rail`.
+Send `originChainId` in place of `rail`, and the token the payer sends as `currency`.
 
 ```json
-{ "amount": "2000.00", "currency": "USDC", "originChainId": "arb", "destinationAccount": "USDC" }
+{ "currency": "USDC", "amount": 2000, "originChainId": "arb", "destinationAccount": "USDC" }
 ```
 
-The instructions call returns:
+The submit response holds the address to fund.
 
-```json Response: 200
-{ "kind": "onchain", "address": "0x9b41…", "chainId": "arb", "memo": null, … }
+```json
+{ "status": "pending",
+  "executionContract": { "mode": "deposit_address", "depositAddress": "0x9b41…",
+                         "depositMemo": null, "depositAmount": "2000", "depositToken": "USDC" } }
 ```
 
-Give the payer `memo` when it is set. Chain values are in [Chain codes](/developers/reference/rails#chain-codes).
+Give the payer `depositAddress`, `depositAmount` and `depositMemo` when it is set. Chain codes are in [Rails](/developers/reference/rails#chain-codes). Send `refundTo`, an address on the origin chain, to receive the money back when it cannot be delivered.
 
 ## Deliver to an account
 
-`destinationAccount` also takes the `acc_…` id of an [external account or a sub account](/developers/accounts). The payin is then an on-chain transfer, so send `originChainId`.
-
-```json
-{ "amount": "2000.00", "currency": "USDC", "originChainId": "arb",
-  "destinationAccount": "acc_5Jd8Qw2LmX", "refundAddress": "0x51a7…" }
-```
+`destinationAccount` takes `USDC`, `EURC` or `RD`, or the id of a sub account or an external account ([Accounts](/developers/accounts)). An account id takes an on-chain payin only.
 
 | Rule | External account | Sub account |
 | --- | --- | --- |
 | `rail` | `409 account_destination_unsupported` | `409 account_destination_unsupported` |
-| `refundAddress` | Required. The address on the origin chain that receives the funds back when the transfer cannot be completed. Without it the call returns `422 refund_address_required`. | Ignored. A sub account is refunded as the main wallet is. |
-| Delivered | USDC on the account's network, to its address | The token the account holds, on Base, to its address |
-| Response | `accountId` names the account | `accountId` names the account |
+| `refundTo` | Optional. Capabilities list the networks that require it | Ignored. A sub account is refunded as the main wallet is |
+| Delivered | USDC on the account's network | The token the account holds, on Base |
 
-`refundAddress` with an account key as `destinationAccount` returns `422 validation_failed`. See [External wallets](/external-wallets/money-movement) and [Sub accounts](/sub-accounts/money-movement).
+## Track a payin
 
-## Payer details
+The status routes are for crypto payins. A bank payin appears as an income row on the ledger once the partner bank reports it.
 
-Some rails require the payer's account. Send it as `payer` on the instructions call.
+Poll `GET /api/v1/balance/payin/{quote_id}/status` until `stage` is final ([Polling](/developers/conventions#polling)). `GET /api/v1/balance/payin/pendings` lists the crypto payins of the last 24 hours that have not settled, been cancelled or expired.
 
 ```json
-{ "payer": { "method": "sepa",
-             "requisites": { "method": "sepa", "currency": "EUR",
-                             "fields": { "iban": "DE89370400440532013000", "bic": "BANKDEFFXXX" },
-                             "holder": { "type": "business", "businessName": "Payer GmbH" } } } }
+{ "quoteId": "4c7e91a2b8d3", "stage": "awaiting_deposit", "amount": "2000", "depositedAmount": null,
+  "currency": "USDC", "chain": "arb", "depositAddress": "0x9b41…", "destinationAccount": "USDC",
+  "expiresAt": "2026-12-12T10:36:11Z", "createdAt": "2026-12-12T10:06:30Z" }
 ```
 
-`details.options[].payerRequired` on a refused quote shows which pairs need a payer.
+`POST /api/v1/balance/payin/{quote_id}/cancel` stops tracking a crypto payin you will not fund. It returns `409 deposit_not_cancellable` once money reached the address, and a repeat changes nothing.
 
-## Refusals
+Fields are on [Crypto deposit status](/api-reference/payins/crypto-deposit-status) and [Cancel a crypto deposit](/api-reference/payins/cancel-a-crypto-deposit).
 
-| Error | Next |
-| --- | --- |
-| `422 payin_not_available` | Quote again with a pair from `details.options[]`. Each option has `rail`, `currency`, `available`, `minAmount`, `maxAmount`, `feeBps`, `fixedFee`, `payerRequired` and `destinationAccounts`. |
-| `400 invalid_request` | Send `payer` with the identifiers in `details.fields`. |
-| `410 payin_expired` | Quote again. |
+## Statuses
 
-Other codes are in [Errors](/developers/reference/errors#rails-and-payins). Indicative rates are in [Fees](/developers/reference/rails#fees).
+| `stage` | Meaning | Next |
+| --- | --- | --- |
+| `awaiting_deposit` | The address is issued and nothing arrived | Wait for the payer, or cancel |
+| `incomplete_deposit` | Less than `amount` arrived. `depositedAmount` shows it | Wait for the rest |
+| `processing` | The money arrived and is being delivered | Poll |
+| `completed` | The tokens are on the destination | n/a |
+| `refunded` | Returned to `refundTo` or the owner address | n/a |
+| `failed`, `expired`, `cancelled` | The money will not arrive | Quote again |
 
-## Unsolicited wires to the client's account details
+Once money lands, an income row appears on the [ledger](/developers/balances-and-transactions) and `transactionId` is set.
 
-A payer can send to an active virtual account at any time. Give the payer its [account details](/developers/virtual-accounts#account-details) from `GET /dapi/v1/banks`, with `paymentReference` when one is set.
+## Unsolicited wires
 
-The income row from `GET /dapi/v1/transactions` has `paymentReference`, the receiving account details and `remitter`.
+A payer can send to an active virtual account at any time. Give the payer its account details from `GET /api/v1/banks` ([Virtual accounts](/developers/virtual-accounts#account-details)). The income row has `paymentReference`, `remitter` and the receiving details.
 
 <Note>
   `remitter` is set when the partner bank reports the sender. When it is absent on a settled row, the API cannot return the sender.
@@ -203,14 +185,12 @@ The income row from `GET /dapi/v1/transactions` has `paymentReference`, the rece
 
 ## Direct crypto
 
-Read `baseSmartWallet` from `GET /dapi/v1/client/balance` and give the address to the payer. A sub account takes a transfer of its token at its `address` in the same way ([Sub accounts](/sub-accounts/money-movement)).
+Read `evmAddress` from `GET /api/v1/balance` and give it to the payer. A sub account takes a transfer of its token at its `address`.
 
 <Warning>
   HEVN tracks USDC and EURC on Base. Other tokens, and these tokens on other chains, do not become a balance or a transaction.
 </Warning>
 
-## Sandbox
-
-A quoted payin does not settle until you call the route in [Settle a payin](/developers/sandbox#settle-a-payin). For the unquoted shapes, see [Mint money](/developers/sandbox#mint-money).
+In the [sandbox](/developers/sandbox), `POST /api/v1/sandbox/payins/{quote_id}/complete` settles a quoted payin.
 
 <Card title="Next: Payouts" icon="arrow-right" href="/developers/payouts" />
