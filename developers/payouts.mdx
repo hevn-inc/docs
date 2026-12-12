@@ -6,7 +6,7 @@ description: "Save a contact, quote and submit a payout to a bank account or a w
 
 A payout sends money from an account to a saved contact, which is a bank account or a wallet address. Save the contact with `POST /api/v1/user/contacts`, then price the payout with `POST /api/v1/balance/payout/quote`.
 
-Quotes and submits need `user:write` and an owner, admin or operator seat ([Scopes and roles](/developers/scopes-and-roles)). Add `X-Hevn-Account` to act for another account ([Acting for an account](/developers/authentication#acting-for-an-account)).
+Quotes and submits need `user:write` and an owner, admin or operator seat; an accountant seat can also pay from an external account ([Scopes and roles](/developers/scopes-and-roles)). Add `X-Hevn-Account` to act for another account ([Acting for an account](/developers/authentication#acting-for-an-account)).
 
 ## Contacts
 
@@ -64,7 +64,7 @@ The list route takes `limit` and `offset` ([Pagination](/developers/conventions#
 
 ### Check capabilities
 
-Send `POST /api/v1/balance/payout/recipient/capabilities` with the `contactId`. It books and quotes nothing.
+Send `POST /api/v1/balance/payout/recipient/capabilities` with the `contactId`. The call has no side effects.
 
 ```typescript TypeScript
 const capabilities = await hevn.post("/balance/payout/recipient/capabilities", {

@@ -12,8 +12,8 @@ Scopes are fixed when the key is created ([API keys](/developers/authentication#
 
 | Scope | Needed by |
 | --- | --- |
-| `user:read` | Every `GET` |
-| `user:write` | Every `POST`, `PUT`, `PATCH` and `DELETE` |
+| `user:read` | Every `GET` outside `/api/v1/sandbox`, except the two anonymous routes below |
+| `user:write` | Every `POST`, `PUT`, `PATCH` and `DELETE` outside `/api/v1/sandbox` |
 | `user:kyb` | Added on `PATCH /api/v1/kyb`, `POST /api/v1/kyb/applications`, `POST /api/v1/kyb/documents`, `GET /api/v1/kyb/documents/{document_id}` and `POST /api/v1/kyc` |
 | `user:partner` | Added on `/api/v1/partner/clients` routes and `POST /api/v1/connect/sessions`. The key's creator must be an active client partner |
 | `user:sandbox` | Alone on `/api/v1/sandbox/*` |

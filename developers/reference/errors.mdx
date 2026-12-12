@@ -120,7 +120,7 @@ Quote, submit, funding and cancel return these codes.
 
 | Status and code | Meaning | Next |
 | --- | --- | --- |
-| `410 quote_expired` | The quote passed `expiresAt`, or the price moved. `details.quoteId` names it | Quote again |
+| `410 quote_expired` | The quote passed `expiresAt`, or the price moved. Payout, payin and swap submits answer `410`; other routes answer `409` | Quote again |
 | `409 payout_already_executing` | The quote is already being executed | Track it ([Track the payout](/developers/payouts#track-the-payout)) |
 | `409 recipient_unconfirmed` | The partner bank could not confirm the recipient | Contact support |
 | `400 contact_address_required` | The contact has no complete address. `details.missingFields` lists the parts | Correct the contact with `PATCH` |

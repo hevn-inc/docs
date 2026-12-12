@@ -10,7 +10,7 @@ Changes to the HEVN API, newest first. An entry marked Breaking requires a code 
   Breaking: `/dapi/v1` is removed. Every call goes to `/api/v1` with an API key.
 
   - Authentication: create an API key in the HEVN app under Agent Controls and send it as `Authorization: Bearer <key>`. The developer-key login (`/auth/challenge`, `/auth/token`, `/auth/refresh`) is removed ([Authentication](/developers/authentication)).
-  - The developer key is now the signing key. It signs payouts and swaps of your own account through `POST /api/v1/signing/payload` and `POST /api/v1/signing/submit`, and never authenticates. Signing keys have no scope tags ([Signing](/developers/signing)).
+  - The developer key is now the signing key. It signs payouts and swaps of your own account through `POST /api/v1/signing/payload` and `POST /api/v1/signing/submit`, and never authenticates. Signing keys have no scopes ([Signing](/developers/signing)).
   - An API key has scopes and acts within its creator's team seat. Any route outside the REST API tab returns `403 route_not_public` ([Scopes and roles](/developers/scopes-and-roles)).
   - An API key without a signing key files a transfer request that a person approves in the app ([Approvals](/developers/approvals)).
   - Ids are UUIDs and `quoteId` strings. Clients keep `cl_…`. `po_`, `pi_`, `swp_`, `ct_`, `bnk_` and `acc_` ids are gone.

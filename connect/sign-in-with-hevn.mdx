@@ -26,7 +26,7 @@ Serve one static [callback page](#callback-page) from an allowed origin. The key
 | Field | Notes |
 | --- | --- |
 | `action` | `link`, `sign` or `verify` |
-| `payoutId` | Required for `sign`: the payout's `quoteId`. Refused for other actions |
+| `payoutId` | Required for `sign`: `po_` followed by the payout's `quoteId`. Refused for other actions |
 | `clientId` | Required for `verify`: a linked individual's `cl_…` id. Refused for other actions |
 | `redirectUri` | `https`, or `http` on `localhost` or `127.0.0.1`, with no fragment |
 

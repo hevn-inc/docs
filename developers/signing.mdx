@@ -8,7 +8,7 @@ import SignPayloadSnippet from "/snippets/sign-payload.mdx";
 
 A signing key is a P-256 keypair that funds payouts and swaps of your own account, next to an API key. Generate it in the HEVN app, then sign each payment with `POST /api/v1/signing/payload` and `POST /api/v1/signing/submit`.
 
-A signing key never authenticates a call. The API key does.
+Every call authenticates with the API key.
 
 ## Signing keys
 
