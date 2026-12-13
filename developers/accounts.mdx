@@ -43,7 +43,7 @@ const { accounts } = await hevn.get("/user/accounts");
 }
 ```
 
-The list is not paged. The main wallet and partner bank rows come first, then sub accounts, then active external accounts ([List user balance accounts](/api-reference/accounts/list-user-balance-accounts)).
+The list is not paged. The main wallet and partner bank rows come first, then sub accounts, then active external accounts ([List balance accounts](/api-reference/accounts/list-balance-accounts)).
 
 | `account` | Row |
 | --- | --- |
@@ -54,15 +54,15 @@ The list is not paged. The main wallet and partner bank rows come first, then su
 
 `balance` of a sub account or an external account is read from the network when the stored value is older than a minute. When the network does not respond, the row keeps the last value and `syncedAt` shows its time.
 
-`GET /api/v1/user/accounts/{account_id}` returns one row. An unknown or archived id returns `404 account_not_found` ([Retrieve one balance account](/api-reference/accounts/retrieve-one-balance-account)).
+`GET /api/v1/user/accounts/{account_id}` returns one row. An unknown or archived id returns `404` ([Get a balance account](/api-reference/accounts/get-a-balance-account)).
 
 An account id goes in these fields.
 
 | Field | Route | Accepts |
 | --- | --- | --- |
-| `sourceAccount` | `POST /api/v1/balance/payout/quote` | An account key or an account id ([Payouts](/developers/payouts)) |
-| `from`, `to` | `POST /api/v1/balance/swap/quote` | `hevn` or the id of a sub account ([Moves](/developers/swaps#moves)) |
-| `destinationAccount` | `POST /api/v1/balance/payin/quote` | An account key or an account id ([Payins](/developers/payins#deliver-to-an-account)) |
+| `sourceAccount` | `POST /api/v1/payouts/quote` | An account key or an account id ([Payouts](/developers/payouts)) |
+| `from`, `to` | `POST /api/v1/moves/quote` | `hevn` or the id of a sub account ([Moves](/developers/swaps#moves)) |
+| `destinationAccount` | `POST /api/v1/payins/quote` | An account key or an account id ([Payins](/developers/payins#deliver-to-an-account)) |
 | `accountId` | `POST /api/v1/banks` | An external account or a sub account ([Virtual accounts](/developers/virtual-accounts#deliver-to-an-account)) |
 | `accountId` | `GET /api/v1/transactions` | An external account or a sub account ([Balances and transactions](/developers/balances-and-transactions#filters)) |
 
@@ -136,8 +136,8 @@ An address archived earlier can be registered again and gets a new id. A seat th
 | Use | Call |
 | --- | --- |
 | Receive a bank transfer | `POST /api/v1/banks` with `accountId` ([Virtual accounts](/developers/virtual-accounts#deliver-to-an-account)) |
-| Receive an on-chain payin | `POST /api/v1/balance/payin/quote` with `destinationAccount` ([Payins](/developers/payins#deliver-to-an-account)) |
-| Fund a payout | `POST /api/v1/balance/payout/quote` with `sourceAccount`. The wallet sends the transfer ([Payouts](/developers/payouts#from-an-external-account)) |
+| Receive an on-chain payin | `POST /api/v1/payins/quote` with `destinationAccount` ([Payins](/developers/payins#deliver-to-an-account)) |
+| Fund a payout | `POST /api/v1/payouts/quote` with `sourceAccount`. The wallet sends the transfer ([Payouts](/developers/payouts#from-an-external-account)) |
 | Read its ledger | `GET /api/v1/transactions` with `accountId` |
 
 A payout from an external account pays USDC. A bank payout needs the account on `base`, `arb`, `eth`, `op` or `pol`, and a payout to a wallet address needs it on `base`. Any other pair returns `409 source_account_unsupported`.
@@ -169,7 +169,7 @@ The id then returns `404 account_not_found` on reads and is refused by the money
 | Swaps and moves | `404 account_not_found` | A move, one for one |
 | Payins | On-chain only. `refundTo` optional | On-chain only. `refundTo` ignored |
 | Virtual accounts | Products that settle on chain to the network, else `409 account_destination_unsupported` | The same, for the token it holds |
-| Balance | `balance` on its row. Not in `GET /api/v1/balance` | The same |
+| Balance | `balance` on its row. Not in `wallets` of `GET /api/v1/user/accounts?include=wallets` | The same |
 | Archive | `DELETE`, `204` | `409 account_archive_unsupported` |
 
 <Card title="Next: Clients and verification" icon="arrow-right" href="/developers/clients" />

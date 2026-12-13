@@ -196,7 +196,7 @@ The response is the questionnaire as `GET /api/v1/kyb` returns it:
 }
 ```
 
-`missingFields`, `requiredDocuments` and `requiredShareholderDocuments` tell you what submission still waits for. They depend on the company's jurisdiction. See [Change the KYB questionnaire](/api-reference/verification/change-the-kyb-questionnaire).
+`missingFields`, `requiredDocuments` and `requiredShareholderDocuments` tell you what submission still waits for. They depend on the company's jurisdiction. See [Update the KYB questionnaire](/api-reference/verification/update-the-kyb-questionnaire).
 
 ### Upload documents
 
@@ -230,7 +230,7 @@ const document = await hevn.actingFor(client.id).post("/kyb/documents", {
 
 </CodeGroup>
 
-The call returns `201` with the document and its `id`. A file that is too large returns `413`, and invalid base64 returns `400`. See [Upload a document](/api-reference/verification/upload-a-document-straight-into-one-entitys-slot).
+The call returns `201` with the document and its `id`. A file that is too large returns `413`, and invalid base64 returns `400`. See [Upload a KYB document](/api-reference/verification/upload-a-kyb-document).
 
 To file a document that is already uploaded, or to move it to another slot, list it in `documents[]` of `PATCH /api/v1/kyb` with `entityId`, `documentId` and `slot`. Unfile it with `remove.documents`. The file is kept.
 
@@ -263,7 +263,7 @@ const submitted = await hevn.actingFor(client.id).post("/kyb/applications");
 }
 ```
 
-This response uses snake_case keys. See [Submit the KYB questionnaire](/api-reference/verification/submit-the-kyb-questionnaire-for-hevn-review).
+This response uses snake_case keys. See [Submit the KYB questionnaire](/api-reference/verification/submit-the-kyb-questionnaire).
 
 The call checks required fields, company and shareholder documents, identity document numbers and the ownership rules. A failed check returns `400` with a message that lists the gaps.
 

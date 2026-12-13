@@ -10,7 +10,7 @@ The sandbox is a separate HEVN deployment on Base Sepolia with testnet tokens. I
 
 There is no self-serve sign-up. Ask HEVN for sandbox access with the email of the account you sign in with.
 
-HEVN makes that account a client partner ([Partner program](/developers/clients#partner-program)) and switches on signing keys for it. You then create keys in the sandbox app under Agent Controls ([Create a key](/developers/authentication#create-a-key)).
+HEVN makes that account a client partner ([Partner program](/developers/clients#partner-program)) and switches on signing keys for it. You then create keys in the sandbox app under Settings → Agent Controls ([Create a key](/developers/authentication#create-a-key)).
 
 | | Sandbox | Production |
 | --- | --- | --- |
@@ -91,7 +91,7 @@ const deposit = await hevn
 }
 ```
 
-The call returns `200` once confirmed and `202` while pending. `amount` has at most 6 decimals, `token` is `USDC` (default) or `EURC`, and an external account as `accountId` returns `409 account_destination_unsupported`. See [Simulate Crypto Deposit](/api-reference/sandbox/simulate-crypto-deposit).
+The call returns `200` once confirmed and `202` while pending. `amount` has at most 6 decimals, `token` is `USDC` (default) or `EURC`, and an external account as `accountId` returns `409 account_destination_unsupported`. See [Simulate a sandbox crypto deposit](/api-reference/sandbox/simulate-a-sandbox-crypto-deposit).
 
 ## Credit a virtual account
 
@@ -120,7 +120,7 @@ const credit = await hevn.actingFor(accountId).post(
 
 </CodeGroup>
 
-The response has the transfer's `id`, `status`, `amount`, `amountTo`, `currency`, `fee` and `transactionId`. A call without `bankId` returns `422`: use the crypto route. See [Simulate Deposit](/api-reference/sandbox/simulate-deposit).
+The response has the transfer's `id`, `status`, `amount`, `amountTo`, `currency`, `fee` and `transactionId`. A call without `bankId` returns `422`: use the crypto route. See [Simulate a sandbox bank deposit](/api-reference/sandbox/simulate-a-sandbox-bank-deposit).
 
 ## Complete a payin
 
@@ -146,7 +146,7 @@ curl -X POST "$HEVN_API/sandbox/payouts/$QUOTE_ID/status" \
   -d '{"status": "settled"}'
 ```
 
-See [Set Payout Status](/api-reference/sandbox/set-payout-status).
+See [Set a sandbox payout status](/api-reference/sandbox/set-a-sandbox-payout-status).
 
 ## Decide KYB
 
@@ -177,7 +177,7 @@ await hevn.actingFor(accountId).post("/sandbox/kyb/status", { status: "approved"
 
 </CodeGroup>
 
-Submit the questionnaire first ([Verification](/developers/clients#verification)). See [Set Kyb Status](/api-reference/sandbox/set-kyb-status).
+Submit the questionnaire first ([Verification](/developers/clients#verification)). See [Set a sandbox KYB status](/api-reference/sandbox/set-a-sandbox-kyb-status).
 
 ## Limits
 

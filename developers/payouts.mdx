@@ -4,7 +4,7 @@ sidebarTitle: "Payouts"
 description: "Save a contact, quote and submit a payout to a bank account or a wallet, authorize it with a signing key or a transfer request and track it."
 ---
 
-A payout sends money from an account to a saved contact, which is a bank account or a wallet address. Save the contact with `POST /api/v1/user/contacts`, then price the payout with `POST /api/v1/balance/payout/quote`.
+A payout sends money from an account to a saved contact, which is a bank account or a wallet address. Save the contact with `POST /api/v1/user/contacts`, then price the payout with `POST /api/v1/payouts/quote`.
 
 Quotes and submits need `user:write` and an owner, admin or operator seat; an accountant seat can also pay from an external account ([Scopes and roles](/developers/scopes-and-roles)). Add `X-Hevn-Account` to act for another account ([Acting for an account](/developers/authentication#acting-for-an-account)).
 
@@ -51,7 +51,7 @@ const contact = await hevn.post("/user/contacts", {
 { "id": "6b1e0c55-1f6a-4c1e-9a52-3e8d2f4b7a10" }
 ```
 
-A wallet contact takes `crypto` with `chain`, `token` and `address` and no postal address. See [Create contact](/api-reference/contacts/create-contact).
+A wallet contact takes `crypto` with `chain`, `token` and `address` and no postal address. See [Create a contact](/api-reference/contacts/create-a-contact).
 
 | Route | Use |
 | --- | --- |
@@ -60,14 +60,14 @@ A wallet contact takes `crypto` with `chain`, `token` and `address` and no posta
 | `PATCH /api/v1/user/contacts/{contact_id}` | Rename a contact or correct its holder and addresses |
 | `DELETE /api/v1/user/contacts/{contact_id}` | Delete a contact |
 
-The list route takes `limit` and `offset` ([Pagination](/developers/conventions#pagination)). Fields are on [Prevalidate bank contact details](/api-reference/contacts/prevalidate-bank-contact-details) and [Rename or correct a contact](/api-reference/contacts/rename-or-correct-a-contact).
+The list route takes `limit` and `offset` ([Pagination](/developers/conventions#pagination)). Fields are on [Validate bank details](/api-reference/contacts/validate-bank-details) and [Update a contact](/api-reference/contacts/update-a-contact).
 
 ### Check capabilities
 
-Send `POST /api/v1/balance/payout/recipient/capabilities` with the `contactId`. The call has no side effects.
+Send `POST /api/v1/payouts/recipient/capabilities` with the `contactId`. The call has no side effects.
 
 ```typescript TypeScript
-const capabilities = await hevn.post("/balance/payout/recipient/capabilities", {
+const capabilities = await hevn.post("/payouts/recipient/capabilities", {
   contactId: contact.id,
   amount: 250,
 });
@@ -82,22 +82,22 @@ const capabilities = await hevn.post("/balance/payout/recipient/capabilities", {
 }
 ```
 
-`options[].bankAccountId` is the virtual account the payout leaves through. An empty `options` list and `blockers[]` say what is missing. See [Read payout capabilities for one recipient](/api-reference/payouts/read-payout-capabilities-for-one-recipient).
+`options[].bankAccountId` is the virtual account the payout leaves through. An empty `options` list and `blockers[]` say what is missing. See [Get payout options for a recipient](/api-reference/payouts/get-payout-options-for-a-recipient).
 
 ### Fix a holder name
 
 A payout refused with `422 recipient_details_invalid` can mean the receiving bank does not recognize the holder name. Send `POST /api/v1/user/contacts/{contact_id}/actions` with `{"type": "match_holder"}`.
 
-The bank is asked about up to 25 spellings, and the first accepted one replaces the holder. The call is limited to 5 per account per hour ([Find the holder name the bank accepts](/api-reference/contacts/find-the-holder-name-the-bank-accepts)).
+The bank is asked about up to 25 spellings, and the first accepted one replaces the holder. The call is limited to 5 per account per hour ([Match a contact holder name](/api-reference/contacts/match-a-contact-holder-name)).
 
 ## Quote a payout
 
-Send `POST /api/v1/balance/payout/quote` with `contactId` and one of `amount` (debited) or `amountTo` (delivered).
+Send `POST /api/v1/payouts/quote` with `contactId` and one of `amount` (debited) or `amountTo` (delivered).
 
 <CodeGroup>
 
 ```bash cURL
-curl -X POST "$HEVN_API/balance/payout/quote" \
+curl -X POST "$HEVN_API/payouts/quote" \
   -H "Authorization: Bearer $HEVN_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
@@ -109,7 +109,7 @@ curl -X POST "$HEVN_API/balance/payout/quote" \
 ```
 
 ```typescript TypeScript
-const quote = await hevn.post("/balance/payout/quote", {
+const quote = await hevn.post("/payouts/quote", {
   contactId: contact.id,
   amount: 250,
   sourceAccount: "USDC",
@@ -144,27 +144,27 @@ The quote expires within 2 minutes, at `expiresAt`. Submitting after that return
 | `documentIds` | Supporting documents the route asks for |
 | `feeAmount`, `fixedFee`, `flatFee`, `feeCurrency`, `rate` | How the price is built. Read them from the quote |
 
-A sub account pays the token it holds. An external account pays USDC on Base and funds the payout itself ([From an external account](#from-an-external-account)). See [Get payout quote](/api-reference/payouts/get-payout-quote).
+A sub account pays the token it holds. An external account pays USDC on Base and funds the payout itself ([From an external account](#from-an-external-account)). See [Create a payout quote](/api-reference/payouts/create-a-payout-quote).
 
 ### Estimate a payout
 
-`POST /api/v1/balance/payout/quote/dry_run` takes `amount` and no contact. It returns `currencyTo`, `amountTo`, `minAmount` and the fee fields as an estimate ([Estimate payout quote](/api-reference/payouts/estimate-payout-quote)).
+`POST /api/v1/payouts/quote/dry_run` takes `amount` and no contact. It returns `currencyTo`, `amountTo`, `minAmount` and the fee fields as an estimate ([Estimate a payout](/api-reference/payouts/estimate-a-payout)).
 
 ## Submit the payout
 
-Send `POST /api/v1/balance/payout/quote/submit` with the `quoteId`. `paymentReference`, `purpose` and `documentIds` are optional.
+Send `POST /api/v1/payouts/quote/submit` with the `quoteId`. `paymentReference`, `purpose` and `documentIds` are optional.
 
 <CodeGroup>
 
 ```bash cURL
-curl -X POST "$HEVN_API/balance/payout/quote/submit" \
+curl -X POST "$HEVN_API/payouts/quote/submit" \
   -H "Authorization: Bearer $HEVN_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{ "quoteId": "'"$QUOTE_ID"'", "paymentReference": "INV-2041" }'
 ```
 
 ```typescript TypeScript
-const submitted = await hevn.post("/balance/payout/quote/submit", {
+const submitted = await hevn.post("/payouts/quote/submit", {
   quoteId: quote.quoteId,
   paymentReference: "INV-2041",
 });
@@ -179,7 +179,7 @@ const submitted = await hevn.post("/balance/payout/quote/submit", {
 }
 ```
 
-Submitting books the payout and moves no money. `executionContract.mode` says how it is funded, and `walletFunding` is set only for an external account. See [Activate payout quote](/api-reference/payouts/activate-payout-quote).
+Submitting books the payout and moves no money. `executionContract.mode` says how it is funded, and `walletFunding` is set only for an external account. See [Submit a payout quote](/api-reference/payouts/submit-a-payout-quote).
 
 ## Authorize the payout
 
@@ -224,46 +224,44 @@ An external account holds a wallet you control outside HEVN. Quote with its id a
 
 | Route | Use |
 | --- | --- |
-| `GET /api/v1/balance/payout/quote/{quote_id}/funding` | Read the funding `status`, `fundedTxHash` and the instruction |
-| `GET /api/v1/balance/payout/quote/{quote_id}/funding-confirmation` | Download the payment instruction as a PDF |
-| `POST /api/v1/balance/payout/quote/{quote_id}/cancel` | Stop waiting for the transfer of a bank payout |
+| `GET /api/v1/payouts/quote/{quote_id}/funding` | Read the funding `status`, `fundedTxHash` and the instruction |
+| `GET /api/v1/payouts/quote/{quote_id}/funding-confirmation` | Download the payment instruction as a PDF |
+| `POST /api/v1/payouts/quote/{quote_id}/cancel` | Stop waiting for the transfer of a bank payout |
 
 Cancel returns `409 already_funded` once the transfer is seen, and `409 funding_closed` after the window or a failed booking. The bank booking stays open until `expiresAt`, so a matching transfer sent after a cancel can still pay out.
 
-See [Read the funding of a payout paid from an external account](/api-reference/payouts/read-the-funding-of-a-payout-paid-from-an-external-account) and [Cancel a payout paid from an external account before it is funded](/api-reference/payouts/cancel-a-payout-paid-from-an-external-account-before-it-is-funded).
+See [Get the funding of an externally funded payout](/api-reference/payouts/get-the-funding-of-an-externally-funded-payout) and [Cancel an externally funded payout](/api-reference/payouts/cancel-an-externally-funded-payout).
 
 ## Track the payout
 
-A payout to a wallet has a transfer record. Read it with `GET /api/v1/balance/transaction/status/{quote_id}` until `status` is final.
+Read a payout with `GET /api/v1/transactions/{quote_id}/status` until `status` is final. The route answers a payout to a wallet (`paymentChannel: "onchain"`) and a bank payout (`paymentChannel: "iban"`), and a payin or a move by its `quoteId`.
 
 ```typescript TypeScript
 const transfer = await pollUntil(
-  () => hevn.get(`/balance/transaction/status/${quote.quoteId}`),
-  (t) => ["confirmed", "failed", "refunded", "expired"].includes(t.status),
+  () => hevn.get(`/transactions/${quote.quoteId}/status`),
+  (t) => ["confirmed", "completed", "failed", "refunded", "expired", "canceled"].includes(t.status),
 );
 ```
 
-That route reads transfers on a chain only and returns `404` for a bank payout. Read a bank payout in `GET /api/v1/transactions`, filtered by `contactId`, and match `paymentReference`. `transactionId` in the status response, once set, is the ledger row.
-
 ```json
-{ "id": "5e0b…", "status": "pending", "isIncome": false, "paymentReference": "INV-2041" }
+{ "quoteId": "5c1e9a3b8d7f4a20b6e1c4d9a2f70e38", "paymentChannel": "iban", "status": "processing", "transactionId": null }
 ```
 
-See [Get transaction status](/api-reference/payouts/get-transaction-status) and [Get user transactions](/api-reference/transactions/get-user-transactions). For polling intervals see [Polling](/developers/conventions#polling).
+`transactionId`, once set, is the ledger row. An unknown quote, or one of another account, returns `404`. See [Get a transfer status by quote id](/api-reference/payouts/get-a-transfer-status-by-quote-id) and [List transactions](/api-reference/transactions/list-transactions). For polling intervals see [Polling](/developers/conventions#polling).
 
 ## Statuses
 
-The ledger row of any payout has one of these `status` values.
+`status` of `GET /api/v1/transactions/{quote_id}/status` depends on `paymentChannel`. For `iban`, a bank payout:
 
 | Status | Meaning | Next |
 | --- | --- | --- |
-| `pending` | Booked, waiting for funds, or being processed | Poll |
+| `pending`, `pending_deposit`, `awaiting_funds`, `processing` | In flight | Poll |
 | `rfi` | The partner bank asks for more information | Provide it in the HEVN app |
-| `success` | Delivered | Done |
-| `failed` | Not delivered, or canceled or expired | Quote again |
-| `refunded` | Returned to the account | Read the row for the amount |
+| `completed` | Delivered | Done |
+| `failed`, `canceled` | Not delivered | Quote again |
+| `refunded` | Returned to the account | Read the ledger row |
 
-A wallet payout reads `GET /api/v1/balance/transaction/status/{quote_id}` with these values.
+For `onchain`, a payout to a wallet:
 
 | Status | Meaning | Next |
 | --- | --- | --- |
@@ -272,7 +270,7 @@ A wallet payout reads `GET /api/v1/balance/transaction/status/{quote_id}` with t
 | `failed`, `expired` | Not delivered | Quote again |
 | `refunded` | Returned to the account | Read the ledger row |
 
-The funding `status` of a payout from an external account is separate.
+The ledger row of a payout has `status` `pending`, `rfi`, `success`, `failed` or `refunded`. The funding `status` of a payout from an external account is separate.
 
 | Status | Meaning | Next |
 | --- | --- | --- |

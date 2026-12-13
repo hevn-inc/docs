@@ -22,8 +22,8 @@ Every call authenticates with the API key.
 
 ### Generate a key
 
-1. Open **Agent Controls** in the HEVN app.
-2. In Signing keys, click **Generate key**.
+1. Open **Settings → Agent Controls → Signing keys** in the HEVN app.
+2. Click **Generate key**.
 3. Enter the allowed IP addresses: the egress addresses of the machines that call the API. You cannot change them later.
 4. Save the private key (PKCS8 PEM). The app shows it once and HEVN keeps no copy.
 5. Note the public key (base64 DER SPKI) and the fingerprint.
@@ -130,7 +130,7 @@ const receipt = await hevn.post("/signing/submit", {
 { "status": "submitted", "userOperationHash": "0x9c2e…" }
 ```
 
-For a `message_signature` or `order_signature` intent the response holds `quoteExecution` instead. See [Prepare a Privy request](/api-reference/signing/prepare-a-privy-request-for-user-authorization) and [Co-sign and submit](/api-reference/signing/co-sign-an-approved-request-and-submit-what-it-authorizes) for every field.
+For a `message_signature` or `order_signature` intent the response holds `quoteExecution` instead. See [Prepare a request for signing](/api-reference/signing/prepare-a-request-for-signing) and [Submit a signed request](/api-reference/signing/submit-a-signed-request) for every field.
 
 ## Refusals
 

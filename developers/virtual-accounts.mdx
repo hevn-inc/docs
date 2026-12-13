@@ -40,7 +40,7 @@ const { products } = await hevn.get("/banks/products");
     { "id": "us", "payin": true, "payout": true, "methods": ["ach", "fedwire"] } ] }
 ```
 
-Fields are on [List requestable bank products](/api-reference/virtual-accounts/list-requestable-bank-products).
+Fields are on [List bank account products](/api-reference/virtual-accounts/list-bank-account-products).
 
 ## Request a virtual account
 
@@ -71,7 +71,7 @@ for (const blocker of request.blockers) console.log(blocker.code, blocker.status
 }
 ```
 
-A product that only pays out has no `bank`. For a personal account it returns `kycUrl` and `kycStatus` of its onboarding instead. Fields and refusals are on [Request a rail product](/api-reference/virtual-accounts/request-a-rail-product).
+A product that only pays out has no `bank`. For a personal account it returns `kycUrl` and `kycStatus` of its onboarding instead. Fields and refusals are on [Request a bank account](/api-reference/virtual-accounts/request-a-bank-account).
 
 ## Statuses
 
@@ -144,7 +144,7 @@ const active = banks.filter((bank) => bank.status === "active");
 }
 ```
 
-Fields are on [List all bank rails](/api-reference/virtual-accounts/list-all-bank-rails). Fees are in [Fees](/developers/reference/rails#fees).
+Fields are on [List bank accounts](/api-reference/virtual-accounts/list-bank-accounts). Fees are in [Fees](/developers/reference/rails#fees).
 
 ## Account details
 

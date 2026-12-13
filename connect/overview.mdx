@@ -55,9 +55,9 @@ HEVN sets the window's title, logo and colours on request.
 | Get access | Create an API key, add your origins under "Allowed sites" | [Authentication](/developers/authentication), [Allowed sites](/connect/sign-in-with-hevn#allowed-sites) |
 | Link a client | `POST /api/v1/connect/sessions` with `action: "link"`, the sign-in window, then `POST /api/v1/partner/clients/link` | [Link](/connect/sign-in-with-hevn#link) |
 | Verify the client | A business: `PATCH /api/v1/kyb`, then `POST /api/v1/kyb/applications`. An individual: a `verify` session | [Clients and verification](/developers/clients#verification), [Verify](/connect/sign-in-with-hevn#verify) |
-| Take money in | `POST /api/v1/banks` requests a virtual account, `POST /api/v1/balance/payin/quote` quotes a payin | [Virtual accounts](/developers/virtual-accounts), [Payins](/developers/payins) |
-| Pay money out | `POST /api/v1/balance/payout/quote`, `POST /api/v1/balance/payout/quote/submit`, then a `sign` session the holder approves | [Money movement](/connect/money-movement) |
-| Read the ledger | `GET /api/v1/balance`, `GET /api/v1/transactions` | [Balances and transactions](/developers/balances-and-transactions) |
+| Take money in | `POST /api/v1/banks` requests a virtual account, `POST /api/v1/payins/quote` quotes a payin | [Virtual accounts](/developers/virtual-accounts), [Payins](/developers/payins) |
+| Pay money out | `POST /api/v1/payouts/quote`, `POST /api/v1/payouts/quote/submit`, then a `sign` session the holder approves | [Money movement](/connect/money-movement) |
+| Read the ledger | `GET /api/v1/user/accounts`, `GET /api/v1/transactions` | [Balances and transactions](/developers/balances-and-transactions) |
 
 ## Who signs
 

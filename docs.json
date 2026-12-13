@@ -187,13 +187,6 @@
             ]
           },
           {
-            "group": "Balances",
-            "openapi": "openapi.json",
-            "pages": [
-              "GET /api/v1/balance"
-            ]
-          },
-          {
             "group": "Transactions",
             "openapi": "openapi.json",
             "pages": [
@@ -208,34 +201,34 @@
             "group": "Payouts",
             "openapi": "openapi.json",
             "pages": [
-              "POST /api/v1/balance/payout/quote",
-              "POST /api/v1/balance/payout/quote/dry_run",
-              "POST /api/v1/balance/payout/quote/submit",
-              "POST /api/v1/balance/payout/quote/{quote_id}/cancel",
-              "GET /api/v1/balance/payout/quote/{quote_id}/funding",
-              "GET /api/v1/balance/payout/quote/{quote_id}/funding-confirmation",
-              "POST /api/v1/balance/payout/recipient/capabilities",
-              "GET /api/v1/balance/transaction/status/{quote_id}"
+              "POST /api/v1/payouts/quote",
+              "POST /api/v1/payouts/quote/dry_run",
+              "POST /api/v1/payouts/quote/submit",
+              "POST /api/v1/payouts/quote/{quote_id}/cancel",
+              "GET /api/v1/payouts/quote/{quote_id}/funding",
+              "GET /api/v1/payouts/quote/{quote_id}/funding-confirmation",
+              "POST /api/v1/payouts/recipient/capabilities",
+              "GET /api/v1/transactions/{quote_id}/status"
             ]
           },
           {
             "group": "Swaps",
             "openapi": "openapi.json",
             "pages": [
-              "POST /api/v1/balance/swap/quote",
-              "POST /api/v1/balance/swap/quote/submit"
+              "POST /api/v1/moves/quote",
+              "POST /api/v1/moves/quote/submit"
             ]
           },
           {
             "group": "Payins",
             "openapi": "openapi.json",
             "pages": [
-              "POST /api/v1/balance/payin/capabilities",
-              "GET /api/v1/balance/payin/pendings",
-              "POST /api/v1/balance/payin/quote",
-              "POST /api/v1/balance/payin/quote/submit",
-              "POST /api/v1/balance/payin/{quote_id}/cancel",
-              "GET /api/v1/balance/payin/{quote_id}/status"
+              "POST /api/v1/payins/capabilities",
+              "GET /api/v1/payins/pendings",
+              "POST /api/v1/payins/quote",
+              "POST /api/v1/payins/quote/submit",
+              "POST /api/v1/payins/{quote_id}/cancel",
+              "GET /api/v1/payins/{quote_id}/status"
             ]
           },
           {

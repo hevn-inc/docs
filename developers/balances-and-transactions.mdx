@@ -4,21 +4,23 @@ sidebarTitle: "Balances and transactions"
 description: "Read the wallet balances, page and filter the transaction ledger, tag a transaction, export files and refresh the ledger with the HEVN API."
 ---
 
-The balance is what the wallets of an account hold. The ledger lists the movements in and out. Start with `GET /api/v1/balance`.
+The balance is what the wallets of an account hold. The ledger lists the movements in and out. Start with `GET /api/v1/user/accounts`.
 
 Send `X-Hevn-Account` to act for another account ([Acting for an account](/developers/authentication#acting-for-an-account)).
 
 ## Balance
 
+`GET /api/v1/user/accounts` returns one `balance` per account, as a number in the token's unit ([Accounts](/developers/accounts#account-ids)). Add `include=wallets` for the amounts of each wallet in raw units. The key needs `balance:read` on top of `account:read`, and an API key needs `user:read` ([Scopes and roles](/developers/scopes-and-roles)).
+
 <CodeGroup>
 
 ```bash cURL
-curl "$HEVN_API/balance" \
+curl "$HEVN_API/user/accounts?include=wallets" \
   -H "Authorization: Bearer $HEVN_API_KEY"
 ```
 
 ```typescript TypeScript
-const balance = await hevn.get("/balance");
+const { accounts, wallets, evmAddress } = await hevn.get("/user/accounts?include=wallets");
 ```
 
 </CodeGroup>
@@ -26,26 +28,32 @@ const balance = await hevn.get("/balance");
 ```json
 {
   "accounts": [
+    { "id": "0c7f…", "account": "base_smart_wallet/USDC", "assetCode": "USDC",
+      "balance": 1204.5, "isActive": true }
+  ],
+  "wallets": [
     { "accountId": "0x2f1c…", "chainId": "base", "walletType": "base-aa-wallet",
       "balanceUsd": 1204.5, "rawBalance": "1204500000",
       "balanceByToken": { "USDC": "1204500000" }, "custodial": false },
     { "accountId": "0x2f1c…", "chainId": "base", "walletType": "base-aa-wallet",
-      "balanceUsd": 462.14, "rawBalance": "462140000",
+      "balanceUsd": 505.1, "rawBalance": "462140000",
       "balanceByToken": { "EURC": "462140000" }, "custodial": false }
   ],
-  "evmAddress": "0x2f1c…",
+  "evmAddress": "0x7b3e…",
   "privyAddress": "0x91d4…"
 }
 ```
 
-Each row holds one wallet and one token. `rawBalance` and the amounts in `balanceByToken` are strings in the token's smallest unit. `balanceUsd` is a number. The optional `walletType` query parameter narrows the read to one of `base-main`, `mcp`, `base-aa-wallet`, `card` or `fdic`. `custodial` is true on the rows of a balance held at the partner bank.
+`wallets` has one row per wallet and token, so the main wallet appears once for each of `USDC` and `EURC`. `accountId` is the wallet address, and `chainId` is `base` on the main wallet. A `walletType` is `base-aa-wallet` (the main wallet), `base-main` (an older address of the account or an imported wallet), `card` or `fdic`. The `mcp` value is in the enum and this route returns no row for it.
 
-`evmAddress` is the main wallet address that takes direct crypto payins. Fields are on [Get wallet balances](/api-reference/balances/get-wallet-balances).
+`rawBalance` and the amounts in `balanceByToken` are strings in the token's smallest unit, and `balanceUsd` is a number. `custodial` is true on `card` and `fdic` rows, which are balances held at the partner bank, and `fdic` rows have `chainId` `fiat`. Without `include=wallets`, `wallets`, `evmAddress` and `privyAddress` are `null`.
+
+`include=wallets` reads every wallet from the network, and `balance` of the main wallet and partner bank rows in `accounts` is the value just read. `evmAddress` is the account's older address, listed as `base-main`, and `privyAddress` is the address that owns the main wallet. Fields are on [List balance accounts](/api-reference/accounts/list-balance-accounts).
 
 | Balance | Where it is read |
 | --- | --- |
-| Main wallet and partner bank | `GET /api/v1/balance` |
-| Sub account, external account | `balance` on its row of `GET /api/v1/user/accounts` ([Accounts](/developers/accounts#account-ids)) |
+| Main wallet and partner bank | `balance` on its row of `GET /api/v1/user/accounts`, or `wallets` with `include=wallets` |
+| Sub account, external account | `balance` on its row of `GET /api/v1/user/accounts` |
 
 If a payout quote is refused for funds while the balance looks sufficient, a debit is in flight.
 
@@ -88,7 +96,7 @@ for (;;) {
 }
 ```
 
-`account` names the balance the row moved: `USDC`, `EURC`, `RD`, `FDIC_USD` or `FDIC_EUR`. `accountId` is set when an external account or a sub account moved the money. Fields are on [Get user transactions](/api-reference/transactions/get-user-transactions).
+`account` names the balance the row moved: `USDC`, `EURC`, `RD`, `FDIC_USD` or `FDIC_EUR`. `accountId` is set when an external account or a sub account moved the money. Fields are on [List transactions](/api-reference/transactions/list-transactions).
 
 | Account | Rows on the ledger |
 | --- | --- |
@@ -153,7 +161,7 @@ const updated = await hevn.patch(`/transactions/${transactionId}`, {
 
 </CodeGroup>
 
-The response has `id`, `tag`, `memo` and `attachments`. See [Update transaction tag, memo and attachments](/api-reference/transactions/update-transaction-tag-memo-and-attachments).
+The response has `id`, `tag`, `memo` and `attachments`. See [Update a transaction tag, memo and attachments](/api-reference/transactions/update-a-transaction-tag-memo-and-attachments).
 
 ## Exports
 

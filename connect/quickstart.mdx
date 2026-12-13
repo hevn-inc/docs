@@ -9,7 +9,7 @@ Link one client, fund its wallet and settle one holder-approved payout in the sa
 ## Before you start
 
 1. Ask HEVN for [sandbox access](/developers/sandbox#get-access). Your account becomes a client partner.
-2. Sign in at [`https://sandbox.gethevn.com`](https://sandbox.gethevn.com). Open Agent Controls and create an API key with `user:read`, `user:write`, `user:partner` and `user:sandbox`. Set its allowed IPs to your machine's egress address ([Create a key](/developers/authentication#create-a-key)).
+2. Sign in at [`https://sandbox.gethevn.com`](https://sandbox.gethevn.com). Open Settings → Agent Controls → API keys and create a key with `user:read`, `user:write`, `user:partner` and `user:sandbox`. Set its allowed IPs to your machine's egress address ([Create a key](/developers/authentication#create-a-key)).
 3. Open **Partner Program**, then **Connect**. In "Sign-in window", add `http://localhost:8080` under "Allowed sites" and save.
 4. Have an email address with no HEVN sandbox account. Linking an older account fails with `already_registered`.
 5. Set the environment and install the dependencies.
@@ -170,24 +170,24 @@ import SandboxCaps from "/snippets/sandbox-caps.mdx";
   </Step>
 
   <Step title="Read the balance">
-    Call `GET /api/v1/balance` with the client in `X-Hevn-Account`.
+    Call `GET /api/v1/user/accounts` with the client in `X-Hevn-Account`. Add `include=wallets` for the amounts in raw units.
 
     <CodeGroup>
 
     ```bash cURL
-    curl -s "$HEVN_API/balance" \
+    curl -s "$HEVN_API/user/accounts" \
       -H "Authorization: Bearer $HEVN_API_KEY" \
       -H "X-Hevn-Account: $HEVN_ACCOUNT"
     ```
 
     ```typescript TypeScript
-    const balance = await client.get("/balance");
+    const { accounts } = await client.get("/user/accounts");
     ```
 
     </CodeGroup>
 
     ```json
-    { "accounts": [{ "chainId": "base", "balanceUsd": 1.0, "balanceByToken": { "USDC": "1.000000" }, … }], … }
+    { "accounts": [{ "account": "base_smart_wallet/USDC", "assetCode": "USDC", "balance": 1.0, … }] }
     ```
   </Step>
 
@@ -202,12 +202,12 @@ import SandboxCaps from "/snippets/sandbox-caps.mdx";
       -H "Content-Type: application/json" \
       -d '{"name":"Treasury","crypto":{"chain":"base","token":"USDC","address":"0x1111111111111111111111111111111111111111"}}' | jq -r .id)
 
-    export HEVN_QUOTE_ID=$(curl -s -X POST "$HEVN_API/balance/payout/quote" \
+    export HEVN_QUOTE_ID=$(curl -s -X POST "$HEVN_API/payouts/quote" \
       -H "Authorization: Bearer $HEVN_API_KEY" -H "X-Hevn-Account: $HEVN_ACCOUNT" \
       -H "Content-Type: application/json" \
       -d "{\"contactId\":\"$HEVN_CONTACT_ID\",\"amount\":0.5,\"sourceAccount\":\"USDC\"}" | jq -r .quoteId)
 
-    curl -s -X POST "$HEVN_API/balance/payout/quote/submit" \
+    curl -s -X POST "$HEVN_API/payouts/quote/submit" \
       -H "Authorization: Bearer $HEVN_API_KEY" -H "X-Hevn-Account: $HEVN_ACCOUNT" \
       -H "Content-Type: application/json" \
       -d "{\"quoteId\":\"$HEVN_QUOTE_ID\"}"
@@ -218,12 +218,12 @@ import SandboxCaps from "/snippets/sandbox-caps.mdx";
       name: "Treasury",
       crypto: { chain: "base", token: "USDC", address: "0x1111111111111111111111111111111111111111" },
     });
-    const quote = await client.post("/balance/payout/quote", {
+    const quote = await client.post("/payouts/quote", {
       contactId: contact.id,
       amount: 0.5,
       sourceAccount: "USDC",
     });
-    const booked = await client.post("/balance/payout/quote/submit", { quoteId: quote.quoteId });
+    const booked = await client.post("/payouts/quote/submit", { quoteId: quote.quoteId });
     ```
 
     </CodeGroup>
@@ -236,20 +236,20 @@ import SandboxCaps from "/snippets/sandbox-caps.mdx";
   </Step>
 
   <Step title="Approve the payout">
-    Call `POST /api/v1/connect/sessions` with `action: "sign"` and `payoutId` set to `po_` plus the `quoteId`, then open the URL from the page as before.
+    Call `POST /api/v1/connect/sessions` with `action: "sign"` and `payoutId` set to the `quoteId`, then open the URL from the page as before.
 
     <CodeGroup>
 
     ```bash cURL
     curl -s -X POST "$HEVN_API/connect/sessions" \
       -H "Authorization: Bearer $HEVN_API_KEY" -H "Content-Type: application/json" \
-      -d "{\"action\":\"sign\",\"payoutId\":\"po_$HEVN_QUOTE_ID\",\"redirectUri\":\"http://localhost:8080/callback.html\"}"
+      -d "{\"action\":\"sign\",\"payoutId\":\"$HEVN_QUOTE_ID\",\"redirectUri\":\"http://localhost:8080/callback.html\"}"
     ```
 
     ```typescript TypeScript
     const approval = await hevn.post("/connect/sessions", {
       action: "sign",
-      payoutId: `po_${quote.quoteId}`,
+      payoutId: quote.quoteId,
       redirectUri: "http://localhost:8080/callback.html",
     });
     ```
@@ -264,19 +264,19 @@ import SandboxCaps from "/snippets/sandbox-caps.mdx";
   </Step>
 
   <Step title="Read the payout">
-    Do not act on the redirect. Poll `GET /api/v1/balance/transaction/status/{quote_id}` until `status` settles, then read `GET /api/v1/transactions`.
+    Do not act on the redirect. Poll `GET /api/v1/transactions/{quote_id}/status` until `status` settles, then read `GET /api/v1/transactions`.
 
     <CodeGroup>
 
     ```bash cURL
-    curl -s "$HEVN_API/balance/transaction/status/$HEVN_QUOTE_ID" \
+    curl -s "$HEVN_API/transactions/$HEVN_QUOTE_ID/status" \
       -H "Authorization: Bearer $HEVN_API_KEY" -H "X-Hevn-Account: $HEVN_ACCOUNT"
     ```
 
     ```typescript TypeScript
     const done = await pollUntil(
-      () => client.get(`/balance/transaction/status/${quote.quoteId}`),
-      (seen) => ["confirmed", "failed", "refunded", "expired"].includes(seen.status),
+      () => client.get(`/transactions/${quote.quoteId}/status`),
+      (seen) => ["confirmed", "completed", "failed", "refunded", "expired", "canceled"].includes(seen.status),
     );
     const page = await client.get("/transactions", { limit: 5 });
     ```

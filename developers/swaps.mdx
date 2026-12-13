@@ -4,7 +4,7 @@ sidebarTitle: "Swaps"
 description: "Quote, submit and sign a swap between accounts of your own HEVN account, such as USDC to EURC, or a move to and from a sub account."
 ---
 
-A swap converts money between two accounts of one HEVN account, for example `USDC` to `EURC`. Quote one with `POST /api/v1/balance/swap/quote`, submit it, then sign it with your signing key.
+A swap converts money between two accounts of one HEVN account, for example `USDC` to `EURC`. The routes are `/api/v1/moves/*`. Quote one with `POST /api/v1/moves/quote`, submit it, then sign it with your signing key.
 
 A swap needs a signing key. A swap has no contact, so an API key without a signing key cannot file it as a transfer request ([Approvals](/developers/approvals)).
 
@@ -15,14 +15,14 @@ Send `fromToken` and `toToken` to swap two tokens of the main wallet, and one of
 <CodeGroup>
 
 ```bash cURL
-curl -X POST "$HEVN_API/balance/swap/quote" \
+curl -X POST "$HEVN_API/moves/quote" \
   -H "Authorization: Bearer $HEVN_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"from":"hevn","to":"hevn","fromToken":"USDC","toToken":"EURC","amount":500}'
 ```
 
 ```typescript TypeScript
-const quote = await hevn.post("/balance/swap/quote", {
+const quote = await hevn.post("/moves/quote", {
   from: "hevn",
   to: "hevn",
   fromToken: "USDC",
@@ -40,7 +40,7 @@ const quote = await hevn.post("/balance/swap/quote", {
   "expiresAt": "2026-12-12T18:12:41Z", "solver": "…", "allQuotes": [ … ] }
 ```
 
-The quote holds until `expiresAt`, at most 2 minutes. `allQuotes` ranks every solver that serves the pair. Fields are on [Get swap quote](/api-reference/swaps/get-swap-quote).
+The quote holds until `expiresAt`, at most 2 minutes. `allQuotes` ranks every solver that serves the pair. Fields are on [Create a move quote](/api-reference/swaps/create-a-move-quote).
 
 | Field | Takes |
 | --- | --- |
@@ -50,19 +50,19 @@ The quote holds until `expiresAt`, at most 2 minutes. `allQuotes` ranks every so
 
 ## Submit and sign
 
-Call `POST /api/v1/balance/swap/quote/submit` with the `quoteId`. The response holds `status` and the `executionContract` that says how to fund the swap.
+Call `POST /api/v1/moves/quote/submit` with the `quoteId`. The response holds `status` and the `executionContract` that says how to fund the swap.
 
 <CodeGroup>
 
 ```bash cURL
-curl -X POST "$HEVN_API/balance/swap/quote/submit" \
+curl -X POST "$HEVN_API/moves/quote/submit" \
   -H "Authorization: Bearer $HEVN_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"quoteId":"'"$QUOTE_ID"'"}'
 ```
 
 ```typescript TypeScript
-const submitted = await hevn.post("/balance/swap/quote/submit", { quoteId: quote.quoteId });
+const submitted = await hevn.post("/moves/quote/submit", { quoteId: quote.quoteId });
 await signAndSubmit(hevn, signingKey, { quoteId: quote.quoteId, kind: "swap" });
 ```
 
@@ -80,7 +80,7 @@ Prepare, sign and submit as on [Signing](/developers/signing#sign-a-payment). Wi
 
 ## Read the status
 
-Poll `GET /api/v1/balance/transaction/status/{quote_id}` with the `quoteId` until `status` is final ([Polling](/developers/conventions#polling)).
+Poll `GET /api/v1/transactions/{quote_id}/status` with the `quoteId` until `status` is final ([Polling](/developers/conventions#polling)).
 
 ```json
 { "id": "5c9e2f10-6a3d-4b81-9e57-0d2f8a1b3c44", "quoteId": "9e1b47c3a0f2", "type": "swap",
@@ -89,7 +89,7 @@ Poll `GET /api/v1/balance/transaction/status/{quote_id}` with the `quoteId` unti
   "transactionId": "a07e…" }
 ```
 
-`transactionId` is set once the transfer is on the [ledger](/developers/balances-and-transactions), so keep polling until it is. Fields are on [Get transaction status](/api-reference/payouts/get-transaction-status).
+`transactionId` is set once the transfer is on the [ledger](/developers/balances-and-transactions), so keep polling until it is. Fields are on [Get a transfer status by quote id](/api-reference/payouts/get-a-transfer-status-by-quote-id).
 
 ## Statuses
 
@@ -109,14 +109,14 @@ A move is a swap with a sub account on either side. It is one token, one for one
 <CodeGroup>
 
 ```bash cURL
-curl -X POST "$HEVN_API/balance/swap/quote" \
+curl -X POST "$HEVN_API/moves/quote" \
   -H "Authorization: Bearer $HEVN_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"from":"hevn","to":"'"$HEVN_SUB_ACCOUNT"'","amount":250}'
 ```
 
 ```typescript TypeScript
-const move = await hevn.post("/balance/swap/quote", { from: "hevn", to: subAccount.id, amount: 250 });
+const move = await hevn.post("/moves/quote", { from: "hevn", to: subAccount.id, amount: 250 });
 ```
 
 </CodeGroup>

@@ -9,7 +9,7 @@ Changes to the HEVN API, newest first. An entry marked Breaking requires a code 
 <Update label="2026-12-12" description="One API at /api/v1 · API keys · signing keys · /dapi/v1 removed">
   Breaking: `/dapi/v1` is removed. Every call goes to `/api/v1` with an API key.
 
-  - Authentication: create an API key in the HEVN app under Agent Controls and send it as `Authorization: Bearer <key>`. The developer-key login (`/auth/challenge`, `/auth/token`, `/auth/refresh`) is removed ([Authentication](/developers/authentication)).
+  - Authentication: create an API key in the HEVN app under Settings → Agent Controls → API keys and send it as `Authorization: Bearer <key>`. The developer-key login (`/auth/challenge`, `/auth/token`, `/auth/refresh`) is removed ([Authentication](/developers/authentication)).
   - The developer key is now the signing key. It signs payouts and swaps of your own account through `POST /api/v1/signing/payload` and `POST /api/v1/signing/submit`, and never authenticates. Signing keys have no scopes ([Signing](/developers/signing)).
   - An API key has scopes and acts within its creator's team seat. Any route outside the REST API tab returns `403 route_not_public` ([Scopes and roles](/developers/scopes-and-roles)).
   - An API key without a signing key files a transfer request that a person approves in the app ([Approvals](/developers/approvals)).
@@ -17,6 +17,10 @@ Changes to the HEVN API, newest first. An entry marked Breaking requires a code 
   - Partner roles are `referral` and `control`. Client creation is not reviewed. Clients created through the API get a HEVN wallet that only the holder controls. The External wallets integration and `authorization: "wallet"` are removed. A payout from an external account remains ([Payouts](/developers/payouts#from-an-external-account)).
   - Partner escrow operation is removed: `POST /escrow` as an operator and the escrow action routes. On an existing deal you can still void or refund in the app.
   - KYB is one questionnaire at `/api/v1/kyb`, written with one atomic `PATCH` ([Clients and verification](/developers/clients#verification)).
+  - Money routes: payouts are at `/api/v1/payouts/*`, payins at `/api/v1/payins/*` and swaps and moves at `/api/v1/moves/*`. Bodies are unchanged.
+  - `GET /api/v1/transactions/{quote_id}/status` replaces `GET /api/v1/balance/transaction/status/{quote_id}` and also reads a bank payout, a payin and a move ([Payouts](/developers/payouts#track-the-payout)).
+  - `GET /api/v1/balance` is removed. `GET /api/v1/user/accounts?include=wallets` returns the wallet rows, `evmAddress` and `privyAddress`, and needs `balance:read` ([Balances and transactions](/developers/balances-and-transactions#balance)).
+  - A `sign` session of HEVN Connect takes the bare `quoteId` as `payoutId`. The `po_…` form is still accepted ([Sign](/connect/sign-in-with-hevn#sign)).
   - Errors keep the envelope `{ "error": { "code", "message", "details" } }`. A `422 validation_failed` lists `details.fields[]` ([Errors](/developers/reference/errors)).
   - The Node SDK `@hevn/dapi-sdk` and its terminal app target `/dapi/v1` and are being updated.
 
@@ -30,7 +34,7 @@ Changes to the HEVN API, newest first. An entry marked Breaking requires a code 
   | `PATCH /client` | `PUT /api/v1/user/kyc` |
   | `POST /connect/sessions` | `POST /api/v1/connect/sessions` |
   | `GET`, `POST /client/accounts`, `GET`, `DELETE /client/accounts/{accountId}` | `/api/v1/user/accounts`, `/api/v1/user/accounts/{account_id}` |
-  | `GET /client/balance` | `GET /api/v1/balance` |
+  | `GET /client/balance` | `GET /api/v1/user/accounts?include=wallets` |
   | `GET /client/kyb`, `PUT /client/kyb` | `GET /api/v1/kyb`, `PATCH /api/v1/kyb` |
   | `POST /client/kyb/complete` | `POST /api/v1/kyb/applications` |
   | `POST /documents` | `POST /api/v1/kyb/documents` |
@@ -38,19 +42,19 @@ Changes to the HEVN API, newest first. An entry marked Breaking requires a code 
   | `GET /banks`, `POST /banks` | `GET /api/v1/banks`, `POST /api/v1/banks` |
   | `GET /banks/{product}` | `GET /api/v1/banks/products` |
   | `GET /banks/{product}/rate` | `GET /api/v1/banks/deposit-rates?rail=` |
-  | `POST /payins` | `POST /api/v1/balance/payin/quote` |
-  | `POST /payins/{payinId}/instructions` | `POST /api/v1/balance/payin/quote/submit` |
-  | `GET /payins/{payinId}` | `GET /api/v1/balance/payin/{quote_id}/status` |
+  | `POST /payins` | `POST /api/v1/payins/quote` |
+  | `POST /payins/{payinId}/instructions` | `POST /api/v1/payins/quote/submit` |
+  | `GET /payins/{payinId}` | `GET /api/v1/payins/{quote_id}/status` |
   | `POST /contacts`, `GET /contacts` | `POST /api/v1/user/contacts`, `GET /api/v1/user/contacts` |
   | `GET`, `PATCH`, `DELETE /contacts/{contactId}` | `/api/v1/user/contacts/{contact_id}` |
-  | `GET /contacts/{contactId}/capabilities` | `POST /api/v1/balance/payout/recipient/capabilities` |
-  | `POST /payouts/preview` | `POST /api/v1/balance/payout/quote/dry_run` |
-  | `POST /payouts` | `POST /api/v1/balance/payout/quote`, then `POST /api/v1/balance/payout/quote/submit` |
+  | `GET /contacts/{contactId}/capabilities` | `POST /api/v1/payouts/recipient/capabilities` |
+  | `POST /payouts/preview` | `POST /api/v1/payouts/quote/dry_run` |
+  | `POST /payouts` | `POST /api/v1/payouts/quote`, then `POST /api/v1/payouts/quote/submit` |
   | `POST /payouts/{payoutId}/confirm` | `POST /api/v1/signing/payload`, then `POST /api/v1/signing/submit` |
-  | `GET /payouts/{payoutId}` | `GET /api/v1/balance/transaction/status/{quote_id}` |
-  | `POST /swaps/preview`, `POST /swaps` | `POST /api/v1/balance/swap/quote`, then `POST /api/v1/balance/swap/quote/submit` |
+  | `GET /payouts/{payoutId}` | `GET /api/v1/transactions/{quote_id}/status` |
+  | `POST /swaps/preview`, `POST /swaps` | `POST /api/v1/moves/quote`, then `POST /api/v1/moves/quote/submit` |
   | `POST /swaps/{swapId}/confirm` | `POST /api/v1/signing/payload`, then `POST /api/v1/signing/submit` |
-  | `GET /swaps/{swapId}` | `GET /api/v1/balance/transaction/status/{quote_id}` |
+  | `GET /swaps/{swapId}` | `GET /api/v1/transactions/{quote_id}/status` |
   | `GET /transactions`, `GET /transactions/export`, `POST /transactions/sync` | Same paths under `/api/v1` |
   | `GET /transactions/{transactionId}` | `GET /api/v1/transactions/{transaction_id}/details` |
   | `GET /transactions/summary` | Removed. Sum `GET /api/v1/transactions` |

@@ -4,7 +4,7 @@ sidebarTitle: "Rails and fees"
 description: "Products, payment methods with their currencies and identifiers, chain codes, and where each fee and rate of a payin or payout is returned in a quote."
 ---
 
-A payment method is the bank network a payin or payout uses, named by a value such as `sepa` or `ach`. Read what an account can request with `GET /api/v1/banks/products`, and what one contact can receive with `POST /api/v1/balance/payout/recipient/capabilities`.
+A payment method is the bank network a payin or payout uses, named by a value such as `sepa` or `ach`. Read what an account can request with `GET /api/v1/banks/products`, and what one contact can receive with `POST /api/v1/payouts/recipient/capabilities`.
 
 [Virtual accounts](/developers/virtual-accounts) defines product, rail, virtual account and account details.
 
@@ -114,7 +114,7 @@ A chain code names the network in a wallet [contact](/developers/payouts#contact
 
 A direct transfer to the wallet and an on-chain payin need no virtual account and no verification.
 
-Read [`GET /api/v1/public/chains`](/api-reference/catalog/chain-&-token-catalog) at startup and do not hardcode the codes below.
+Read [`GET /api/v1/public/chains`](/api-reference/catalog/list-chains-and-tokens) at startup and do not hardcode the codes below.
 
 Chain codes: `eth`, `bsc`, `avax`, `op`, `arb`, `pol`, `sol`, `base`, `gnosis`, `tron`, `xrp`, `zec`, `doge`, `ltc`, `btc`, `cardano`, `bera`, `sui`, `near`, `near_intents`, `xlayer`, `plasma`, `ton`, `stellar`, `monad`, `starknet`, `aptos`, `adi`, `bch`.
 
@@ -129,7 +129,7 @@ A fee or rate in this API is either declared before a payment exists or quoted o
 | | Declared | Quoted |
 | --- | --- | --- |
 | Meaning | A rate for a product or a contact | The terms of one payment |
-| Returned by | `GET /api/v1/banks`, `GET /api/v1/banks/deposit-rates`, `POST /api/v1/balance/payout/recipient/capabilities`, `POST /api/v1/balance/payout/quote/dry_run`, `GET /api/v1/utils/rates` | `POST /api/v1/balance/payin/quote`, `POST /api/v1/balance/payout/quote`, `POST /api/v1/balance/swap/quote` |
+| Returned by | `GET /api/v1/banks`, `GET /api/v1/banks/deposit-rates`, `POST /api/v1/payouts/recipient/capabilities`, `POST /api/v1/payouts/quote/dry_run`, `GET /api/v1/utils/rates` | `POST /api/v1/payins/quote`, `POST /api/v1/payouts/quote`, `POST /api/v1/moves/quote` |
 | Use | Display before the customer commits | Charge and reconcile |
 | Binding | No. It can change | Yes, until `expiresAt` |
 
@@ -141,17 +141,17 @@ Do not bill from a stored declared rate.
 | --- | --- | --- |
 | `feeBps`, `fixedFee`, `fees` | A record of `GET /api/v1/banks` | The payin fee is taken from the converted amount. `fees.payinBps` and `fees.payoutBps` are HEVN's fee in basis points |
 | `requisites.minimumDeposit` | A record of `GET /api/v1/banks` | A payment below it is returned to the payer |
-| `feeBps`, `fixedFee`, `minAmount`, `maxAmount` | `options[]` of `POST /api/v1/balance/payout/recipient/capabilities` | Indicative price and amount range for one recipient. See [Payouts](/developers/payouts#check-capabilities) |
+| `feeBps`, `fixedFee`, `minAmount`, `maxAmount` | `options[]` of `POST /api/v1/payouts/recipient/capabilities` | Indicative price and amount range for one recipient. See [Payouts](/developers/payouts#check-capabilities) |
 | `feeAmount`, `feeCurrency`, `rate` | A payin, payout or swap quote | The binding terms. See [Payins](/developers/payins), [Payouts](/developers/payouts) and [Swaps](/developers/swaps) |
 | `expiresAt` | A payin, payout or swap quote | When the quoted terms stop applying |
 
-`POST /api/v1/balance/payout/quote/dry_run` prices a payout without a contact and returns `currencyTo`, `amountTo`, `minAmount`, `fee`, `fixedFee` and `flatFee` ([Estimate a payout](/developers/payouts#estimate-a-payout)). A price from capabilities or dry run is indicative. The quote returns the binding terms.
+`POST /api/v1/payouts/quote/dry_run` prices a payout without a contact and returns `currencyTo`, `amountTo`, `minAmount`, `fee`, `fixedFee` and `flatFee` ([Estimate a payout](/developers/payouts#estimate-a-payout)). A price from capabilities or dry run is indicative. The quote returns the binding terms.
 
 To choose which side of a payment absorbs the fee, send `amount` or `amountTo` ([Conventions](/developers/conventions#formats)). `feeBps` is in basis points, so `100` is 1%.
 
 ### Product rate
 
-[`GET /api/v1/banks/deposit-rates?rail=`](/api-reference/virtual-accounts/get-a-bank-rails-deposit-fx-rate) returns the indicative price of a payin on one rail. `rail` is the value of a record of `GET /api/v1/banks`.
+[`GET /api/v1/banks/deposit-rates?rail=`](/api-reference/virtual-accounts/get-the-deposit-exchange-rate) returns the indicative price of a payin on one rail. `rail` is the value of a record of `GET /api/v1/banks`.
 
 ```json
 { "currency": "EUR", "rate": "…", "fixedFee": "…", "fixedFeeCurrency": "EUR" }
@@ -161,7 +161,7 @@ To choose which side of a payment absorbs the fee, send `amount` or `amountTo` (
 
 ### Market rate
 
-[`GET /api/v1/utils/rates?from=EUR&to=USDC`](/api-reference/catalog/retrieve-a-market-reference-rate) returns the current market rate between two currencies or tokens. It needs no credential.
+[`GET /api/v1/utils/rates?from=EUR&to=USDC`](/api-reference/catalog/get-a-market-reference-rate) returns the current market rate between two currencies or tokens. It needs no credential.
 
 ```json
 { "fromCurrency": "EUR", "toCurrency": "USDC", "rate": "1.14776038", "indicative": true }

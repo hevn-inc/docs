@@ -26,7 +26,7 @@ Serve one static [callback page](#callback-page) from an allowed origin. The key
 | Field | Notes |
 | --- | --- |
 | `action` | `link`, `sign` or `verify` |
-| `payoutId` | Required for `sign`: `po_` followed by the payout's `quoteId`. Refused for other actions |
+| `payoutId` | Required for `sign`: the payout's `quoteId`. The `po_…` form of the id is also accepted. Refused for other actions |
 | `clientId` | Required for `verify`: a linked individual's `cl_…` id. Refused for other actions |
 | `redirectUri` | `https`, or `http` on `localhost` or `127.0.0.1`, with no fragment |
 
@@ -163,14 +163,14 @@ A `sign` session lets the holder approve one payout that waits for their signatu
 ```json
 {
   "action": "sign",
-  "payoutId": "po_5c1e9a3b8d7f4a20b6e1c4d9a2f70e38",
+  "payoutId": "5c1e9a3b8d7f4a20b6e1c4d9a2f70e38",
   "redirectUri": "https://app.example.com/hevn/callback"
 }
 ```
 
-Prefix the `quoteId` with `po_`, as the window expects. The route returns `404 payout_not_found` when the payout does not belong to a client linked to you, and `409 payout_not_awaiting_signature` when it no longer waits.
+The session route returns `404 payout_not_found` when the payout does not belong to a client linked to you, and `409 payout_not_awaiting_signature` when it no longer waits.
 
-The holder signs in, then sees the amount and who requested the payout. Their wallet signs the debit. The redirect carries `status=submitted`, `payout` and `reference`.
+The holder signs in, then sees the amount and who requested the payout. Their wallet signs the debit. The redirect carries `status=submitted`, `payout` (the `po_…` form of the id) and `reference`.
 
 If the payout was no longer waiting when the window opened, no signature is made and `status` holds its current value. Do not act on the redirect. Read the payout ([Open the window](/connect/money-movement#open-the-window)).
 

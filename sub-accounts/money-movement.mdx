@@ -8,14 +8,14 @@ A sub account is named by its UUID in the fields that take an account key of you
 
 ## Pay out
 
-Send the sub account's UUID as `sourceAccount` on `POST /api/v1/balance/payout/quote`. The payout pays the one token the sub account holds, so `amount` is in that token.
+Send the sub account's UUID as `sourceAccount` on `POST /api/v1/payouts/quote`. The payout pays the one token the sub account holds, so `amount` is in that token.
 
 For a bank contact, also send `bankAccountId`, the virtual account opened on that sub account ([Receive money](#receive-money)).
 
 <CodeGroup>
 
 ```bash cURL
-curl -s -X POST "$HEVN_API/balance/payout/quote" \
+curl -s -X POST "$HEVN_API/payouts/quote" \
   -H "Authorization: Bearer $HEVN_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"contactId": "'"$CONTACT_ID"'", "amount": 0.25,
@@ -23,7 +23,7 @@ curl -s -X POST "$HEVN_API/balance/payout/quote" \
 ```
 
 ```typescript TypeScript
-const quote = await hevn.post("/balance/payout/quote", {
+const quote = await hevn.post("/payouts/quote", {
   contactId,
   amount: 0.25,
   sourceAccount: sub.id,
@@ -33,7 +33,7 @@ const quote = await hevn.post("/balance/payout/quote", {
 
 </CodeGroup>
 
-Submit the quote with `POST /api/v1/balance/payout/quote/submit`, then sign `{"quoteId": "…", "kind": "payout"}` ([Signing](/developers/signing#sign-a-payment)). The sub account's own wallet sends the funding transfer, and the response has `executionContract`.
+Submit the quote with `POST /api/v1/payouts/quote/submit`, then sign `{"quoteId": "…", "kind": "payout"}` ([Signing](/developers/signing#sign-a-payment)). The sub account's own wallet sends the funding transfer, and the response has `executionContract`.
 
 | Rule | Detail |
 | --- | --- |
@@ -47,20 +47,20 @@ Payout quotes, statuses and contacts are on [Payouts](/developers/payouts).
 
 ## Move money
 
-A move is a swap with a sub account on either side. Send its UUID as `from` or `to` on `POST /api/v1/balance/swap/quote`, and `hevn` for the main wallet.
+A move is a swap with a sub account on either side. Send its UUID as `from` or `to` on `POST /api/v1/moves/quote`, and `hevn` for the main wallet.
 
 <CodeGroup>
 
 ```bash cURL
-curl -s -X POST "$HEVN_API/balance/swap/quote" \
+curl -s -X POST "$HEVN_API/moves/quote" \
   -H "Authorization: Bearer $HEVN_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"from": "hevn", "to": "'"$SUB_ID"'", "amount": 0.25}'
 ```
 
 ```typescript TypeScript
-const move = await hevn.post("/balance/swap/quote", { from: "hevn", to: sub.id, amount: 0.25 });
-await hevn.post("/balance/swap/quote/submit", { quoteId: move.quoteId });
+const move = await hevn.post("/moves/quote", { from: "hevn", to: sub.id, amount: 0.25 });
+await hevn.post("/moves/quote/submit", { quoteId: move.quoteId });
 await signAndSubmit(hevn, signingKey, { quoteId: move.quoteId, kind: "swap" });
 ```
 
@@ -83,8 +83,8 @@ A sub account has its own address, so money reaches it three ways.
 
 | Source | Request | Delivers |
 | --- | --- | --- |
-| Move from your wallets | `POST /api/v1/balance/swap/quote` | The sub account's token |
-| On-chain payin | `POST /api/v1/balance/payin/quote` with `destinationAccount` and `originChainId` | The sub account's token on Base |
+| Move from your wallets | `POST /api/v1/moves/quote` | The sub account's token |
+| On-chain payin | `POST /api/v1/payins/quote` with `destinationAccount` and `originChainId` | The sub account's token on Base |
 | Wire transfer | `POST /api/v1/banks` with `product` and `accountId` | The token the product settles in |
 
 A sub account takes an on-chain payin, not a payin through a bank rail. An `RD` sub account gets account details for `RD`.

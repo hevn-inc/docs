@@ -37,10 +37,10 @@ A seat without the permission returns `403 seat_role_denied`, or `403 seat_read_
 
 | Permission | Roles that hold it | Example operation |
 | --- | --- | --- |
-| `account:read`, `balance:read`, `transaction:read`, `payment:read` | Owner, Admin, Operator, Accountant, Read-only | `GET /api/v1/balance` |
+| `account:read`, `balance:read`, `transaction:read`, `payment:read` | Owner, Admin, Operator, Accountant, Read-only | `GET /api/v1/user/accounts?include=wallets` |
 | `account:manage` | Owner, Admin, Operator, Accountant | `POST /api/v1/user/accounts` |
-| `payment:quote`, `payment:deposit` | Owner, Admin, Operator, Accountant | `POST /api/v1/balance/payout/quote` |
-| `payment:write` | Owner, Admin, Operator | `POST /api/v1/balance/payout/quote/submit` |
+| `payment:quote`, `payment:deposit` | Owner, Admin, Operator, Accountant | `POST /api/v1/payouts/quote` |
+| `payment:write` | Owner, Admin, Operator | `POST /api/v1/payouts/quote/submit` |
 | `payment:cosign` | Owner, Admin | `POST /api/v1/signing/payload` |
 | `proposal:write` | Owner, Admin, Operator, Accountant | `POST /api/v1/transfer_requests` |
 | `contact:write` | Owner, Admin, Operator, Accountant | `POST /api/v1/user/contacts` |

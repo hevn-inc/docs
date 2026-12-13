@@ -40,7 +40,7 @@ A payout, swap or quoted payin is named by its `quoteId` from quote to status.
 | `POST /api/v1/partner/clients` | Optional | Same key and body: the same client. Same key, other body: `409 idempotency_key_reused` |
 | `POST /api/v1/transfer_requests`, `POST /api/v1/invoices/{invoice_id}/payment-proposals` | Optional | Same key and request: the request already filed |
 | `POST /api/v1/sandbox/deposits`, `POST /api/v1/sandbox/crypto/deposits` | Required | Same key and deposit: the same deposit. Other deposit: `409 conflict` with `details.reason: "idempotency_key_reused"` |
-| `POST /api/v1/balance/payout/quote/submit` | None | `quoteId` is the handle. A second submit of a bank payout returns the booking. A concurrent one returns `409 payout_already_executing` |
+| `POST /api/v1/payouts/quote/submit` | None | `quoteId` is the handle. A second submit of a bank payout returns the booking. A concurrent one returns `409 payout_already_executing` |
 | `POST /api/v1/signing/submit` | None | `approvalId` is used once. A repeat returns `409 payment_already_sent` |
 | `POST /api/v1/user/contacts` | None | The same destination with other details returns `409 contact_destination_conflict` |
 
@@ -67,9 +67,8 @@ The API sends no webhooks. Poll the route of the resource with backoff until its
 | After | Poll |
 | --- | --- |
 | `202` from `POST /api/v1/partner/clients` | `GET /api/v1/partner/clients/{clientId}` until `ready` or `failed` |
-| An on-chain payout or a swap was signed | `GET /api/v1/balance/transaction/status/{quote_id}` |
-| A bank payout was signed | `GET /api/v1/transactions` ([Track the payout](/developers/payouts#track-the-payout)) |
-| A payin quote was opened | `GET /api/v1/balance/payin/{quote_id}/status` |
+| A payout, swap or move was signed | `GET /api/v1/transactions/{quote_id}/status` ([Track the payout](/developers/payouts#track-the-payout)) |
+| A payin quote was opened | `GET /api/v1/payins/{quote_id}/status` |
 | A transfer request was filed | `GET /api/v1/proposals/{proposal_id}` |
 | A virtual account was requested | `GET /api/v1/banks/requests` |
 | KYB was submitted | `GET /api/v1/kyb/applications` |

@@ -1,35 +1,35 @@
 ---
 title: "Payins: quote incoming bank and on-chain payments"
 sidebarTitle: "Payins"
-description: "Quote an incoming bank or on-chain payment with POST /api/v1/balance/payin/quote, give the payer instructions and follow the payin to settlement."
+description: "Quote an incoming bank or on-chain payment with POST /api/v1/payins/quote, give the payer instructions and follow the payin to settlement."
 ---
 
-A payin is an arrival of money on a main wallet, a sub account or an external account, recorded as an income row on the ledger. Quote one with `POST /api/v1/balance/payin/quote` to fix the rate and fee before the payer pays.
+A payin is an arrival of money on a main wallet, a sub account or an external account, recorded as an income row on the ledger. Quote one with `POST /api/v1/payins/quote` to fix the rate and fee before the payer pays.
 
 | Shape | Call | Payer needs |
 | --- | --- | --- |
-| Quoted bank payin | `POST /api/v1/balance/payin/quote` with `rail` | `paymentInstructions` with `requisites` |
-| Quoted on-chain payin | `POST /api/v1/balance/payin/quote` with `originChainId` | `executionContract.depositAddress` |
+| Quoted bank payin | `POST /api/v1/payins/quote` with `rail` | `paymentInstructions` with `requisites` |
+| Quoted on-chain payin | `POST /api/v1/payins/quote` with `originChainId` | `executionContract.depositAddress` |
 | Unsolicited wire | None | `requisites` of an active [virtual account](/developers/virtual-accounts) |
-| Direct crypto | None | `evmAddress` of `GET /api/v1/balance` |
+| Direct crypto | None | `accountId` of the `base-aa-wallet` row of `GET /api/v1/user/accounts?include=wallets` |
 
 A quoted payin is named by its `quoteId`. Send `X-Hevn-Account` to act for another account ([Acting for an account](/developers/authentication#acting-for-an-account)). The routes need the `user:write` scope and the `payment:deposit` permission.
 
 ## Capabilities
 
-`POST /api/v1/balance/payin/capabilities` lists where the account can be paid in, so a quote does not refuse. Send `currency` and `amount` to narrow it, or an empty body.
+`POST /api/v1/payins/capabilities` lists where the account can be paid in, so a quote does not refuse. Send `currency` and `amount` to narrow it, or an empty body.
 
 <CodeGroup>
 
 ```bash cURL
-curl -X POST "$HEVN_API/balance/payin/capabilities" \
+curl -X POST "$HEVN_API/payins/capabilities" \
   -H "Authorization: Bearer $HEVN_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"currency":"EUR","amount":2000}'
 ```
 
 ```typescript TypeScript
-const capabilities = await hevn.post("/balance/payin/capabilities", { currency: "EUR", amount: 2000 });
+const capabilities = await hevn.post("/payins/capabilities", { currency: "EUR", amount: 2000 });
 ```
 
 </CodeGroup>
@@ -45,7 +45,7 @@ const capabilities = await hevn.post("/balance/payin/capabilities", { currency: 
 }
 ```
 
-An option with `available: false` would be refused by a quote. `refundAddressRequiredOn` lists the origin networks on which a quote needs `refundTo`. Fields are on [Where this account can be paid in](/api-reference/payins/where-this-account-can-be-paid-in).
+An option with `available: false` would be refused by a quote. `refundAddressRequiredOn` lists the origin networks on which a quote needs `refundTo`. Fields are on [List payin options](/api-reference/payins/list-payin-options).
 
 ## Quote a bank payin
 
@@ -53,19 +53,19 @@ The account needs a bank transfer option for the payer's currency in the capabil
 
 <Steps>
   <Step title="Create the quote">
-    Call `POST /api/v1/balance/payin/quote` with `currency`, `amount` and `rail`. Send `amountTo` instead of `amount` to fix what the account receives.
+    Call `POST /api/v1/payins/quote` with `currency`, `amount` and `rail`. Send `amountTo` instead of `amount` to fix what the account receives.
 
     <CodeGroup>
 
     ```bash cURL
-    curl -X POST "$HEVN_API/balance/payin/quote" \
+    curl -X POST "$HEVN_API/payins/quote" \
       -H "Authorization: Bearer $HEVN_API_KEY" \
       -H "Content-Type: application/json" \
       -d '{"currency":"EUR","amount":2000,"rail":"sepa","destinationAccount":"EURC"}'
     ```
 
     ```typescript TypeScript
-    const quote = await hevn.post("/balance/payin/quote", {
+    const quote = await hevn.post("/payins/quote", {
       currency: "EUR",
       amount: 2000,
       rail: "sepa",
@@ -81,23 +81,23 @@ The account needs a bank transfer option for the payer's currency in the capabil
       "expiresAt": "2026-12-12T10:06:11Z" }
     ```
 
-    `rail` takes a value of `options[].rail` from the capabilities. Fields are on [Get a payin quote](/api-reference/payins/get-a-payin-quote).
+    `rail` takes a value of `options[].rail` from the capabilities. Fields are on [Create a payin quote](/api-reference/payins/create-a-payin-quote).
   </Step>
 
   <Step title="Open the quote">
-    Call `POST /api/v1/balance/payin/quote/submit` with the `quoteId` before `expiresAt`. A repriced quote returns `410 quote_expired`.
+    Call `POST /api/v1/payins/quote/submit` with the `quoteId` before `expiresAt`. A repriced quote returns `410 quote_expired`.
 
     <CodeGroup>
 
     ```bash cURL
-    curl -X POST "$HEVN_API/balance/payin/quote/submit" \
+    curl -X POST "$HEVN_API/payins/quote/submit" \
       -H "Authorization: Bearer $HEVN_API_KEY" \
       -H "Content-Type: application/json" \
       -d '{"quoteId":"'"$QUOTE_ID"'"}'
     ```
 
     ```typescript TypeScript
-    const opened = await hevn.post("/balance/payin/quote/submit", { quoteId: quote.quoteId });
+    const opened = await hevn.post("/payins/quote/submit", { quoteId: quote.quoteId });
     ```
 
     </CodeGroup>
@@ -110,7 +110,7 @@ The account needs a bank transfer option for the payer's currency in the capabil
                                                "bankName": "Example Bank" } } }
     ```
 
-    Give the payer `requisites` and `paymentReference`. Do not reuse them for a second payment ([Open a payin quote](/api-reference/payins/open-a-payin-quote)).
+    Give the payer `requisites` and `paymentReference`. Do not reuse them for a second payment ([Submit a payin quote](/api-reference/payins/submit-a-payin-quote)).
   </Step>
 </Steps>
 
@@ -150,7 +150,7 @@ Give the payer `depositAddress`, `depositAmount` and `depositMemo` when it is se
 
 The status routes are for crypto payins. A bank payin appears as an income row on the ledger once the partner bank reports it.
 
-Poll `GET /api/v1/balance/payin/{quote_id}/status` until `stage` is final ([Polling](/developers/conventions#polling)). `GET /api/v1/balance/payin/pendings` lists the crypto payins of the last 24 hours that have not settled, been cancelled or expired.
+Poll `GET /api/v1/payins/{quote_id}/status` until `stage` is final ([Polling](/developers/conventions#polling)). `GET /api/v1/payins/pendings` lists the crypto payins of the last 24 hours that have not settled, been cancelled or expired.
 
 ```json
 { "quoteId": "4c7e91a2b8d3", "stage": "awaiting_deposit", "amount": "2000", "depositedAmount": null,
@@ -158,9 +158,9 @@ Poll `GET /api/v1/balance/payin/{quote_id}/status` until `stage` is final ([Poll
   "expiresAt": "2026-12-12T10:36:11Z", "createdAt": "2026-12-12T10:06:30Z" }
 ```
 
-`POST /api/v1/balance/payin/{quote_id}/cancel` stops tracking a crypto payin you will not fund. It returns `409 deposit_not_cancellable` once money reached the address, and a repeat changes nothing.
+`POST /api/v1/payins/{quote_id}/cancel` stops tracking a crypto payin you will not fund. It returns `409 deposit_not_cancellable` once money reached the address, and a repeat changes nothing.
 
-Fields are on [Crypto deposit status](/api-reference/payins/crypto-deposit-status) and [Cancel a crypto deposit](/api-reference/payins/cancel-a-crypto-deposit).
+Fields are on [Get a crypto payin status](/api-reference/payins/get-a-crypto-payin-status) and [Cancel a crypto payin](/api-reference/payins/cancel-a-crypto-payin).
 
 ## Statuses
 
@@ -185,7 +185,7 @@ A payer can send to an active virtual account at any time. Give the payer its ac
 
 ## Direct crypto
 
-Read `evmAddress` from `GET /api/v1/balance` and give it to the payer. A sub account takes a transfer of its token at its `address`.
+Read `accountId` of the `base-aa-wallet` row from `GET /api/v1/user/accounts?include=wallets` and give it to the payer. A sub account takes a transfer of its token at its `address`.
 
 <Warning>
   HEVN tracks USDC and EURC on Base. Other tokens, and these tokens on other chains, do not become a balance or a transaction.

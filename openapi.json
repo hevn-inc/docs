@@ -16,1578 +16,12 @@
     }
   ],
   "paths": {
-    "/api/v1/balance": {
-      "get": {
-        "tags": [
-          "Balances"
-        ],
-        "summary": "Get wallet balances",
-        "description": "**Access:** API key scope `user:read`; account permission `balance:read` (Owner, Admin, Operator, Accountant, Read-only).\n\nGet OMNI, NEAR, EVM, card and FDIC balances for authenticated user.",
-        "operationId": "get_balances_api_v1_balance_get",
-        "parameters": [
-          {
-            "name": "wallet_type",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "$ref": "#/components/schemas/WalletType"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Wallet Type"
-            }
-          },
-          {
-            "$ref": "#/components/parameters/HevnAccount"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BalancesResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation failed: `error.details.fields` lists the invalid inputs.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlatformValidationErrorResponse"
-                }
-              }
-            }
-          },
-          "4XX": {
-            "description": "Client error: `error.code` says why.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlatformErrorResponse"
-                }
-              }
-            }
-          },
-          "5XX": {
-            "description": "Server or provider error: `error.details.requestId` names the request.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlatformErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "hevnApiKey": [
-              "user:read"
-            ]
-          }
-        ],
-        "x-hevn-access": {
-          "apiKeyScopes": [
-            "user:read"
-          ],
-          "permissions": [
-            "balance:read"
-          ],
-          "roles": [
-            "owner",
-            "admin",
-            "operator",
-            "accountant",
-            "readonly"
-          ]
-        }
-      }
-    },
-    "/api/v1/balance/payin/capabilities": {
-      "post": {
-        "tags": [
-          "Payins"
-        ],
-        "summary": "Where this account can be paid in",
-        "description": "**Access:** API key scope `user:write`; account permission `payment:deposit` (Owner, Admin, Operator, Accountant).\n\nEvery local rail money may arrive over, with the limits it arrives under and whether the payer's own account has to be named. Read before pricing: what a quote would refuse with a 400 is reported here as `available: false`. `onchain` lists the providers that quote an on-chain deposit, the networks each takes it from, and the networks on which it needs `refundTo` on the quote.",
-        "operationId": "payin_capabilities_api_v1_balance_payin_capabilities_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PayinCapabilitiesRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PayinCapabilities"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation failed: `error.details.fields` lists the invalid inputs.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlatformValidationErrorResponse"
-                }
-              }
-            }
-          },
-          "4XX": {
-            "description": "Client error: `error.code` says why.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlatformErrorResponse"
-                }
-              }
-            }
-          },
-          "5XX": {
-            "description": "Server or provider error: `error.details.requestId` names the request.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlatformErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "hevnApiKey": [
-              "user:write"
-            ]
-          }
-        ],
-        "x-hevn-access": {
-          "apiKeyScopes": [
-            "user:write"
-          ],
-          "permissions": [
-            "payment:deposit"
-          ],
-          "roles": [
-            "owner",
-            "admin",
-            "operator",
-            "accountant"
-          ]
-        },
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/HevnAccount"
-          }
-        ]
-      }
-    },
-    "/api/v1/balance/payin/pendings": {
-      "get": {
-        "tags": [
-          "Payins"
-        ],
-        "summary": "Crypto deposits on their way",
-        "description": "**Access:** API key scope `user:read`; account permission `payment:read` (Owner, Admin, Operator, Accountant, Read-only).\n\nEvery crypto deposit whose address was handed out in the last 24 hours and that has not settled, been cancelled or expired, each with the provider's live stage. A credited deposit leaves the list at once, since its transaction now carries it; one refunded or failed in the last 10 minutes is listed once more with that stage.",
-        "operationId": "list_pending_payins_api_v1_balance_payin_pendings_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PendingPayinsResponse"
-                }
-              }
-            }
-          },
-          "4XX": {
-            "description": "Client error: `error.code` says why.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlatformErrorResponse"
-                }
-              }
-            }
-          },
-          "5XX": {
-            "description": "Server or provider error: `error.details.requestId` names the request.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlatformErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "hevnApiKey": [
-              "user:read"
-            ]
-          }
-        ],
-        "x-hevn-access": {
-          "apiKeyScopes": [
-            "user:read"
-          ],
-          "permissions": [
-            "payment:read"
-          ],
-          "roles": [
-            "owner",
-            "admin",
-            "operator",
-            "accountant",
-            "readonly"
-          ]
-        },
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/HevnAccount"
-          }
-        ]
-      }
-    },
-    "/api/v1/balance/payin/quote": {
-      "post": {
-        "tags": [
-          "Payins"
-        ],
-        "summary": "Get a payin quote",
-        "description": "**Access:** API key scope `user:write`; account permission `payment:deposit` (Owner, Admin, Operator, Accountant).\n\nPrice a deposit into the wallet's Base `destinationAccount` (USDC by default, or RD). Send either `amount` in what the payer sends or `amountTo` in the destination token, and name the channel with `originChainId` (a chain) or `rail` (a bank transfer). The quote is recorded; `POST /balance/payin/quote/submit` opens it. `destinationAccount` may instead be the id of a sub account or an external account: on-chain only (`originChainId`), delivered as USDC to that account's address (a sub account is on Base; a sub account that holds RD is delivered RD); a refund goes back to `refundTo` when sent, else to the wallet's owner address. A bank transfer (`rail`) to such an account answers 409 `account_destination_unsupported`.",
-        "operationId": "create_payin_quote_api_v1_balance_payin_quote_post",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/HevnAccount"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PayinQuoteRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UniversalQuoteResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation failed: `error.details.fields` lists the invalid inputs.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlatformValidationErrorResponse"
-                }
-              }
-            }
-          },
-          "4XX": {
-            "description": "Client error: `error.code` says why.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlatformErrorResponse"
-                }
-              }
-            }
-          },
-          "5XX": {
-            "description": "Server or provider error: `error.details.requestId` names the request.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlatformErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "hevnApiKey": [
-              "user:write"
-            ]
-          }
-        ],
-        "x-hevn-access": {
-          "apiKeyScopes": [
-            "user:write"
-          ],
-          "permissions": [
-            "payment:deposit"
-          ],
-          "roles": [
-            "owner",
-            "admin",
-            "operator",
-            "accountant"
-          ]
-        }
-      }
-    },
-    "/api/v1/balance/payin/quote/submit": {
-      "post": {
-        "tags": [
-          "Payins"
-        ],
-        "summary": "Open a payin quote",
-        "description": "**Access:** API key scope `user:write`; account permission `payment:deposit` (Owner, Admin, Operator, Accountant).\n\nOpen the quote that was priced and answer with what funds it: an `executionContract` naming the deposit address for a chain, or `paymentInstructions` — requisites, a QR payload or a page — for a bank transfer. Never re-priced: a quote whose price no longer holds answers `410 quote_expired`. Status is filled in by the background sync once the money lands.",
-        "operationId": "submit_payin_quote_api_v1_balance_payin_quote_submit_post",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/HevnAccount"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PayinSubmitRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SubmitPayinQuoteResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation failed: `error.details.fields` lists the invalid inputs.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlatformValidationErrorResponse"
-                }
-              }
-            }
-          },
-          "4XX": {
-            "description": "Client error: `error.code` says why.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlatformErrorResponse"
-                }
-              }
-            }
-          },
-          "5XX": {
-            "description": "Server or provider error: `error.details.requestId` names the request.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlatformErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "hevnApiKey": [
-              "user:write"
-            ]
-          }
-        ],
-        "x-hevn-access": {
-          "apiKeyScopes": [
-            "user:write"
-          ],
-          "permissions": [
-            "payment:deposit"
-          ],
-          "roles": [
-            "owner",
-            "admin",
-            "operator",
-            "accountant"
-          ]
-        }
-      }
-    },
-    "/api/v1/balance/payin/{quote_id}/cancel": {
-      "post": {
-        "tags": [
-          "Payins"
-        ],
-        "summary": "Cancel a crypto deposit",
-        "description": "**Access:** API key scope `user:write`; account permission `payment:deposit` (Owner, Admin, Operator, Accountant).\n\nStop tracking a crypto deposit the account will not fund. Allowed only while no money has reached its deposit address; answers 409 `deposit_not_cancellable` once it has. Repeating the call changes nothing.",
-        "operationId": "cancel_payin_api_v1_balance_payin__quote_id__cancel_post",
-        "parameters": [
-          {
-            "name": "quote_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Quote Id"
-            }
-          },
-          {
-            "$ref": "#/components/parameters/HevnAccount"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PayinStatusResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation failed: `error.details.fields` lists the invalid inputs.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlatformValidationErrorResponse"
-                }
-              }
-            }
-          },
-          "4XX": {
-            "description": "Client error: `error.code` says why.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlatformErrorResponse"
-                }
-              }
-            }
-          },
-          "5XX": {
-            "description": "Server or provider error: `error.details.requestId` names the request.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlatformErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "hevnApiKey": [
-              "user:write"
-            ]
-          }
-        ],
-        "x-hevn-access": {
-          "apiKeyScopes": [
-            "user:write"
-          ],
-          "permissions": [
-            "payment:deposit"
-          ],
-          "roles": [
-            "owner",
-            "admin",
-            "operator",
-            "accountant"
-          ]
-        }
-      }
-    },
-    "/api/v1/balance/payin/{quote_id}/status": {
-      "get": {
-        "tags": [
-          "Payins"
-        ],
-        "summary": "Crypto deposit status",
-        "description": "**Access:** API key scope `user:read`; account permission `payment:read` (Owner, Admin, Operator, Accountant, Read-only).\n\nThe live stage of one crypto deposit, polled from its provider.",
-        "operationId": "get_payin_status_api_v1_balance_payin__quote_id__status_get",
-        "parameters": [
-          {
-            "name": "quote_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Quote Id"
-            }
-          },
-          {
-            "$ref": "#/components/parameters/HevnAccount"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PayinStatusResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation failed: `error.details.fields` lists the invalid inputs.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlatformValidationErrorResponse"
-                }
-              }
-            }
-          },
-          "4XX": {
-            "description": "Client error: `error.code` says why.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlatformErrorResponse"
-                }
-              }
-            }
-          },
-          "5XX": {
-            "description": "Server or provider error: `error.details.requestId` names the request.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlatformErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "hevnApiKey": [
-              "user:read"
-            ]
-          }
-        ],
-        "x-hevn-access": {
-          "apiKeyScopes": [
-            "user:read"
-          ],
-          "permissions": [
-            "payment:read"
-          ],
-          "roles": [
-            "owner",
-            "admin",
-            "operator",
-            "accountant",
-            "readonly"
-          ]
-        }
-      }
-    },
-    "/api/v1/balance/payout/quote": {
-      "post": {
-        "tags": [
-          "Payouts"
-        ],
-        "summary": "Get payout quote",
-        "description": "**Access:** API key scope `user:write`; account permission `payment:quote` (Owner, Admin, Operator, Accountant).\n\nGet quote for payout to contact. Auto-detects payment channel (IBAN/onchain/internal). `sourceAccount` names what pays: a HEVN balance account, the id of a sub account (the token it holds, USDC or RD; balance-funded only; funded and co-signed like the main wallet), or the id of an external account on an EVM network (USDC, balance-funded only). The account owner, an admin, an operator or an accountant gets the quote (an operator never from a sub account); it moves no money. Submitting it is the owner's, an admin's or an operator's from the main balance or a sub account, and also an accountant's from an external account, because the money moves only when that account sends the transfer itself. `invoiceId` with `invoiceMethod` (and the `contactId` capabilities returned) quotes an invoice's bank method for the invoice amount; the payer's contact is found or created, which takes the right to pay from the source account.",
-        "operationId": "get_payout_quote_api_v1_balance_payout_quote_post",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/HevnAccount"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PayoutQuoteRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UniversalQuoteResponse"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "The invoice cannot be paid this way now (`detail.code` says why)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/PlatformErrorResponse"
-                    },
-                    {
-                      "$ref": "#/components/schemas/InvoicePaymentConflictBody"
-                    }
-                  ]
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "`{detail: string}` for a bad request; `{detail: {code: invoice_external_source_unsupported, message}}` when `invoiceId` comes with an external source account; `{detail: {code: payout_below_minimum, message, minimum, currency}}` when a bank payout debits less than the provider's minimum",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlatformErrorResponse"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "The invoice amount cannot be converted into the bank method's currency right now",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlatformErrorResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation failed: `error.details.fields` lists the invalid inputs.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlatformValidationErrorResponse"
-                }
-              }
-            }
-          },
-          "4XX": {
-            "description": "Client error: `error.code` says why.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlatformErrorResponse"
-                }
-              }
-            }
-          },
-          "5XX": {
-            "description": "Server or provider error: `error.details.requestId` names the request.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlatformErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "hevnApiKey": [
-              "user:write"
-            ]
-          }
-        ],
-        "x-hevn-access": {
-          "apiKeyScopes": [
-            "user:write"
-          ],
-          "permissions": [
-            "payment:quote"
-          ],
-          "roles": [
-            "owner",
-            "admin",
-            "operator",
-            "accountant"
-          ]
-        }
-      }
-    },
-    "/api/v1/balance/payout/quote/dry_run": {
-      "post": {
-        "tags": [
-          "Payouts"
-        ],
-        "summary": "Estimate payout quote",
-        "description": "**Access:** API key scope `user:write`; account permission `payment:quote` (Owner, Admin, Operator, Accountant).\n\nEstimate payout amount and fees without a contact or provider-side activation.",
-        "operationId": "dry_run_payout_quote_api_v1_balance_payout_quote_dry_run_post",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/HevnAccount"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PayoutQuoteDryRunRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PayoutQuoteDryRunResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation failed: `error.details.fields` lists the invalid inputs.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlatformValidationErrorResponse"
-                }
-              }
-            }
-          },
-          "4XX": {
-            "description": "Client error: `error.code` says why.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlatformErrorResponse"
-                }
-              }
-            }
-          },
-          "5XX": {
-            "description": "Server or provider error: `error.details.requestId` names the request.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlatformErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "hevnApiKey": [
-              "user:write"
-            ]
-          }
-        ],
-        "x-hevn-access": {
-          "apiKeyScopes": [
-            "user:write"
-          ],
-          "permissions": [
-            "payment:quote"
-          ],
-          "roles": [
-            "owner",
-            "admin",
-            "operator",
-            "accountant"
-          ]
-        }
-      }
-    },
-    "/api/v1/balance/payout/quote/submit": {
-      "post": {
-        "tags": [
-          "Payouts"
-        ],
-        "summary": "Activate payout quote",
-        "description": "**Access:** API key scope `user:write`; account permission `payment:write` (Owner, Admin, Operator).\n\nActivate a payout quote and create pending records. Answers with what the client has to do: a deposit address to fund, a transaction to broadcast, or — when the returned `executionContract` says `requiresExecution` — typed data the account co-signs through `/signing/submit` (a `quote_signature` intent), where nothing is placed until then. A payout from a sub account answers the same `executionContract` and is co-signed with the same transfer intent; the prepared operation is sent from the sub account address. A payout from an external account also answers `walletFunding`: the exact transfer that account sends itself (token, amount, deposit address, expiry); repeating the call answers the same booking and the same instruction until that transfer is seen, and `409 already_funded` after it. An email payout binds its recipient here: the recipient's recorded Base smart wallet, or, for an email with no HEVN wallet yet, one created now (only when the balance covers the payout; at most 120 per account per hour).",
-        "operationId": "submit_payout_quote_api_v1_balance_payout_quote_submit_post",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/HevnAccount"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SubmitPayoutQuoteRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SubmitPayoutQuoteFundingResponse"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "The invoice cannot be paid this way now (`detail.code` says why)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/PlatformErrorResponse"
-                    },
-                    {
-                      "$ref": "#/components/schemas/InvoicePaymentConflictBody"
-                    }
-                  ]
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation failed: `error.details.fields` lists the invalid inputs.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlatformValidationErrorResponse"
-                }
-              }
-            }
-          },
-          "4XX": {
-            "description": "Client error: `error.code` says why.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlatformErrorResponse"
-                }
-              }
-            }
-          },
-          "5XX": {
-            "description": "Server or provider error: `error.details.requestId` names the request.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlatformErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "hevnApiKey": [
-              "user:write"
-            ]
-          }
-        ],
-        "x-hevn-access": {
-          "apiKeyScopes": [
-            "user:write"
-          ],
-          "permissions": [
-            "payment:write"
-          ],
-          "roles": [
-            "owner",
-            "admin",
-            "operator"
-          ]
-        }
-      }
-    },
-    "/api/v1/balance/payout/quote/{quote_id}/cancel": {
-      "post": {
-        "tags": [
-          "Payouts"
-        ],
-        "summary": "Cancel a payout paid from an external account before it is funded",
-        "description": "**Access:** API key scope `user:write`; account permission `payment:write` (Owner, Admin, Operator).\n\nStops asking for the funding transfer of a bank payout: the payout reads `cancelled`. The provider booking cannot be cancelled (Dakota and Align offer no cancel), so the deposit address stays open until `expiresAt`: the exact transfer from the authorized sender before then still funds and pays out the payout, and ops are alerted. The last hour of the chain is checked first: a matching transfer already mined is claimed under the row lock and the answer is `409 already_funded`, as it is once the transfer was seen; `409 funding_closed` after the window closed or once the provider failed the booking. Cancelling twice answers the cancelled funding without another chain check. The account owner or any seat that operates the account (accountant, operator, admin); rate-limited per account.",
-        "operationId": "cancel_payout_funding_api_v1_balance_payout_quote__quote_id__cancel_post",
-        "parameters": [
-          {
-            "name": "quote_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Quote Id"
-            }
-          },
-          {
-            "$ref": "#/components/parameters/HevnAccount"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PayoutFundingResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation failed: `error.details.fields` lists the invalid inputs.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlatformValidationErrorResponse"
-                }
-              }
-            }
-          },
-          "4XX": {
-            "description": "Client error: `error.code` says why.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlatformErrorResponse"
-                }
-              }
-            }
-          },
-          "5XX": {
-            "description": "Server or provider error: `error.details.requestId` names the request.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlatformErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "hevnApiKey": [
-              "user:write"
-            ]
-          }
-        ],
-        "x-hevn-access": {
-          "apiKeyScopes": [
-            "user:write"
-          ],
-          "permissions": [
-            "payment:write"
-          ],
-          "roles": [
-            "owner",
-            "admin",
-            "operator"
-          ]
-        }
-      }
-    },
-    "/api/v1/balance/payout/quote/{quote_id}/funding": {
-      "get": {
-        "tags": [
-          "Payouts"
-        ],
-        "summary": "Read the funding of a payout paid from an external account",
-        "description": "**Access:** API key scope `user:read`; account permission `payment:read` (Owner, Admin, Operator, Accountant, Read-only).\n\nThe send instruction of a submitted payout paid from an external account and where its funding stands: `awaiting` until the exact transfer is seen, then `funded` with `fundedTxHash`; `cancelled` after `POST /payout/quote/{quote_id}/cancel`, `expired` once the window closed without a match or the provider failed the booking before any funding. Bank payouts and crypto payouts (a 1click route or a direct transfer on the account's network) answer the same shape; a crypto payout has no cancel (404). Every seat of the account can read it, read-only seats included. 404 for a quote of another account or a payout that is not paid from an external account.",
-        "operationId": "read_payout_funding_api_v1_balance_payout_quote__quote_id__funding_get",
-        "parameters": [
-          {
-            "name": "quote_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Quote Id"
-            }
-          },
-          {
-            "$ref": "#/components/parameters/HevnAccount"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PayoutFundingResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation failed: `error.details.fields` lists the invalid inputs.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlatformValidationErrorResponse"
-                }
-              }
-            }
-          },
-          "4XX": {
-            "description": "Client error: `error.code` says why.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlatformErrorResponse"
-                }
-              }
-            }
-          },
-          "5XX": {
-            "description": "Server or provider error: `error.details.requestId` names the request.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlatformErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "hevnApiKey": [
-              "user:read"
-            ]
-          }
-        ],
-        "x-hevn-access": {
-          "apiKeyScopes": [
-            "user:read"
-          ],
-          "permissions": [
-            "payment:read"
-          ],
-          "roles": [
-            "owner",
-            "admin",
-            "operator",
-            "accountant",
-            "readonly"
-          ]
-        }
-      }
-    },
-    "/api/v1/balance/payout/quote/{quote_id}/funding-confirmation": {
-      "get": {
-        "tags": [
-          "Payouts"
-        ],
-        "summary": "Download the payment instruction PDF of a payout paid from an external account",
-        "description": "**Access:** API key scope `user:read`; account permission `payment:read` (Owner, Admin, Operator, Accountant, Read-only).\n\nA PDF confirming that the exact USDC transfer from the external account to the deposit address, before the deadline, is paid out to the beneficiary bank details it lists. Available in every funding state; the document prints the state. Same access rules as the funding read.",
-        "operationId": "download_payout_funding_confirmation_api_v1_balance_payout_quote__quote_id__funding_confirmation_get",
-        "parameters": [
-          {
-            "name": "quote_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Quote Id"
-            }
-          },
-          {
-            "$ref": "#/components/parameters/HevnAccount"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/pdf": {}
-            }
-          },
-          "404": {
-            "description": "Quote not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlatformErrorResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation failed: `error.details.fields` lists the invalid inputs.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlatformValidationErrorResponse"
-                }
-              }
-            }
-          },
-          "4XX": {
-            "description": "Client error: `error.code` says why.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlatformErrorResponse"
-                }
-              }
-            }
-          },
-          "5XX": {
-            "description": "Server or provider error: `error.details.requestId` names the request.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlatformErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "hevnApiKey": [
-              "user:read"
-            ]
-          }
-        ],
-        "x-hevn-access": {
-          "apiKeyScopes": [
-            "user:read"
-          ],
-          "permissions": [
-            "payment:read"
-          ],
-          "roles": [
-            "owner",
-            "admin",
-            "operator",
-            "accountant",
-            "readonly"
-          ]
-        }
-      }
-    },
-    "/api/v1/balance/payout/recipient/capabilities": {
-      "post": {
-        "tags": [
-          "Payouts"
-        ],
-        "summary": "Read payout capabilities for one recipient",
-        "description": "**Access:** API key scope `user:write`; account permission `payment:quote` (Owner, Admin, Operator, Accountant).\n\nWhat a payout to this recipient would be allowed to do: one option per bank rail of the user's that could reach them, each carrying its limits, fees, memo and purpose-code rules, and the blockers that stand in the way. Reads the provider's live channel catalogue where one exists (Due), falling back to our declarations otherwise. Takes either a saved `contactId` or raw `account` requisites; books and quotes nothing. `sourceAccount` names the account the payout would leave from, as in the payout quote: the options are then that account's own banks, and the caller needs the quote's right to price from it. `invoiceId` with `invoiceMethod` reads the bank method of an invoice the account pays: the payer's contact for it is found or created (the one write, which takes the right to pay from that account) and returned as `contactId`; send `amount` to see limit blockers before the quote.",
-        "operationId": "read_recipient_payout_capabilities_api_v1_balance_payout_recipient_capabilities_post",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/HevnAccount"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RecipientCapabilitiesRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RecipientPayoutCapabilities"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "The invoice cannot be paid this way now (`detail.code` says why)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/PlatformErrorResponse"
-                    },
-                    {
-                      "$ref": "#/components/schemas/InvoicePaymentConflictBody"
-                    }
-                  ]
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "`{detail: string}` for a bad request; `{detail: {code: invoice_external_source_unsupported, message}}` when `invoiceId` comes with an external source account; `{detail: {code: payout_below_minimum, message, minimum, currency}}` when a bank payout debits less than the provider's minimum",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlatformErrorResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation failed: `error.details.fields` lists the invalid inputs.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlatformValidationErrorResponse"
-                }
-              }
-            }
-          },
-          "4XX": {
-            "description": "Client error: `error.code` says why.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlatformErrorResponse"
-                }
-              }
-            }
-          },
-          "5XX": {
-            "description": "Server or provider error: `error.details.requestId` names the request.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlatformErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "hevnApiKey": [
-              "user:write"
-            ]
-          }
-        ],
-        "x-hevn-access": {
-          "apiKeyScopes": [
-            "user:write"
-          ],
-          "permissions": [
-            "payment:quote"
-          ],
-          "roles": [
-            "owner",
-            "admin",
-            "operator",
-            "accountant"
-          ]
-        }
-      }
-    },
-    "/api/v1/balance/swap/quote": {
-      "post": {
-        "tags": [
-          "Swaps"
-        ],
-        "summary": "Get swap quote",
-        "description": "**Access:** API key scope `user:write`; account permission `payment:quote` (Owner, Admin, Operator, Accountant).\n\nQuote a move between two accounts the user owns — USDC/EURC/RD on the Base wallet, the wallet <-> a Conduit USD virtual account, USDC or RD between the wallet and a sub account that holds it or between two sub accounts of the same token (`from`/`to` = the sub account id; one for one, no fee; across tokens is 409), another token that was sent to a sub account moved out to the wallet (`from` = the sub account id, `to: hevn` with `toToken` = that token), or a leftover NEAR intents balance (`from: near_intents` with `fromAsset` and an integer `amountRaw`) withdrawn to USDC on the wallet. Every solver that can serve the route is compared and `allQuotes` ranks them; `executionContract` says how to execute the winner (docs/balance-swap.md).",
-        "operationId": "get_swap_quote_api_v1_balance_swap_quote_post",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/HevnAccount"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SwapQuoteRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SwapQuoteResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation failed: `error.details.fields` lists the invalid inputs.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlatformValidationErrorResponse"
-                }
-              }
-            }
-          },
-          "4XX": {
-            "description": "Client error: `error.code` says why.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlatformErrorResponse"
-                }
-              }
-            }
-          },
-          "5XX": {
-            "description": "Server or provider error: `error.details.requestId` names the request.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlatformErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "hevnApiKey": [
-              "user:write"
-            ]
-          }
-        ],
-        "x-hevn-access": {
-          "apiKeyScopes": [
-            "user:write"
-          ],
-          "permissions": [
-            "payment:quote"
-          ],
-          "roles": [
-            "owner",
-            "admin",
-            "operator",
-            "accountant"
-          ]
-        }
-      }
-    },
-    "/api/v1/balance/swap/quote/submit": {
-      "post": {
-        "tags": [
-          "Swaps"
-        ],
-        "summary": "Activate swap quote",
-        "description": "**Access:** API key scope `user:write`; account permission `payment:write` (Owner, Admin, Operator).\n\nActivate a swap quote. Returns the route's settlement instructions: the deposit address to fund, or the transaction to broadcast. When the returned `executionContract` says `requiresExecution`, nothing is placed yet — co-sign it through `/signing/submit` (a `quote_signature` intent).",
-        "operationId": "submit_swap_quote_api_v1_balance_swap_quote_submit_post",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/HevnAccount"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SubmitSwapQuoteRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SubmitPayoutQuoteResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation failed: `error.details.fields` lists the invalid inputs.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlatformValidationErrorResponse"
-                }
-              }
-            }
-          },
-          "4XX": {
-            "description": "Client error: `error.code` says why.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlatformErrorResponse"
-                }
-              }
-            }
-          },
-          "5XX": {
-            "description": "Server or provider error: `error.details.requestId` names the request.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlatformErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "hevnApiKey": [
-              "user:write"
-            ]
-          }
-        ],
-        "x-hevn-access": {
-          "apiKeyScopes": [
-            "user:write"
-          ],
-          "permissions": [
-            "payment:write"
-          ],
-          "roles": [
-            "owner",
-            "admin",
-            "operator"
-          ]
-        }
-      }
-    },
-    "/api/v1/balance/transaction/status/{quote_id}": {
-      "get": {
-        "tags": [
-          "Payouts"
-        ],
-        "summary": "Get transaction status",
-        "description": "**Access:** API key scope `user:read`; account permission `payment:read` (Owner, Admin, Operator, Accountant, Read-only).\n\nCheck status of any transaction by quote_id.",
-        "operationId": "get_transaction_status_api_v1_balance_transaction_status__quote_id__get",
-        "parameters": [
-          {
-            "name": "quote_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Quote Id"
-            }
-          },
-          {
-            "$ref": "#/components/parameters/HevnAccount"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UniversalTransactionResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation failed: `error.details.fields` lists the invalid inputs.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlatformValidationErrorResponse"
-                }
-              }
-            }
-          },
-          "4XX": {
-            "description": "Client error: `error.code` says why.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlatformErrorResponse"
-                }
-              }
-            }
-          },
-          "5XX": {
-            "description": "Server or provider error: `error.details.requestId` names the request.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlatformErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "hevnApiKey": [
-              "user:read"
-            ]
-          }
-        ],
-        "x-hevn-access": {
-          "apiKeyScopes": [
-            "user:read"
-          ],
-          "permissions": [
-            "payment:read"
-          ],
-          "roles": [
-            "owner",
-            "admin",
-            "operator",
-            "accountant",
-            "readonly"
-          ]
-        }
-      }
-    },
     "/api/v1/banks": {
       "get": {
         "tags": [
           "Virtual accounts"
         ],
-        "summary": "List all bank rails",
+        "summary": "List bank accounts",
         "description": "**Access:** API key scope `user:read`; account permission `bank:read` (Owner, Admin, Operator, Accountant, Read-only).\n\nReturn every supported bank rail. For the rails the user holds, the requisites are read live from their provider — one call per provider, in parallel — and written back onto the row; a provider that cannot be reached leaves its own rails on their stored requisites. Rails the user has not opened come back with status=not_started and no requisites.",
         "operationId": "list_banks_api_v1_banks_get",
         "responses": {
@@ -1654,7 +88,7 @@
         "tags": [
           "Virtual accounts"
         ],
-        "summary": "Request a rail product",
+        "summary": "Request a bank account",
         "description": "**Access:** API key scope `user:write`; account permission `bank:request` (Owner, Admin, Operator, Accountant).\n\nThe one request for any product: a region with a receiving account (us, eu, swift, ...) or a payout-only country (tr, in, dk, ...). Every product is remembered on the user. A receiving product also opens its account, idempotently: a held account comes back as it is, unmet requirements leave the row requested with `blockers`. A payout-only product starts onboarding at the one provider that pays it, for personal accounts, and answers its `kycUrl`/`kycStatus`. `accountId` names a sub account or an external account the details deliver to, in the token it holds (an RD sub account gets RD bank details); omitted, they deliver to the HEVN wallet. Products that hold fiat or only pay out refuse an account (409 `account_destination_unsupported`).",
         "operationId": "request_bank_api_v1_banks_post",
         "requestBody": {
@@ -1742,8 +176,8 @@
         "tags": [
           "Virtual accounts"
         ],
-        "summary": "Get a bank rail's deposit FX rate",
-        "description": "**Access:** API key scope `user:read`; account permission `bank:read` (Owner, Admin, Operator, Accountant, Read-only).\n\nProvider-specific deposit rate from the deposit currency into the currency of the balance account the user's bank on `rail` credits (USD for a USDC bank, EUR for an EURC bank), resolved from the rail's provider (Align offramp quote / Due transfer quote / Dakota USD 1:1). It is the rate the provider will execute at, already net of its FX markup — never a mid-market price. `fixedFee` is the provider's flat charge on the deposit, in `fixedFeeCurrency`, deducted before conversion, so the amount a deposit lands as is `(amount - fixedFee) * rate * (1 - feeBps / 10000)`. Fetched lazily when a bank tab opens. Returns rate=null when the provider can't quote it (e.g. no rail yet); clients then fall back to /rates/{currency}.",
+        "summary": "Get the deposit exchange rate",
+        "description": "**Access:** API key scope `user:read`; account permission `bank:read` (Owner, Admin, Operator, Accountant, Read-only).\n\nProvider-specific deposit rate from the deposit currency into the currency of the balance account the user's bank on `rail` credits (USD for a USDC bank, EUR for an EURC bank), resolved from the rail's provider (its live quote, or 1:1 where USD is credited as USDC). It is the rate the provider will execute at, already net of its FX markup — never a mid-market price. `fixedFee` is the provider's flat charge on the deposit, in `fixedFeeCurrency`, deducted before conversion, so the amount a deposit lands as is `(amount - fixedFee) * rate * (1 - feeBps / 10000)`. Fetched lazily when a bank tab opens. Returns rate=null when the provider can't quote it (e.g. no rail yet); clients then fall back to /rates/{currency}.",
         "operationId": "get_bank_deposit_rate_api_v1_banks_deposit_rates_get",
         "parameters": [
           {
@@ -1829,7 +263,7 @@
         "tags": [
           "Virtual accounts"
         ],
-        "summary": "List the banks a local payout rail reaches",
+        "summary": "List banks a local payout reaches",
         "description": "**Access:** API key scope `user:read`; account permission `bank:read` (Owner, Admin, Operator, Accountant, Read-only).\n\nThe receiving banks and wallets a payment method can be addressed at, for the local rails that name the institution rather than carrying it inside the account number. The returned `id` is what a contact on that rail sends as `financialInstitutionId`. A method whose identifiers already route on their own (IBAN, ABA, sort code, IFSC, BSB) answers with an empty list.",
         "operationId": "list_payout_institutions_api_v1_banks_institutions_get",
         "parameters": [
@@ -1932,7 +366,7 @@
         "tags": [
           "Virtual accounts"
         ],
-        "summary": "List Requestable Bank Products",
+        "summary": "List bank account products",
         "operationId": "list_requestable_bank_products_api_v1_banks_products_get",
         "responses": {
           "200": {
@@ -2001,7 +435,7 @@
         "tags": [
           "Virtual accounts"
         ],
-        "summary": "List requested rail products",
+        "summary": "List requested bank accounts",
         "description": "**Access:** API key scope `user:read`; account permission `bank:read` (Owner, Admin, Operator, Accountant, Read-only).\n\nEvery product the user requested, with the onboarding status of the one provider that pays it, null when no single provider does.",
         "operationId": "list_rail_requests_api_v1_banks_requests_get",
         "responses": {
@@ -2160,7 +594,7 @@
         "tags": [
           "Escrow"
         ],
-        "summary": "Page Escrow Deals",
+        "summary": "List escrows",
         "operationId": "page_escrow_deals_api_v1_escrow_get",
         "parameters": [
           {
@@ -2364,7 +798,7 @@
         "tags": [
           "Escrow"
         ],
-        "summary": "Create Escrow Deal",
+        "summary": "Create an escrow",
         "operationId": "create_escrow_deal_api_v1_escrow_post",
         "requestBody": {
           "required": true,
@@ -2450,7 +884,7 @@
         "tags": [
           "Escrow"
         ],
-        "summary": "Get Escrow Config",
+        "summary": "Get escrow settings",
         "operationId": "get_escrow_config_api_v1_escrow_config_get",
         "responses": {
           "200": {
@@ -2519,7 +953,7 @@
         "tags": [
           "Escrow"
         ],
-        "summary": "Get Escrow Deal",
+        "summary": "Get an escrow",
         "operationId": "get_escrow_deal_api_v1_escrow__escrow_id__get",
         "parameters": [
           {
@@ -2608,7 +1042,7 @@
         "tags": [
           "Escrow"
         ],
-        "summary": "List Escrow Actions",
+        "summary": "List escrow actions",
         "operationId": "list_escrow_actions_api_v1_escrow__escrow_id__actions_get",
         "parameters": [
           {
@@ -2701,7 +1135,7 @@
         "tags": [
           "Escrow"
         ],
-        "summary": "Get Escrow Action",
+        "summary": "Get an escrow action",
         "operationId": "get_escrow_action_api_v1_escrow__escrow_id__actions__action_id__get",
         "parameters": [
           {
@@ -2800,7 +1234,7 @@
         "tags": [
           "Escrow"
         ],
-        "summary": "Sync Escrow Deal",
+        "summary": "Sync an escrow",
         "operationId": "sync_escrow_deal_api_v1_escrow__escrow_id__sync_post",
         "parameters": [
           {
@@ -2886,7 +1320,7 @@
         "tags": [
           "Invoices"
         ],
-        "summary": "List invoices for the current account",
+        "summary": "List invoices",
         "operationId": "invoices_list_api_v1_invoices_get",
         "responses": {
           "200": {
@@ -2953,7 +1387,7 @@
         "tags": [
           "Invoices"
         ],
-        "summary": "Create invoice",
+        "summary": "Create an invoice",
         "operationId": "invoices_create_api_v1_invoices_post",
         "requestBody": {
           "content": {
@@ -3041,7 +1475,7 @@
         "tags": [
           "Invoices"
         ],
-        "summary": "Generate a share link for invoice creation",
+        "summary": "Create an invoice share link",
         "operationId": "invoices_share_link_api_v1_invoices_share_links_post",
         "responses": {
           "200": {
@@ -3109,7 +1543,7 @@
         "tags": [
           "Invoices"
         ],
-        "summary": "Get invoice by ID",
+        "summary": "Get an invoice",
         "operationId": "invoices_get_api_v1_invoices__invoice_id__get",
         "parameters": [
           {
@@ -3196,7 +1630,7 @@
         "tags": [
           "Invoices"
         ],
-        "summary": "Update invoice status",
+        "summary": "Update an invoice status",
         "operationId": "invoices_update_api_v1_invoices__invoice_id__put",
         "parameters": [
           {
@@ -3294,7 +1728,7 @@
         "tags": [
           "Invoices"
         ],
-        "summary": "Ask the account's approvers to pay an invoice",
+        "summary": "Ask approvers to pay an invoice",
         "operationId": "invoices_request_payment_api_v1_invoices__invoice_id__payment_proposals_post",
         "parameters": [
           {
@@ -3414,7 +1848,7 @@
         "tags": [
           "Invoices"
         ],
-        "summary": "Get the invoice PDF link",
+        "summary": "Get an invoice PDF link",
         "operationId": "invoice_get_pdf_link_api_v1_invoices__invoice_id__pdf_link_get",
         "parameters": [
           {
@@ -3503,7 +1937,7 @@
         "tags": [
           "Verification"
         ],
-        "summary": "Read the KYB questionnaire",
+        "summary": "Get the KYB questionnaire",
         "description": "**Access:** API key scope `user:read`; account permission `kyb:read` (Owner, Admin, Operator, Accountant, Read-only).\n\nEvery entity this account owns, linked or not, with the ownership edges, the filed documents, what submission still waits for and the latest application, in one request. Extracted document contents are returned only when the access holds `document:kyb:read`; an API key also needs `user:kyb`.",
         "operationId": "get_kyb_api_v1_kyb_get",
         "parameters": [
@@ -3580,7 +2014,7 @@
         "tags": [
           "Verification"
         ],
-        "summary": "Change the KYB questionnaire",
+        "summary": "Update the KYB questionnaire",
         "description": "**Access:** API key scopes `user:write`, `user:kyb`; account permission `kyb:write` (Owner, Admin, Operator, Accountant).\n\nOne atomic write over the graph: `company` (the KYB subject, created when missing), `entities` (upserted under client-chosen ids), `relationships` (by id, by source and target, or new), `documents` (filed into a slot, appended) and `remove`. An omitted section or field is unchanged. Sections apply in that order; a refused item is named in `details.path` and nothing is written. A body that files, unfiles or maps documents needs `document:kyb:write`. Answers with the questionnaire as `GET /kyb` reads it.",
         "operationId": "patch_kyb_api_v1_kyb_patch",
         "parameters": [
@@ -3692,7 +2126,7 @@
         "tags": [
           "Verification"
         ],
-        "summary": "List the KYB applications with the reviewer's comment, newest first",
+        "summary": "List KYB applications",
         "operationId": "list_kyb_applications_api_v1_kyb_applications_get",
         "responses": {
           "200": {
@@ -3763,7 +2197,7 @@
         "tags": [
           "Verification"
         ],
-        "summary": "Submit the KYB questionnaire for HEVN review",
+        "summary": "Submit the KYB questionnaire",
         "description": "**Access:** API key scopes `user:write`, `user:kyb`; account permission `kyb:write` (Owner, Admin, Operator, Accountant).\n\nRuns the submission gates and dumps the KYB graph — answers, filed documents and their file digests — into an immutable pending application. Submitting unchanged data again returns the live application; changed data creates a new one and supersedes any application still pending. Every new application is announced to the compliance team.",
         "operationId": "submit_kyb_application_api_v1_kyb_applications_post",
         "responses": {
@@ -3835,7 +2269,7 @@
         "tags": [
           "Verification"
         ],
-        "summary": "Upload a document straight into one entity's slot",
+        "summary": "Upload a KYB document",
         "operationId": "upload_kyb_document_api_v1_kyb_documents_post",
         "parameters": [
           {
@@ -3925,7 +2359,7 @@
         "tags": [
           "Verification"
         ],
-        "summary": "Read a filed KYB document with a fresh download link",
+        "summary": "Get a KYB document",
         "operationId": "get_kyb_document_api_v1_kyb_documents__document_id__get",
         "parameters": [
           {
@@ -4016,7 +2450,7 @@
         "tags": [
           "Verification"
         ],
-        "summary": "List the account's UI-only rail applications",
+        "summary": "List bank account applications",
         "operationId": "list_rail_applications_api_v1_kyb_rail_applications_get",
         "responses": {
           "200": {
@@ -4089,7 +2523,7 @@
         "tags": [
           "Verification"
         ],
-        "summary": "Read every UBO's identity check as the bank reports it now",
+        "summary": "List UBO identity checks",
         "description": "**Access:** API key scope `user:read`; account permission `kyb:read` (Owner, Admin, Operator, Accountant, Read-only).\n\nLive per-person KYC state and a freshly issued verification link. The bank publishes no event for how a person's check ends, so this is the only current answer — `uboKycLinks` on the questionnaire is the last state we stored and its link may already have lapsed. Read this when the UBO section renders; the links are bearer secrets.",
         "operationId": "get_ubo_verifications_api_v1_kyb_ubo_verifications_get",
         "responses": {
@@ -4315,6 +2749,181 @@
             "$ref": "#/components/parameters/HevnAccount"
           }
         ]
+      }
+    },
+    "/api/v1/moves/quote": {
+      "post": {
+        "tags": [
+          "Swaps"
+        ],
+        "summary": "Create a move quote",
+        "description": "**Access:** API key scope `user:write`; account permission `payment:quote` (Owner, Admin, Operator, Accountant).\n\nQuote a move between two accounts the user owns — USDC/EURC/RD on the Base wallet, the wallet <-> a USD virtual account, USDC or RD between the wallet and a sub account that holds it or between two sub accounts of the same token (`from`/`to` = the sub account id; one for one, no fee; across tokens is 409), another token that was sent to a sub account moved out to the wallet (`from` = the sub account id, `to: hevn` with `toToken` = that token), or a leftover intents balance (`from: near_intents` with `fromAsset` and an integer `amountRaw`) withdrawn to USDC on the wallet. Every solver that can serve the route is compared and `allQuotes` ranks them; `executionContract` says how to execute the winner.",
+        "operationId": "get_swap_quote_api_v1_moves_quote_post",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/HevnAccount"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SwapQuoteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SwapQuoteResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed: `error.details.fields` lists the invalid inputs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformValidationErrorResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error: `error.code` says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformErrorResponse"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server or provider error: `error.details.requestId` names the request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "hevnApiKey": [
+              "user:write"
+            ]
+          }
+        ],
+        "x-hevn-access": {
+          "apiKeyScopes": [
+            "user:write"
+          ],
+          "permissions": [
+            "payment:quote"
+          ],
+          "roles": [
+            "owner",
+            "admin",
+            "operator",
+            "accountant"
+          ]
+        }
+      }
+    },
+    "/api/v1/moves/quote/submit": {
+      "post": {
+        "tags": [
+          "Swaps"
+        ],
+        "summary": "Submit a move quote",
+        "description": "**Access:** API key scope `user:write`; account permission `payment:write` (Owner, Admin, Operator).\n\nActivate a swap quote. Returns the route's settlement instructions: the deposit address to fund, or the transaction to broadcast. When the returned `executionContract` says `requiresExecution`, nothing is placed yet — co-sign it through `/signing/submit` (a `quote_signature` intent).",
+        "operationId": "submit_swap_quote_api_v1_moves_quote_submit_post",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/HevnAccount"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitSwapQuoteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmitPayoutQuoteResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed: `error.details.fields` lists the invalid inputs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformValidationErrorResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error: `error.code` says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformErrorResponse"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server or provider error: `error.details.requestId` names the request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "hevnApiKey": [
+              "user:write"
+            ]
+          }
+        ],
+        "x-hevn-access": {
+          "apiKeyScopes": [
+            "user:write"
+          ],
+          "permissions": [
+            "payment:write"
+          ],
+          "roles": [
+            "owner",
+            "admin",
+            "operator"
+          ]
+        }
       }
     },
     "/api/v1/partner/clients": {
@@ -4691,7 +3300,7 @@
         "tags": [
           "Partners and Connect"
         ],
-        "summary": "Retrieve one client",
+        "summary": "Get a client",
         "description": "**Access:** API key scopes `user:read`, `user:partner`; account permission `partner:read` (Owner, Admin, Operator, Accountant, Read-only).\n\nUnknown, malformed and foreign client ids share the same not-found response.",
         "operationId": "read_client_api_v1_partner_clients__clientId__get",
         "parameters": [
@@ -4778,12 +3387,1220 @@
         }
       }
     },
+    "/api/v1/payins/capabilities": {
+      "post": {
+        "tags": [
+          "Payins"
+        ],
+        "summary": "List payin options",
+        "description": "**Access:** API key scope `user:write`; account permission `payment:deposit` (Owner, Admin, Operator, Accountant).\n\nEvery local rail money may arrive over, with the limits it arrives under and whether the payer's own account has to be named. Read before pricing: what a quote would refuse with a 400 is reported here as `available: false`. `onchain` lists the providers that quote an on-chain deposit, the networks each takes it from, and the networks on which it needs `refundTo` on the quote.",
+        "operationId": "payin_capabilities_api_v1_payins_capabilities_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayinCapabilitiesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayinCapabilities"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed: `error.details.fields` lists the invalid inputs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformValidationErrorResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error: `error.code` says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformErrorResponse"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server or provider error: `error.details.requestId` names the request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "hevnApiKey": [
+              "user:write"
+            ]
+          }
+        ],
+        "x-hevn-access": {
+          "apiKeyScopes": [
+            "user:write"
+          ],
+          "permissions": [
+            "payment:deposit"
+          ],
+          "roles": [
+            "owner",
+            "admin",
+            "operator",
+            "accountant"
+          ]
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/HevnAccount"
+          }
+        ]
+      }
+    },
+    "/api/v1/payins/pendings": {
+      "get": {
+        "tags": [
+          "Payins"
+        ],
+        "summary": "List pending crypto payins",
+        "description": "**Access:** API key scope `user:read`; account permission `payment:read` (Owner, Admin, Operator, Accountant, Read-only).\n\nEvery crypto deposit whose address was handed out in the last 24 hours and that has not settled, been cancelled or expired, each with the provider's live stage. A credited deposit leaves the list at once, since its transaction now carries it; one refunded or failed in the last 10 minutes is listed once more with that stage.",
+        "operationId": "list_pending_payins_api_v1_payins_pendings_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PendingPayinsResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error: `error.code` says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformErrorResponse"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server or provider error: `error.details.requestId` names the request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "hevnApiKey": [
+              "user:read"
+            ]
+          }
+        ],
+        "x-hevn-access": {
+          "apiKeyScopes": [
+            "user:read"
+          ],
+          "permissions": [
+            "payment:read"
+          ],
+          "roles": [
+            "owner",
+            "admin",
+            "operator",
+            "accountant",
+            "readonly"
+          ]
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/HevnAccount"
+          }
+        ]
+      }
+    },
+    "/api/v1/payins/quote": {
+      "post": {
+        "tags": [
+          "Payins"
+        ],
+        "summary": "Create a payin quote",
+        "description": "**Access:** API key scope `user:write`; account permission `payment:deposit` (Owner, Admin, Operator, Accountant).\n\nPrice a deposit into the wallet's Base `destinationAccount` (USDC by default, or RD). Send either `amount` in what the payer sends or `amountTo` in the destination token, and name the channel with `originChainId` (a chain) or `rail` (a bank transfer). The quote is recorded; `POST /payins/quote/submit` opens it. `destinationAccount` may instead be the id of a sub account or an external account: on-chain only (`originChainId`), delivered as USDC to that account's address (a sub account is on Base; a sub account that holds RD is delivered RD); a refund goes back to `refundTo` when sent, else to the wallet's owner address. A bank transfer (`rail`) to such an account answers 409 `account_destination_unsupported`.",
+        "operationId": "create_payin_quote_api_v1_payins_quote_post",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/HevnAccount"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayinQuoteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UniversalQuoteResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed: `error.details.fields` lists the invalid inputs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformValidationErrorResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error: `error.code` says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformErrorResponse"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server or provider error: `error.details.requestId` names the request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "hevnApiKey": [
+              "user:write"
+            ]
+          }
+        ],
+        "x-hevn-access": {
+          "apiKeyScopes": [
+            "user:write"
+          ],
+          "permissions": [
+            "payment:deposit"
+          ],
+          "roles": [
+            "owner",
+            "admin",
+            "operator",
+            "accountant"
+          ]
+        }
+      }
+    },
+    "/api/v1/payins/quote/submit": {
+      "post": {
+        "tags": [
+          "Payins"
+        ],
+        "summary": "Submit a payin quote",
+        "description": "**Access:** API key scope `user:write`; account permission `payment:deposit` (Owner, Admin, Operator, Accountant).\n\nOpen the quote that was priced and answer with what funds it: an `executionContract` naming the deposit address for a chain, or `paymentInstructions` — requisites, a QR payload or a page — for a bank transfer. Never re-priced: a quote whose price no longer holds answers `410 quote_expired`. Status is filled in by the background sync once the money lands.",
+        "operationId": "submit_payin_quote_api_v1_payins_quote_submit_post",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/HevnAccount"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayinSubmitRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmitPayinQuoteResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed: `error.details.fields` lists the invalid inputs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformValidationErrorResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error: `error.code` says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformErrorResponse"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server or provider error: `error.details.requestId` names the request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "hevnApiKey": [
+              "user:write"
+            ]
+          }
+        ],
+        "x-hevn-access": {
+          "apiKeyScopes": [
+            "user:write"
+          ],
+          "permissions": [
+            "payment:deposit"
+          ],
+          "roles": [
+            "owner",
+            "admin",
+            "operator",
+            "accountant"
+          ]
+        }
+      }
+    },
+    "/api/v1/payins/{quote_id}/cancel": {
+      "post": {
+        "tags": [
+          "Payins"
+        ],
+        "summary": "Cancel a crypto payin",
+        "description": "**Access:** API key scope `user:write`; account permission `payment:deposit` (Owner, Admin, Operator, Accountant).\n\nStop tracking a crypto deposit the account will not fund. Allowed only while no money has reached its deposit address; answers 409 `deposit_not_cancellable` once it has. Repeating the call changes nothing.",
+        "operationId": "cancel_payin_api_v1_payins__quote_id__cancel_post",
+        "parameters": [
+          {
+            "name": "quote_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Quote Id"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/HevnAccount"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayinStatusResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed: `error.details.fields` lists the invalid inputs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformValidationErrorResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error: `error.code` says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformErrorResponse"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server or provider error: `error.details.requestId` names the request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "hevnApiKey": [
+              "user:write"
+            ]
+          }
+        ],
+        "x-hevn-access": {
+          "apiKeyScopes": [
+            "user:write"
+          ],
+          "permissions": [
+            "payment:deposit"
+          ],
+          "roles": [
+            "owner",
+            "admin",
+            "operator",
+            "accountant"
+          ]
+        }
+      }
+    },
+    "/api/v1/payins/{quote_id}/status": {
+      "get": {
+        "tags": [
+          "Payins"
+        ],
+        "summary": "Get a crypto payin status",
+        "description": "**Access:** API key scope `user:read`; account permission `payment:read` (Owner, Admin, Operator, Accountant, Read-only).\n\nThe live stage of one crypto deposit, polled from its provider.",
+        "operationId": "get_payin_status_api_v1_payins__quote_id__status_get",
+        "parameters": [
+          {
+            "name": "quote_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Quote Id"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/HevnAccount"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayinStatusResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed: `error.details.fields` lists the invalid inputs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformValidationErrorResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error: `error.code` says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformErrorResponse"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server or provider error: `error.details.requestId` names the request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "hevnApiKey": [
+              "user:read"
+            ]
+          }
+        ],
+        "x-hevn-access": {
+          "apiKeyScopes": [
+            "user:read"
+          ],
+          "permissions": [
+            "payment:read"
+          ],
+          "roles": [
+            "owner",
+            "admin",
+            "operator",
+            "accountant",
+            "readonly"
+          ]
+        }
+      }
+    },
+    "/api/v1/payouts/quote": {
+      "post": {
+        "tags": [
+          "Payouts"
+        ],
+        "summary": "Create a payout quote",
+        "description": "**Access:** API key scope `user:write`; account permission `payment:quote` (Owner, Admin, Operator, Accountant).\n\nGet quote for payout to contact. Auto-detects payment channel (IBAN/onchain/internal). `sourceAccount` names what pays: a HEVN balance account, the id of a sub account (the token it holds, USDC or RD; balance-funded only; funded and co-signed like the main wallet), or the id of an external account on an EVM network (USDC, balance-funded only). The account owner, an admin, an operator or an accountant gets the quote (an operator never from a sub account); it moves no money. Submitting it is the owner's, an admin's or an operator's from the main balance or a sub account, and also an accountant's from an external account, because the money moves only when that account sends the transfer itself. `invoiceId` with `invoiceMethod` (and the `contactId` capabilities returned) quotes an invoice's bank method for the invoice amount; the payer's contact is found or created, which takes the right to pay from the source account.",
+        "operationId": "get_payout_quote_api_v1_payouts_quote_post",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/HevnAccount"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayoutQuoteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UniversalQuoteResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The invoice cannot be paid this way now (`detail.code` says why)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/PlatformErrorResponse"
+                    },
+                    {
+                      "$ref": "#/components/schemas/InvoicePaymentConflictBody"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`{detail: string}` for a bad request; `{detail: {code: invoice_external_source_unsupported, message}}` when `invoiceId` comes with an external source account; `{detail: {code: payout_below_minimum, message, minimum, currency}}` when a bank payout debits less than the provider's minimum",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The invoice amount cannot be converted into the bank method's currency right now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed: `error.details.fields` lists the invalid inputs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformValidationErrorResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error: `error.code` says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformErrorResponse"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server or provider error: `error.details.requestId` names the request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "hevnApiKey": [
+              "user:write"
+            ]
+          }
+        ],
+        "x-hevn-access": {
+          "apiKeyScopes": [
+            "user:write"
+          ],
+          "permissions": [
+            "payment:quote"
+          ],
+          "roles": [
+            "owner",
+            "admin",
+            "operator",
+            "accountant"
+          ]
+        }
+      }
+    },
+    "/api/v1/payouts/quote/dry_run": {
+      "post": {
+        "tags": [
+          "Payouts"
+        ],
+        "summary": "Estimate a payout",
+        "description": "**Access:** API key scope `user:write`; account permission `payment:quote` (Owner, Admin, Operator, Accountant).\n\nEstimate payout amount and fees without a contact or provider-side activation.",
+        "operationId": "dry_run_payout_quote_api_v1_payouts_quote_dry_run_post",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/HevnAccount"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayoutQuoteDryRunRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutQuoteDryRunResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed: `error.details.fields` lists the invalid inputs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformValidationErrorResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error: `error.code` says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformErrorResponse"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server or provider error: `error.details.requestId` names the request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "hevnApiKey": [
+              "user:write"
+            ]
+          }
+        ],
+        "x-hevn-access": {
+          "apiKeyScopes": [
+            "user:write"
+          ],
+          "permissions": [
+            "payment:quote"
+          ],
+          "roles": [
+            "owner",
+            "admin",
+            "operator",
+            "accountant"
+          ]
+        }
+      }
+    },
+    "/api/v1/payouts/quote/submit": {
+      "post": {
+        "tags": [
+          "Payouts"
+        ],
+        "summary": "Submit a payout quote",
+        "description": "**Access:** API key scope `user:write`; account permission `payment:write` (Owner, Admin, Operator).\n\nActivate a payout quote and create pending records. Answers with what the client has to do: a deposit address to fund, a transaction to broadcast, or — when the returned `executionContract` says `requiresExecution` — typed data the account co-signs through `/signing/submit` (a `quote_signature` intent), where nothing is placed until then. A payout from a sub account answers the same `executionContract` and is co-signed with the same transfer intent; the prepared operation is sent from the sub account address. A payout from an external account also answers `walletFunding`: the exact transfer that account sends itself (token, amount, deposit address, expiry); repeating the call answers the same booking and the same instruction until that transfer is seen, and `409 already_funded` after it. An email payout binds its recipient here: the recipient's recorded Base smart wallet, or, for an email with no HEVN wallet yet, one created now (only when the balance covers the payout; at most 120 per account per hour).",
+        "operationId": "submit_payout_quote_api_v1_payouts_quote_submit_post",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/HevnAccount"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitPayoutQuoteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmitPayoutQuoteFundingResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The invoice cannot be paid this way now (`detail.code` says why)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/PlatformErrorResponse"
+                    },
+                    {
+                      "$ref": "#/components/schemas/InvoicePaymentConflictBody"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed: `error.details.fields` lists the invalid inputs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformValidationErrorResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error: `error.code` says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformErrorResponse"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server or provider error: `error.details.requestId` names the request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "hevnApiKey": [
+              "user:write"
+            ]
+          }
+        ],
+        "x-hevn-access": {
+          "apiKeyScopes": [
+            "user:write"
+          ],
+          "permissions": [
+            "payment:write"
+          ],
+          "roles": [
+            "owner",
+            "admin",
+            "operator"
+          ]
+        }
+      }
+    },
+    "/api/v1/payouts/quote/{quote_id}/cancel": {
+      "post": {
+        "tags": [
+          "Payouts"
+        ],
+        "summary": "Cancel an externally funded payout",
+        "description": "**Access:** API key scope `user:write`; account permission `payment:write` (Owner, Admin, Operator).\n\nStops asking for the funding transfer of a bank payout: the payout reads `cancelled`. The provider booking cannot be cancelled (the provider offers no cancel), so the deposit address stays open until `expiresAt`: the exact transfer from the authorized sender before then still funds and pays out the payout, and ops are alerted. The last hour of the chain is checked first: a matching transfer already mined is claimed under the row lock and the answer is `409 already_funded`, as it is once the transfer was seen; `409 funding_closed` after the window closed or once the provider failed the booking. Cancelling twice answers the cancelled funding without another chain check. The account owner or any seat that operates the account (accountant, operator, admin); rate-limited per account.",
+        "operationId": "cancel_payout_funding_api_v1_payouts_quote__quote_id__cancel_post",
+        "parameters": [
+          {
+            "name": "quote_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Quote Id"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/HevnAccount"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutFundingResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed: `error.details.fields` lists the invalid inputs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformValidationErrorResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error: `error.code` says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformErrorResponse"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server or provider error: `error.details.requestId` names the request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "hevnApiKey": [
+              "user:write"
+            ]
+          }
+        ],
+        "x-hevn-access": {
+          "apiKeyScopes": [
+            "user:write"
+          ],
+          "permissions": [
+            "payment:write"
+          ],
+          "roles": [
+            "owner",
+            "admin",
+            "operator"
+          ]
+        }
+      }
+    },
+    "/api/v1/payouts/quote/{quote_id}/funding": {
+      "get": {
+        "tags": [
+          "Payouts"
+        ],
+        "summary": "Get the funding of an externally funded payout",
+        "description": "**Access:** API key scope `user:read`; account permission `payment:read` (Owner, Admin, Operator, Accountant, Read-only).\n\nThe send instruction of a submitted payout paid from an external account and where its funding stands: `awaiting` until the exact transfer is seen, then `funded` with `fundedTxHash`; `cancelled` after `POST /payouts/quote/{quote_id}/cancel`, `expired` once the window closed without a match or the provider failed the booking before any funding. Bank payouts and crypto payouts (a cross-chain route or a direct transfer on the account's network) answer the same shape; a crypto payout has no cancel (404). Every seat of the account can read it, read-only seats included. 404 for a quote of another account or a payout that is not paid from an external account.",
+        "operationId": "read_payout_funding_api_v1_payouts_quote__quote_id__funding_get",
+        "parameters": [
+          {
+            "name": "quote_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Quote Id"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/HevnAccount"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutFundingResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed: `error.details.fields` lists the invalid inputs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformValidationErrorResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error: `error.code` says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformErrorResponse"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server or provider error: `error.details.requestId` names the request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "hevnApiKey": [
+              "user:read"
+            ]
+          }
+        ],
+        "x-hevn-access": {
+          "apiKeyScopes": [
+            "user:read"
+          ],
+          "permissions": [
+            "payment:read"
+          ],
+          "roles": [
+            "owner",
+            "admin",
+            "operator",
+            "accountant",
+            "readonly"
+          ]
+        }
+      }
+    },
+    "/api/v1/payouts/quote/{quote_id}/funding-confirmation": {
+      "get": {
+        "tags": [
+          "Payouts"
+        ],
+        "summary": "Download a payout payment instruction",
+        "description": "**Access:** API key scope `user:read`; account permission `payment:read` (Owner, Admin, Operator, Accountant, Read-only).\n\nA PDF confirming that the exact USDC transfer from the external account to the deposit address, before the deadline, is paid out to the beneficiary bank details it lists. Available in every funding state; the document prints the state. Same access rules as the funding read.",
+        "operationId": "download_payout_funding_confirmation_api_v1_payouts_quote__quote_id__funding_confirmation_get",
+        "parameters": [
+          {
+            "name": "quote_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Quote Id"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/HevnAccount"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/pdf": {}
+            }
+          },
+          "404": {
+            "description": "Quote not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed: `error.details.fields` lists the invalid inputs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformValidationErrorResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error: `error.code` says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformErrorResponse"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server or provider error: `error.details.requestId` names the request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "hevnApiKey": [
+              "user:read"
+            ]
+          }
+        ],
+        "x-hevn-access": {
+          "apiKeyScopes": [
+            "user:read"
+          ],
+          "permissions": [
+            "payment:read"
+          ],
+          "roles": [
+            "owner",
+            "admin",
+            "operator",
+            "accountant",
+            "readonly"
+          ]
+        }
+      }
+    },
+    "/api/v1/payouts/recipient/capabilities": {
+      "post": {
+        "tags": [
+          "Payouts"
+        ],
+        "summary": "Get payout options for a recipient",
+        "description": "**Access:** API key scope `user:write`; account permission `payment:quote` (Owner, Admin, Operator, Accountant).\n\nWhat a payout to this recipient would be allowed to do: one option per bank rail of the user's that could reach them, each carrying its limits, fees, memo and purpose-code rules, and the blockers that stand in the way. Reads the provider's live channel catalogue where one exists, falling back to our declarations otherwise. Takes either a saved `contactId` or raw `account` requisites; books and quotes nothing. `sourceAccount` names the account the payout would leave from, as in the payout quote: the options are then that account's own banks, and the caller needs the quote's right to price from it. `invoiceId` with `invoiceMethod` reads the bank method of an invoice the account pays: the payer's contact for it is found or created (the one write, which takes the right to pay from that account) and returned as `contactId`; send `amount` to see limit blockers before the quote.",
+        "operationId": "read_recipient_payout_capabilities_api_v1_payouts_recipient_capabilities_post",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/HevnAccount"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecipientCapabilitiesRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipientPayoutCapabilities"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The invoice cannot be paid this way now (`detail.code` says why)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/PlatformErrorResponse"
+                    },
+                    {
+                      "$ref": "#/components/schemas/InvoicePaymentConflictBody"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`{detail: string}` for a bad request; `{detail: {code: invoice_external_source_unsupported, message}}` when `invoiceId` comes with an external source account; `{detail: {code: payout_below_minimum, message, minimum, currency}}` when a bank payout debits less than the provider's minimum",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed: `error.details.fields` lists the invalid inputs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformValidationErrorResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error: `error.code` says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformErrorResponse"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server or provider error: `error.details.requestId` names the request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "hevnApiKey": [
+              "user:write"
+            ]
+          }
+        ],
+        "x-hevn-access": {
+          "apiKeyScopes": [
+            "user:write"
+          ],
+          "permissions": [
+            "payment:quote"
+          ],
+          "roles": [
+            "owner",
+            "admin",
+            "operator",
+            "accountant"
+          ]
+        }
+      }
+    },
     "/api/v1/proposals": {
       "get": {
         "tags": [
           "Approvals"
         ],
-        "summary": "List proposals for the selected organization",
+        "summary": "List proposals",
         "operationId": "list_proposals_api_v1_proposals_get",
         "parameters": [
           {
@@ -4889,7 +4706,7 @@
         "tags": [
           "Approvals"
         ],
-        "summary": "Get an accessible proposal",
+        "summary": "Get a proposal",
         "operationId": "get_proposal_api_v1_proposals__proposal_id__get",
         "parameters": [
           {
@@ -4978,7 +4795,7 @@
         "tags": [
           "Approvals"
         ],
-        "summary": "Cancel a request you filed or one on your account",
+        "summary": "Cancel a proposal",
         "operationId": "proposal_action_api_v1_proposals__proposal_id__actions_post",
         "parameters": [
           {
@@ -5076,7 +4893,7 @@
         "tags": [
           "Catalog"
         ],
-        "summary": "Chain & token catalog",
+        "summary": "List chains and tokens",
         "description": "The static chain/token catalog this backend routes on. Clients generate their own copy from this payload so both sides agree on chain codes, token addresses, decimals and provider identifiers.",
         "operationId": "chain_catalog_api_v1_public_chains_get",
         "responses": {
@@ -5119,7 +4936,7 @@
         "tags": [
           "Sandbox"
         ],
-        "summary": "Simulate Crypto Deposit",
+        "summary": "Simulate a sandbox crypto deposit",
         "operationId": "simulate_crypto_deposit_api_v1_sandbox_crypto_deposits_post",
         "parameters": [
           {
@@ -5231,7 +5048,7 @@
         "tags": [
           "Sandbox"
         ],
-        "summary": "Simulate Deposit",
+        "summary": "Simulate a sandbox bank deposit",
         "operationId": "simulate_deposit_api_v1_sandbox_deposits_post",
         "parameters": [
           {
@@ -5343,7 +5160,7 @@
         "tags": [
           "Sandbox"
         ],
-        "summary": "Set Kyb Status",
+        "summary": "Set a sandbox KYB status",
         "operationId": "set_kyb_status_api_v1_sandbox_kyb_status_post",
         "requestBody": {
           "content": {
@@ -5430,7 +5247,7 @@
         "tags": [
           "Sandbox"
         ],
-        "summary": "Complete Payin",
+        "summary": "Complete a sandbox payin",
         "operationId": "complete_payin_api_v1_sandbox_payins__quote_id__complete_post",
         "parameters": [
           {
@@ -5543,7 +5360,7 @@
         "tags": [
           "Sandbox"
         ],
-        "summary": "Set Payout Status",
+        "summary": "Set a sandbox payout status",
         "operationId": "set_payout_status_api_v1_sandbox_payouts__payout_id__status_post",
         "parameters": [
           {
@@ -5649,7 +5466,7 @@
         "tags": [
           "Sandbox"
         ],
-        "summary": "Get Treasury",
+        "summary": "Get the sandbox treasury",
         "operationId": "get_treasury_api_v1_sandbox_treasury_get",
         "responses": {
           "200": {
@@ -5716,7 +5533,7 @@
         "tags": [
           "Signing"
         ],
-        "summary": "Prepare a Privy request for user authorization",
+        "summary": "Prepare a request for signing",
         "operationId": "prepare_privy_authorization_payload_api_v1_signing_payload_post",
         "parameters": [
           {
@@ -5810,7 +5627,7 @@
         "tags": [
           "Signing"
         ],
-        "summary": "Co-sign an approved request and submit what it authorizes",
+        "summary": "Submit a signed request",
         "operationId": "coauthorize_privy_wallet_rpc_api_v1_signing_submit_post",
         "parameters": [
           {
@@ -5896,7 +5713,7 @@
         "tags": [
           "Transactions"
         ],
-        "summary": "Get user transactions",
+        "summary": "List transactions",
         "description": "**Access:** API key scope `user:read`; account permission `transaction:read` (Owner, Admin, Operator, Accountant, Read-only).\n\nGet latest user transactions sorted by time.",
         "operationId": "get_transactions_api_v1_transactions_get",
         "parameters": [
@@ -6668,7 +6485,7 @@
         "tags": [
           "Transactions"
         ],
-        "summary": "Sync user transactions",
+        "summary": "Sync transactions",
         "description": "**Access:** API key scope `user:write`; account permission `transaction:sync` (Owner, Admin, Operator, Accountant).\n\nRun the full per-user sync pipeline (provider ingest → projection → status refresh → field backfill) and return the number of projected rows. Call this on pull-to-refresh; the GET list is read-only. Rate-limited (429 on burst) since each call fans out to provider APIs.",
         "operationId": "sync_transactions_api_v1_transactions_sync_post",
         "responses": {
@@ -6735,12 +6552,100 @@
         ]
       }
     },
+    "/api/v1/transactions/{quote_id}/status": {
+      "get": {
+        "tags": [
+          "Payouts"
+        ],
+        "summary": "Get a transfer status by quote id",
+        "description": "**Access:** API key scope `user:read`; account permission `payment:read` (Owner, Admin, Operator, Accountant, Read-only).\n\nWhere a submitted payout, payin or move stands, by the `quoteId` its quote returned: on-chain transfers (`paymentChannel: onchain`) and bank payouts (`paymentChannel: iban`). The status values are listed on the response. 404 for an unknown quote or one of another account.",
+        "operationId": "get_transaction_status_api_v1_transactions__quote_id__status_get",
+        "parameters": [
+          {
+            "name": "quote_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Quote Id"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/HevnAccount"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UniversalTransactionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed: `error.details.fields` lists the invalid inputs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformValidationErrorResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error: `error.code` says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformErrorResponse"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server or provider error: `error.details.requestId` names the request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "hevnApiKey": [
+              "user:read"
+            ]
+          }
+        ],
+        "x-hevn-access": {
+          "apiKeyScopes": [
+            "user:read"
+          ],
+          "permissions": [
+            "payment:read"
+          ],
+          "roles": [
+            "owner",
+            "admin",
+            "operator",
+            "accountant",
+            "readonly"
+          ]
+        }
+      }
+    },
     "/api/v1/transactions/{transaction_id}": {
       "patch": {
         "tags": [
           "Transactions"
         ],
-        "summary": "Update transaction tag, memo and attachments",
+        "summary": "Update a transaction tag, memo and attachments",
         "operationId": "update_transaction_api_v1_transactions__transaction_id__patch",
         "parameters": [
           {
@@ -6941,7 +6846,7 @@
         "tags": [
           "Approvals"
         ],
-        "summary": "Ask the account's owners to approve a transfer",
+        "summary": "Request transfer approval",
         "description": "**Access:** API key scope `user:write`; account permission `proposal:write` (Owner, Admin, Operator, Accountant).\n\nFile a transfer for an acting seat on the paying account to authorize.\n\nThis is the path for a seat that may not move money itself: nothing is sent\nuntil an owner approves by signing the transfer.",
         "operationId": "file_transfer_request_api_v1_transfer_requests_post",
         "parameters": [
@@ -7051,7 +6956,7 @@
         "tags": [
           "Accounts"
         ],
-        "summary": "Get current user",
+        "summary": "Get the current user",
         "description": "**Access:** API key scope `user:read`; account permission `account:read` (Owner, Admin, Operator, Accountant, Read-only).\n\nGet the profile of the currently authenticated user.",
         "operationId": "get_current_user_api_v1_user_get",
         "parameters": [
@@ -7182,16 +7087,47 @@
         "tags": [
           "Accounts"
         ],
-        "summary": "List user balance accounts",
-        "description": "**Access:** API key scope `user:read`; account permission `account:read` (Owner, Admin, Operator, Accountant, Read-only).\n\nHEVN wallet and FDIC accounts, then the sub accounts, then the active external accounts. A sub account (`account: sub/USDC` or `sub/RD`, `chain: base`) and an external account (`account: external/USDC`) carry `chain`, `address` and `label`; their `balance` is the balance of the token the account holds (`assetCode`) on that network, re-read when older than a minute and kept as is when the network does not answer. Another token sent to a sub account address is not in `balance`. The Agentic Account (`purpose: agentic`) also carries `spendPermission`, `spendPermissionDrift` and `agentSpender`, the agents' limit set with the co-sign intent `set_agentic_limit` and the wallet it is granted to.",
+        "summary": "List balance accounts",
+        "description": "**Access:** API key scope `user:read`; account permission `account:read` (Owner, Admin, Operator, Accountant, Read-only).\n\nHEVN wallet and FDIC accounts, then the sub accounts, then the active external accounts. A sub account (`account: sub/USDC` or `sub/RD`, `chain: base`) and an external account (`account: external/USDC`) carry `chain`, `address` and `label`; their `balance` is the balance of the token the account holds (`assetCode`) on that network, re-read when older than a minute and kept as is when the network does not answer. Another token sent to a sub account address is not in `balance`. The Agentic Account (`purpose: agentic`) also carries `spendPermission`, `spendPermissionDrift` and `agentSpender`, the agents' limit set with the co-sign intent `set_agentic_limit` and the wallet it is granted to. `include=wallets` also needs `balance:read`, reads every wallet live and adds `wallets`, `evmAddress` and `privyAddress`; the HEVN wallet and FDIC `balance` above is then the one just read.",
         "operationId": "list_user_accounts_api_v1_user_accounts_get",
+        "parameters": [
+          {
+            "name": "include",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/UserAccountsInclude"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Include"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/HevnAccount"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/UserAccountsResponse"
+                  "$ref": "#/components/schemas/UserAccountListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed: `error.details.fields` lists the invalid inputs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformValidationErrorResponse"
                 }
               }
             }
@@ -7238,12 +7174,7 @@
             "accountant",
             "readonly"
           ]
-        },
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/HevnAccount"
-          }
-        ]
+        }
       },
       "post": {
         "tags": [
@@ -7356,7 +7287,7 @@
         "tags": [
           "Accounts"
         ],
-        "summary": "Retrieve one balance account",
+        "summary": "Get a balance account",
         "description": "**Access:** API key scope `user:read`; account permission `account:read` (Owner, Admin, Operator, Accountant, Read-only).\n\nOne visible balance account of the user, with its balance. Unknown and archived ids answer 404.",
         "operationId": "read_user_account_api_v1_user_accounts__account_id__get",
         "parameters": [
@@ -7524,7 +7455,7 @@
         "tags": [
           "Contacts"
         ],
-        "summary": "Get user contacts",
+        "summary": "List contacts",
         "description": "**Access:** API key scope `user:read`; account permission `contact:read` (Owner, Admin, Operator, Accountant, Read-only).\n\nGet all contacts for the current user.",
         "operationId": "get_contacts_api_v1_user_contacts_get",
         "parameters": [
@@ -7624,7 +7555,7 @@
         "tags": [
           "Contacts"
         ],
-        "summary": "Create contact",
+        "summary": "Create a contact",
         "description": "**Access:** API key scope `user:write`; account permission `contact:write` (Owner, Admin, Operator, Accountant).\n\nCreate a new contact for the current user.",
         "operationId": "create_contact_api_v1_user_contacts_post",
         "requestBody": {
@@ -7712,7 +7643,7 @@
         "tags": [
           "Contacts"
         ],
-        "summary": "Prevalidate bank contact details",
+        "summary": "Validate bank details",
         "operationId": "validate_bank_contact_api_v1_user_contacts_validation_post",
         "requestBody": {
           "content": {
@@ -7801,7 +7732,7 @@
         "tags": [
           "Contacts"
         ],
-        "summary": "Get one contact",
+        "summary": "Get a contact",
         "description": "**Access:** API key scope `user:read`; account permission `contact:read` (Owner, Admin, Operator, Accountant, Read-only).\n\nOne contact of the current user. Unknown and deleted ids answer 404.",
         "operationId": "get_contact_api_v1_user_contacts__contact_id__get",
         "parameters": [
@@ -7888,7 +7819,7 @@
         "tags": [
           "Contacts"
         ],
-        "summary": "Rename or correct a contact",
+        "summary": "Update a contact",
         "description": "**Access:** API key scope `user:write`; account permission `contact:write` (Owner, Admin, Operator, Accountant).\n\nRenames a contact and corrects what a payout carries about the recipient: `address`, `bankAddress` and `holder` replace what is stored, `isExternal` is set. Every replacement is re-registered with the payout providers, and each field is held to the contact text limits — 140 characters for the holder name, 120 for an address line, 22 for an ACH holder name. Use this instead of deleting and re-creating a contact to fix a field — a re-created contact is a new row, and the provider beneficiary registered for the original stays behind on it.",
         "operationId": "update_contact_api_v1_user_contacts__contact_id__patch",
         "parameters": [
@@ -7982,7 +7913,7 @@
         "tags": [
           "Contacts"
         ],
-        "summary": "Delete contact",
+        "summary": "Delete a contact",
         "description": "**Access:** API key scope `user:write`; account permission `contact:write` (Owner, Admin, Operator, Accountant).\n\nDelete a contact.",
         "operationId": "delete_contact_api_v1_user_contacts__contact_id__delete",
         "parameters": [
@@ -8063,7 +7994,7 @@
         "tags": [
           "Contacts"
         ],
-        "summary": "Find the holder name the bank accepts",
+        "summary": "Match a contact holder name",
         "description": "**Access:** API key scope `user:write`; account permission `contact:read` (Owner, Admin, Operator, Accountant, Read-only).\n\n`{\"type\": \"match_holder\"}`: for a contact whose payout was refused with `recipient_details_invalid` because the receiving bank does not recognise the holder name: suggests up to 25 likely spellings of the holder's name from the contact's own data and checks them with the bank one by one. The first accepted name replaces the contact's holder and the recipient stays registered, so the payout can be submitted again. When none is accepted the contact is left unchanged. A contact the bank already accepts is refused with 409. When the bank refuses a recipient detail other than the holder name, the search stops, the contact is left unchanged and the answer is 422 `recipient_details_invalid` naming the refused fields in `fields`. Takes up to a minute. Limited to 5 calls per account per hour; further calls get 429 with `Retry-After`.",
         "operationId": "contact_action_api_v1_user_contacts__contact_id__actions_post",
         "parameters": [
@@ -8162,7 +8093,7 @@
         "tags": [
           "Accounts"
         ],
-        "summary": "Create or get current user",
+        "summary": "Update the KYC profile",
         "description": "**Access:** API key scope `user:write`; account permission `account:profile:write` (Owner, Admin, Operator, Accountant).\n\nCreate or update user profile data for KYC.",
         "operationId": "update_user_kyc_data_api_v1_user_kyc_put",
         "parameters": [
@@ -8250,7 +8181,7 @@
         "tags": [
           "Catalog"
         ],
-        "summary": "Retrieve a market reference rate",
+        "summary": "Get a market reference rate",
         "description": "Convert one currency or token into another at the current market rate, before any transfer exists. Use it to show a price; the rate a transfer settles at comes from its own quote.",
         "operationId": "read_rate_api_v1_utils_rates_get",
         "parameters": [
@@ -8335,52 +8266,6 @@
   },
   "components": {
     "schemas": {
-      "AccountBalancesResponse": {
-        "properties": {
-          "accountId": {
-            "type": "string",
-            "title": "Accountid"
-          },
-          "chainId": {
-            "type": "string",
-            "title": "Chainid"
-          },
-          "walletType": {
-            "$ref": "#/components/schemas/WalletType"
-          },
-          "balanceUsd": {
-            "type": "number",
-            "title": "Balanceusd"
-          },
-          "rawBalance": {
-            "type": "string",
-            "title": "Rawbalance"
-          },
-          "balanceByToken": {
-            "additionalProperties": {
-              "type": "string"
-            },
-            "type": "object",
-            "title": "Balancebytoken"
-          },
-          "custodial": {
-            "type": "boolean",
-            "title": "Custodial",
-            "default": false
-          }
-        },
-        "type": "object",
-        "required": [
-          "accountId",
-          "chainId",
-          "walletType",
-          "balanceUsd",
-          "rawBalance",
-          "balanceByToken",
-          "custodial"
-        ],
-        "title": "AccountBalancesResponse"
-      },
       "AccountKey": {
         "type": "string",
         "enum": [
@@ -8675,46 +8560,6 @@
           "RD"
         ],
         "title": "BalanceAccount"
-      },
-      "BalancesResponse": {
-        "properties": {
-          "accounts": {
-            "items": {
-              "$ref": "#/components/schemas/AccountBalancesResponse"
-            },
-            "type": "array",
-            "title": "Accounts"
-          },
-          "evmAddress": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Evmaddress"
-          },
-          "privyAddress": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Privyaddress"
-          }
-        },
-        "type": "object",
-        "required": [
-          "accounts",
-          "evmAddress",
-          "privyAddress"
-        ],
-        "title": "BalancesResponse"
       },
       "BankAccountInput": {
         "properties": {
@@ -11874,7 +11719,7 @@
               }
             ],
             "title": "Payoutid",
-            "description": "The payout the account holder approves. Required for `sign` and refused for other actions."
+            "description": "The payout the account holder approves: its `po_` id or the bare `quoteId` from `POST /payouts/quote/submit`; the session answers the `po_` form. Required for `sign` and refused for other actions."
           },
           "clientId": {
             "anyOf": [
@@ -19781,7 +19626,7 @@
               }
             ],
             "title": "Providers",
-            "description": "Crypto route providers that may quote an on-chain deposit, e.g. `[\"intents\", \"relay\"]`. Naming providers only narrows the field; without it intents and Dakota compete. An external account is quoted by the named providers it can be funded through (intents, relay), else by intents."
+            "description": "Crypto route providers that may quote an on-chain deposit, e.g. `[\"intents\", \"relay\"]`. Naming providers only narrows the field; without it every available route competes. An external account is quoted by the named providers it can be funded through (intents, relay), else by intents."
           },
           "refundTo": {
             "anyOf": [
@@ -19795,7 +19640,7 @@
               }
             ],
             "title": "Refundto",
-            "description": "Address on `originChainId` that receives the deposit back when it cannot be delivered. Optional; a provider listed with the network in `onchain[].refundAddressRequiredOn` of `POST /balance/payin/capabilities` quotes only with it. Without it a refund goes back to the wallet's owner address. Ignored for a sub account, which is refunded like the wallet. On-chain deposits only."
+            "description": "Address on `originChainId` that receives the deposit back when it cannot be delivered. Optional; a provider listed with the network in `onchain[].refundAddressRequiredOn` of `POST /payins/capabilities` quotes only with it. Without it a refund goes back to the wallet's owner address. Ignored for a sub account, which is refunded like the wallet. On-chain deposits only."
           }
         },
         "type": "object",
@@ -29127,11 +28972,13 @@
           },
           "paymentChannel": {
             "type": "string",
-            "title": "Paymentchannel"
+            "title": "Paymentchannel",
+            "description": "`onchain` for an on-chain transfer, `iban` for a bank payout."
           },
           "status": {
             "type": "string",
-            "title": "Status"
+            "title": "Status",
+            "description": "`onchain`: `pending`, `incomplete`, `confirming`, `confirmed`, `failed`, `refunded`, `expired`; `confirmed` is final success. `iban`: `pending`, `pending_deposit`, `awaiting_funds`, `processing`, `rfi`, `completed`, `failed`, `refunded`, `canceled`; `completed` is final success, `rfi` waits for information the bank asked for."
           },
           "fromAmount": {
             "type": "number",
@@ -29349,6 +29196,64 @@
         ],
         "title": "UserAccountKey"
       },
+      "UserAccountListResponse": {
+        "properties": {
+          "accounts": {
+            "items": {
+              "$ref": "#/components/schemas/UserAccountResponse"
+            },
+            "type": "array",
+            "title": "Accounts"
+          },
+          "wallets": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/WalletBalanceResponse"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wallets",
+            "description": "One row per wallet (`walletType`) and token, with the balance in raw units under `balanceByToken`, including wallets that are not accounts above (card custody, FDIC). Only with `include=wallets`."
+          },
+          "evmAddress": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evmaddress",
+            "description": "Only with `include=wallets`."
+          },
+          "privyAddress": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Privyaddress",
+            "description": "Address that owns the HEVN wallet, only with `include=wallets`."
+          }
+        },
+        "type": "object",
+        "required": [
+          "accounts",
+          "wallets",
+          "evmAddress",
+          "privyAddress"
+        ],
+        "title": "UserAccountListResponse"
+      },
       "UserAccountResponse": {
         "properties": {
           "id": {
@@ -29528,21 +29433,12 @@
         ],
         "title": "UserAccountResponse"
       },
-      "UserAccountsResponse": {
-        "properties": {
-          "accounts": {
-            "items": {
-              "$ref": "#/components/schemas/UserAccountResponse"
-            },
-            "type": "array",
-            "title": "Accounts"
-          }
-        },
-        "type": "object",
-        "required": [
-          "accounts"
+      "UserAccountsInclude": {
+        "type": "string",
+        "enum": [
+          "wallets"
         ],
-        "title": "UserAccountsResponse"
+        "title": "UserAccountsInclude"
       },
       "UserAddress-Input": {
         "properties": {
@@ -30608,6 +30504,52 @@
         "type": "object",
         "title": "UserSupportedFeaturesResponse"
       },
+      "WalletBalanceResponse": {
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "title": "Accountid"
+          },
+          "chainId": {
+            "type": "string",
+            "title": "Chainid"
+          },
+          "walletType": {
+            "$ref": "#/components/schemas/WalletType"
+          },
+          "balanceUsd": {
+            "type": "number",
+            "title": "Balanceusd"
+          },
+          "rawBalance": {
+            "type": "string",
+            "title": "Rawbalance"
+          },
+          "balanceByToken": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Balancebytoken"
+          },
+          "custodial": {
+            "type": "boolean",
+            "title": "Custodial",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "accountId",
+          "chainId",
+          "walletType",
+          "balanceUsd",
+          "rawBalance",
+          "balanceByToken",
+          "custodial"
+        ],
+        "title": "WalletBalanceResponse"
+      },
       "WalletFundingInstruction": {
         "properties": {
           "network": {
@@ -30694,7 +30636,7 @@
       "hevnApiKey": {
         "type": "http",
         "scheme": "bearer",
-        "description": "HEVN API key (Settings → Agents). Send `Authorization: Bearer <key>`. Key scopes: `user:read`: read access to HEVN account data; `user:write`: permission to prepare payments and make other account changes; `user:kyb`: access to business verification; `user:partner`: permission to create and manage partner client companies through the API; `user:sandbox`: permission to run sandbox simulations through the API."
+        "description": "HEVN API key (Settings → Agent Controls → API keys). Send `Authorization: Bearer <key>`. Key scopes: `user:read`: read access to HEVN account data; `user:write`: permission to prepare payments and make other account changes; `user:kyb`: access to business verification; `user:partner`: permission to create and manage partner client companies through the API; `user:sandbox`: permission to run sandbox simulations through the API."
       }
     },
     "parameters": {
@@ -30712,9 +30654,6 @@
   "tags": [
     {
       "name": "Accounts"
-    },
-    {
-      "name": "Balances"
     },
     {
       "name": "Transactions"

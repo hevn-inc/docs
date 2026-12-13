@@ -13,27 +13,27 @@ Send the client's `cl_…` id in `X-Hevn-Account` on each call below ([Acting fo
 | Operation | For a linked client | Common page |
 | --- | --- | --- |
 | Virtual account | `POST /api/v1/banks` with the client in `X-Hevn-Account` | [Virtual accounts](/developers/virtual-accounts) |
-| Payin | `POST /api/v1/balance/payin/quote` settles on the client's wallet | [Payins](/developers/payins) |
+| Payin | `POST /api/v1/payins/quote` settles on the client's wallet | [Payins](/developers/payins) |
 | Payout | Quote and submit as below, then a `sign` session | [Payouts](/developers/payouts) |
-| Balance and ledger | `GET /api/v1/balance` and `GET /api/v1/transactions` | [Balances and transactions](/developers/balances-and-transactions) |
+| Balance and ledger | `GET /api/v1/user/accounts` and `GET /api/v1/transactions` | [Balances and transactions](/developers/balances-and-transactions) |
 | Signing with your key | Refused with `403 account_not_controlled` | [Refusals](#refusals) |
 
 A bank rail needs a verified client first ([Verification](/developers/clients#verification), [Verify](/connect/sign-in-with-hevn#verify)).
 
 ## Book a payout
 
-Save the contact with `POST /api/v1/user/contacts`, then price the payout with `POST /api/v1/balance/payout/quote` ([Quote a payout](/developers/payouts#quote-a-payout)). Submit the quote with `POST /api/v1/balance/payout/quote/submit` ([Submit the payout](/developers/payouts#submit-the-payout)).
+Save the contact with `POST /api/v1/user/contacts`, then price the payout with `POST /api/v1/payouts/quote` ([Quote a payout](/developers/payouts#quote-a-payout)). Submit the quote with `POST /api/v1/payouts/quote/submit` ([Submit the payout](/developers/payouts#submit-the-payout)).
 
 <CodeGroup>
 
 ```bash cURL
-curl -X POST "$HEVN_API/balance/payout/quote" \
+curl -X POST "$HEVN_API/payouts/quote" \
   -H "Authorization: Bearer $HEVN_API_KEY" \
   -H "X-Hevn-Account: $HEVN_ACCOUNT" \
   -H "Content-Type: application/json" \
   -d '{"contactId":"6b1e0c55-1f6a-4c1e-9a52-3e8d2f4b7a10","amount":0.5,"sourceAccount":"USDC"}'
 
-curl -X POST "$HEVN_API/balance/payout/quote/submit" \
+curl -X POST "$HEVN_API/payouts/quote/submit" \
   -H "Authorization: Bearer $HEVN_API_KEY" \
   -H "X-Hevn-Account: $HEVN_ACCOUNT" \
   -H "Content-Type: application/json" \
@@ -42,12 +42,12 @@ curl -X POST "$HEVN_API/balance/payout/quote/submit" \
 
 ```typescript TypeScript
 const account = hevn.actingFor(clientId);
-const quote = await account.post("/balance/payout/quote", {
+const quote = await account.post("/payouts/quote", {
   contactId: "6b1e0c55-1f6a-4c1e-9a52-3e8d2f4b7a10",
   amount: 0.5,
   sourceAccount: "USDC",
 });
-const booked = await account.post("/balance/payout/quote/submit", {
+const booked = await account.post("/payouts/quote/submit", {
   quoteId: quote.quoteId,
   paymentReference: "INV-2041",
 });
@@ -85,13 +85,13 @@ Call `POST /api/v1/connect/sessions` with `action: "sign"` and `payoutId` set to
 curl -X POST "$HEVN_API/connect/sessions" \
   -H "Authorization: Bearer $HEVN_API_KEY" \
   -H "Content-Type: application/json" \
-  -d '{"action":"sign","payoutId":"po_5c1e9a3b8d7f4a20b6e1c4d9a2f70e38","redirectUri":"https://app.example.com/hevn/callback"}'
+  -d '{"action":"sign","payoutId":"5c1e9a3b8d7f4a20b6e1c4d9a2f70e38","redirectUri":"https://app.example.com/hevn/callback"}'
 ```
 
 ```typescript TypeScript
 const session = await hevn.post("/connect/sessions", {
   action: "sign",
-  payoutId: `po_${quote.quoteId}`,
+  payoutId: quote.quoteId,
   redirectUri: "https://app.example.com/hevn/callback",
 });
 ```
@@ -104,10 +104,10 @@ const session = await hevn.post("/connect/sessions", {
 
 Open `url` in the popup and bind it to the browser with `state` ([Link](/connect/sign-in-with-hevn#link)). The holder approves, and the wallet sends the debit.
 
-Confirm the result on your server. Read `GET /api/v1/balance/transaction/status/{quote_id}` with the client in `X-Hevn-Account`, and follow the payout in `GET /api/v1/transactions`. Do not rely on the redirect alone. See [Track the payout](/developers/payouts#track-the-payout) and [Get transaction status](/api-reference/payouts/get-transaction-status).
+Confirm the result on your server. Read `GET /api/v1/transactions/{quote_id}/status` with the client in `X-Hevn-Account`, and follow the payout in `GET /api/v1/transactions`. Do not rely on the redirect alone. See [Track the payout](/developers/payouts#track-the-payout) and [Get a transfer status by quote id](/api-reference/payouts/get-a-transfer-status-by-quote-id).
 
 ```bash
-curl "$HEVN_API/balance/transaction/status/5c1e9a3b8d7f4a20b6e1c4d9a2f70e38" \
+curl "$HEVN_API/transactions/5c1e9a3b8d7f4a20b6e1c4d9a2f70e38/status" \
   -H "Authorization: Bearer $HEVN_API_KEY" \
   -H "X-Hevn-Account: $HEVN_ACCOUNT"
 ```

@@ -28,7 +28,7 @@ HEVN Connect and client companies need the client partner role, `control` in the
 ## API access
 
 1. Ask HEVN to switch on signing keys for your account. For HEVN Connect or client companies, apply to the partner program in the app ([Partner program](/developers/clients#partner-program)).
-2. Create an API key in the app under **Agent Controls**, with the scopes and accounts it needs ([API keys](/developers/authentication#api-keys)).
+2. Create an API key in the app under **Settings → Agent Controls → API keys**, with the scopes and accounts it needs ([API keys](/developers/authentication#api-keys)).
 3. To pay from your own account, generate a signing key on the same page ([Signing keys](/developers/signing#signing-keys)).
 
 Your integrator account and each linked client are HEVN accounts: a profile plus a Base smart wallet.
@@ -56,19 +56,19 @@ Each call acts on the account the API key belongs to, or on the account named in
 | Group | Routes under `/api/v1` | Page |
 | --- | --- | --- |
 | Accounts | `/user`, `/user/kyc`, `/user/accounts` | [Accounts](/developers/accounts) |
-| Balances and transactions | `/balance`, `/transactions` | [Balances and transactions](/developers/balances-and-transactions) |
-| Payouts and contacts | `/balance/payout/*`, `/balance/transaction/status/*`, `/user/contacts` | [Payouts](/developers/payouts) |
-| Swaps and moves | `/balance/swap/*` | [Swaps](/developers/swaps) |
-| Payins | `/balance/payin/*` | [Payins](/developers/payins) |
+| Balances and transactions | `/user/accounts`, `/transactions` | [Balances and transactions](/developers/balances-and-transactions) |
+| Payouts and contacts | `/payouts/*`, `/transactions/{quote_id}/status`, `/user/contacts` | [Payouts](/developers/payouts) |
+| Swaps and moves | `/moves/*` | [Swaps](/developers/swaps) |
+| Payins | `/payins/*` | [Payins](/developers/payins) |
 | Signing | `/signing/payload`, `/signing/submit` | [Signing](/developers/signing) |
 | Approvals | `/transfer_requests`, `/proposals` | [Approvals](/developers/approvals) |
 | Virtual accounts | `/banks` | [Virtual accounts](/developers/virtual-accounts) |
 | Verification | `/kyb`, `/kyc` | [Clients and verification](/developers/clients#verification) |
 | Partners and Connect | `/partner/clients`, `/connect/sessions` | [Clients](/developers/clients), [HEVN Connect](/connect/overview) |
 | Escrow | `/escrow` | [Escrow](/developers/escrow) |
-| Invoices | `/invoices` | [REST API](/api-reference/invoices/create-invoice) |
+| Invoices | `/invoices` | [REST API](/api-reference/invoices/create-an-invoice) |
 | Emulation | `/sandbox/*` | [Sandbox](/developers/sandbox) |
-| Catalog, no credential | `/public/chains`, `/utils/rates` | [REST API](/api-reference/catalog/retrieve-a-market-reference-rate) |
+| Catalog, no credential | `/public/chains`, `/utils/rates` | [REST API](/api-reference/catalog/get-a-market-reference-rate) |
 
 An API key reaches these operations only. Any other route returns `403 route_not_public`. Formats, idempotency and polling are in [Conventions](/developers/conventions). The API sends no webhooks.
 

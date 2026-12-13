@@ -87,29 +87,29 @@ The TypeScript tabs use the [reference client](/developers/reference/client): `h
   </Step>
 
   <Step title="Quote the payout">
-    Call `POST /api/v1/balance/payout/quote` with the sub account as `sourceAccount`, then `POST /api/v1/balance/payout/quote/submit`.
+    Call `POST /api/v1/payouts/quote` with the sub account as `sourceAccount`, then `POST /api/v1/payouts/quote/submit`.
 
     <CodeGroup>
 
     ```bash cURL
-    QUOTE_ID=$(curl -s -X POST "$HEVN_API/balance/payout/quote" \
+    QUOTE_ID=$(curl -s -X POST "$HEVN_API/payouts/quote" \
       -H "Authorization: Bearer $HEVN_API_KEY" \
       -H "Content-Type: application/json" \
       -d '{"contactId": "'"$CONTACT_ID"'", "amount": 0.25, "sourceAccount": "'"$SUB_ID"'"}' | jq -r .quoteId)
 
-    curl -s -X POST "$HEVN_API/balance/payout/quote/submit" \
+    curl -s -X POST "$HEVN_API/payouts/quote/submit" \
       -H "Authorization: Bearer $HEVN_API_KEY" \
       -H "Content-Type: application/json" \
       -d '{"quoteId": "'"$QUOTE_ID"'"}'
     ```
 
     ```typescript TypeScript
-    const quote = await hevn.post("/balance/payout/quote", {
+    const quote = await hevn.post("/payouts/quote", {
       contactId,
       amount: 0.25,
       sourceAccount: sub.id,
     });
-    const submitted = await hevn.post("/balance/payout/quote/submit", { quoteId: quote.quoteId });
+    const submitted = await hevn.post("/payouts/quote/submit", { quoteId: quote.quoteId });
     ```
 
     </CodeGroup>
@@ -118,7 +118,7 @@ The TypeScript tabs use the [reference client](/developers/reference/client): `h
     { "status": "…", "executionContract": { "mode": "deposit_address", "depositAddress": "0x…", "…": "…" } }
     ```
 
-    The quote expires after 2 minutes. A sub account payout returns `deposit_address` or `transaction` in `mode`. See [Get payout quote](/api-reference/payouts/get-payout-quote) and [Activate payout quote](/api-reference/payouts/activate-payout-quote).
+    The quote expires after 2 minutes. A sub account payout returns `deposit_address` or `transaction` in `mode`. See [Create a payout quote](/api-reference/payouts/create-a-payout-quote) and [Submit a payout quote](/api-reference/payouts/submit-a-payout-quote).
   </Step>
 
   <Step title="Sign it">
@@ -160,17 +160,17 @@ The TypeScript tabs use the [reference client](/developers/reference/client): `h
   </Step>
 
   <Step title="Read the status">
-    Read `GET /api/v1/balance/transaction/status/{quote_id}`. Statuses are in [Payouts](/developers/payouts#statuses).
+    Read `GET /api/v1/transactions/{quote_id}/status`. Statuses are in [Payouts](/developers/payouts#statuses).
 
     <CodeGroup>
 
     ```bash cURL
-    curl -s "$HEVN_API/balance/transaction/status/$QUOTE_ID" \
+    curl -s "$HEVN_API/transactions/$QUOTE_ID/status" \
       -H "Authorization: Bearer $HEVN_API_KEY"
     ```
 
     ```typescript TypeScript
-    const payout = await hevn.get(`/balance/transaction/status/${quote.quoteId}`);
+    const payout = await hevn.get(`/transactions/${quote.quoteId}/status`);
     ```
 
     </CodeGroup>
@@ -199,20 +199,20 @@ The TypeScript tabs use the [reference client](/developers/reference/client): `h
     <CodeGroup>
 
     ```bash cURL
-    MOVE_ID=$(curl -s -X POST "$HEVN_API/balance/swap/quote" \
+    MOVE_ID=$(curl -s -X POST "$HEVN_API/moves/quote" \
       -H "Authorization: Bearer $HEVN_API_KEY" \
       -H "Content-Type: application/json" \
       -d '{"from": "'"$SUB_ID"'", "to": "hevn", "amount": 0.2}' | jq -r .quoteId)
 
-    curl -s -X POST "$HEVN_API/balance/swap/quote/submit" \
+    curl -s -X POST "$HEVN_API/moves/quote/submit" \
       -H "Authorization: Bearer $HEVN_API_KEY" \
       -H "Content-Type: application/json" \
       -d '{"quoteId": "'"$MOVE_ID"'"}'
     ```
 
     ```typescript TypeScript
-    const move = await hevn.post("/balance/swap/quote", { from: sub.id, to: "hevn", amount: 0.2 });
-    await hevn.post("/balance/swap/quote/submit", { quoteId: move.quoteId });
+    const move = await hevn.post("/moves/quote", { from: sub.id, to: "hevn", amount: 0.2 });
+    await hevn.post("/moves/quote/submit", { quoteId: move.quoteId });
     await signAndSubmit(hevn, signingKey, { quoteId: move.quoteId, kind: "swap" });
     ```
 

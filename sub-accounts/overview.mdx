@@ -45,9 +45,9 @@ Send the UUID where a field takes an account key of your main wallet.
 
 | Where | Field |
 | --- | --- |
-| Pay out from it | `sourceAccount` on `POST /api/v1/balance/payout/quote` |
-| Move money | `from` and `to` on `POST /api/v1/balance/swap/quote` |
-| Receive a payin | `destinationAccount` on `POST /api/v1/balance/payin/quote` |
+| Pay out from it | `sourceAccount` on `POST /api/v1/payouts/quote` |
+| Move money | `from` and `to` on `POST /api/v1/moves/quote` |
+| Receive a payin | `destinationAccount` on `POST /api/v1/payins/quote` |
 | Receive wire transfers | `accountId` on `POST /api/v1/banks` |
 | Read its ledger | `accountId` on `GET /api/v1/transactions` |
 
