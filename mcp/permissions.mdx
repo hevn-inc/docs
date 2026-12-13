@@ -53,6 +53,8 @@ An API key is a static credential for a tool that cannot sign in with OAuth. It 
 | Active keys | Up to 20 |
 | Expiry | 30 days without use |
 
+An API key can also call the tools over HTTP at `/mcp/v1`, with the same permissions and accounts. See [Call tools over HTTP](/mcp/http-api).
+
 Create and revoke keys in Settings → Agent Controls, under API keys. A key without a permission a tool needs is refused with "This API key lacks the … permission". See [Connect your assistant](/mcp/setup#api-key) and [Authentication](/developers/authentication#api-keys).
 
 ## Session lifetime

@@ -2,18 +2,18 @@
   "$schema": "https://mintlify.com/docs.json",
   "theme": "mint",
   "name": "HEVN",
-  "description": "HEVN documentation: the /api/v1 REST API with API keys and signing keys, HEVN Connect, client companies, sub accounts, MCP for AI assistants and remote transfers.",
+  "description": "HEVN documentation: the /api/v1 REST API with API keys and signing keys, HEVN Connect, client companies, sub accounts, MCP for AI assistants with an HTTP route for each tool and remote transfers.",
   "markdown": {
     "instructions": [
       "HEVN is payments software: an API and app over a Base smart wallet. HEVN is not a bank and holds no key to the wallet. Virtual accounts, fiat payins and fiat payouts are provided by partner banks, which hold fiat while it is in transit. Self-serve (the General tab): the person who controls the email signs for the wallet.",
-      "Developers call one API at https://api.hevn.finance/api/v1 (sandbox https://sandbox-api.hevn.finance/api/v1). Every call sends an API key as Authorization: Bearer <key>. The key is created in the HEVN app under Agent Controls, with scopes (user:read, user:write, user:kyb, user:partner, user:sandbox) and the accounts it may act for, and can do at most what its creator's team seat allows. X-Hevn-Account (a cl_ client id or an account UUID) selects the account a call acts for. An API key reaches only the operations in the REST API tab; any other route returns 403 route_not_public. The former /dapi/v1 API and its developer-key login are removed.",
+      "Developers call one API at https://api.hevn.finance/api/v1 (sandbox https://sandbox-api.hevn.finance/api/v1). Every call sends an API key as Authorization: Bearer <key>. The key is created in the HEVN app under Agent Controls, with scopes (user:read, user:write, user:kyb, user:partner, user:sandbox) and the accounts it may act for, and can do at most what its creator's team seat allows. X-Hevn-Account (a cl_ client id or an account UUID) selects the account a call acts for. On /api/v1 an API key reaches only the operations in the REST API tab; any other /api/v1 route returns 403 route_not_public. The former /dapi/v1 API and its developer-key login are removed.",
       "A signing key is a P-256 keypair generated in the app with a fixed IP allowlist. It never authenticates; it signs payouts and swaps of its owner's own account and sub accounts: POST /api/v1/signing/payload, sign the decoded payload with ECDSA P-256 SHA-256 (DER, base64), then POST /api/v1/signing/submit. An API key without a signing key files a transfer request (POST /api/v1/transfer_requests) that an owner or admin approves in the HEVN app.",
       "Integrations: your own account (API key plus signing key, sub accounts, external accounts); HEVN Connect (the customer links a HEVN account in the sign-in window, POST /api/v1/connect/sessions then POST /api/v1/partner/clients/link, and approves each payout there); client companies (POST /api/v1/partner/clients creates a company for a customer; the integrator manages its profile, KYB and virtual accounts and cannot move its money). HEVN Connect and client companies need the client partner role (control) and the user:partner scope.",
       "Use HEVN's terms as written. A product is the region a client requests a virtual account in (POST /api/v1/banks). A rail is the bank route HEVN picks for the product. A virtual account is the record a partner bank opens for a client. Account details are what a payer needs to send a bank transfer, returned in a field named requisites. A client (cl_) is a customer's account. An external account is a wallet address an account holds and signs for, registered with POST /api/v1/user/accounts kind external. A sub account is a further wallet of an account on Base, opened with kind sub. Write 'sub account' as two words. A contact is a saved destination. A beneficiary is the party that receives a fiat payout. Money leaving an account is a payout, whether it goes to a bank account or to a wallet. Ids are UUIDs and quoteId strings.",
       "Do not name a bank, payment institution, card issuer, identity-verification vendor or stablecoin issuer. Say 'the partner bank'. Do not describe HEVN as licensed, regulated or insured.",
       "HEVN publishes no fee rates, spreads or minimums. Prices come from a quote on a specific payment. Direct pricing questions to HEVN and do not invent numbers.",
       "Remote transfers are a separate product at /api/v1/remote_spend_limit and take a remote transfer key (rsl_) in X-Api-Key, bounded by an onchain spend permission the account holder grants. An API key does not work there, and a remote transfer key does not work on the rest of the API. The Node SDK @hevn/dapi-sdk and its terminal app target the removed /dapi/v1 and are being updated.",
-      "HEVN MCP (the MCP tab) connects an AI assistant such as Claude, ChatGPT, Cursor or Codex to a HEVN account: the remote MCP server is at https://api.hevn.finance/mcp, the account owner signs in through the browser (OAuth), allows the requested scopes and chooses which HEVN accounts to share, and the assistant files payments as proposals the user approves in the HEVN app and cannot move money. An API key can be used instead of OAuth by clients that cannot sign in."
+      "HEVN MCP (the MCP tab) connects an AI assistant such as Claude, ChatGPT, Cursor or Codex to a HEVN account: the remote MCP server is at https://api.hevn.finance/mcp, the account owner signs in through the browser (OAuth), allows the requested scopes and chooses which HEVN accounts to share, and the assistant files payments as proposals the user approves in the HEVN app and cannot move money. An API key can be used instead of OAuth by clients that cannot sign in. The same tools are HTTP routes: POST https://api.hevn.finance/mcp/v1/<tool> with the tool's arguments as the JSON body, the same API key as Authorization: Bearer <key> and the account in X-Hevn-Account. GET /mcp/v1/tools lists the tools a key can call. The MCP tab has a page for each tool, with its access rules and route."
     ]
   },
   "colors": {
@@ -75,6 +75,306 @@
               "mcp/setup",
               "mcp/permissions",
               "mcp/troubleshooting"
+            ]
+          },
+          {
+            "group": "Tool reference",
+            "pages": [
+              "mcp/tools",
+              "mcp/http-api"
+            ]
+          },
+          {
+            "group": "Accounts",
+            "openapi": {
+              "source": "mcp-openapi.json",
+              "directory": "mcp/tools"
+            },
+            "pages": [
+              "POST /mcp/v1/account_get_supported_features",
+              "POST /mcp/v1/accounts_accessible",
+              "POST /mcp/v1/accounts_list",
+              "POST /mcp/v1/account_upload_icon",
+              "POST /mcp/v1/account_whoami",
+              "POST /mcp/v1/accounts_get_balances"
+            ]
+          },
+          {
+            "group": "Approvals",
+            "openapi": {
+              "source": "mcp-openapi.json",
+              "directory": "mcp/tools"
+            },
+            "pages": [
+              "POST /mcp/v1/approvals_cancel",
+              "POST /mcp/v1/approvals_list",
+              "POST /mcp/v1/approvals_request_dual_approval_off",
+              "POST /mcp/v1/approvals_get"
+            ]
+          },
+          {
+            "group": "Bank accounts",
+            "openapi": {
+              "source": "mcp-openapi.json",
+              "directory": "mcp/tools"
+            },
+            "pages": [
+              "POST /mcp/v1/bank_accounts_accept_terms",
+              "POST /mcp/v1/banks_export_account_confirmation",
+              "POST /mcp/v1/banks_export_account_statement",
+              "POST /mcp/v1/bank_accounts_list",
+              "POST /mcp/v1/bank_accounts_list_available",
+              "POST /mcp/v1/bank_accounts_open",
+              "POST /mcp/v1/bank_accounts_get_details"
+            ]
+          },
+          {
+            "group": "Business verification",
+            "openapi": {
+              "source": "mcp-openapi.json",
+              "directory": "mcp/tools"
+            },
+            "pages": [
+              "POST /mcp/v1/business_verification_add_owner",
+              "POST /mcp/v1/business_verification_add_company_shareholder",
+              "POST /mcp/v1/business_verification_attach_document",
+              "POST /mcp/v1/business_verification_list_applications",
+              "POST /mcp/v1/business_verification_detach_document",
+              "POST /mcp/v1/business_verification_get_graph",
+              "POST /mcp/v1/business_verification_submit_application",
+              "POST /mcp/v1/business_verification_update_entity",
+              "POST /mcp/v1/business_verification_update_relationship"
+            ]
+          },
+          {
+            "group": "Cards",
+            "openapi": {
+              "source": "mcp-openapi.json",
+              "directory": "mcp/tools"
+            },
+            "pages": [
+              "POST /mcp/v1/cards_close",
+              "POST /mcp/v1/cards_freeze",
+              "POST /mcp/v1/cards_get_verification_link",
+              "POST /mcp/v1/cards_issue",
+              "POST /mcp/v1/cards_list",
+              "POST /mcp/v1/cards_set_limit",
+              "POST /mcp/v1/cards_get",
+              "POST /mcp/v1/cards_unfreeze"
+            ]
+          },
+          {
+            "group": "Deposits",
+            "openapi": {
+              "source": "mcp-openapi.json",
+              "directory": "mcp/tools"
+            },
+            "pages": [
+              "POST /mcp/v1/deposit_get_crypto_details",
+              "POST /mcp/v1/deposit_get_details",
+              "POST /mcp/v1/deposit_get_crypto_networks",
+              "POST /mcp/v1/deposit_preview_local"
+            ]
+          },
+          {
+            "group": "Documents",
+            "openapi": {
+              "source": "mcp-openapi.json",
+              "directory": "mcp/tools"
+            },
+            "pages": [
+              "POST /mcp/v1/documents_cancel_signature",
+              "POST /mcp/v1/documents_generate",
+              "POST /mcp/v1/documents_list_blocks",
+              "POST /mcp/v1/documents_list_templates",
+              "POST /mcp/v1/documents_list",
+              "POST /mcp/v1/documents_generate_irs_tax_form",
+              "POST /mcp/v1/documents_send_for_signature",
+              "POST /mcp/v1/documents_get",
+              "POST /mcp/v1/documents_upload",
+              "POST /mcp/v1/documents_upload_base64"
+            ]
+          },
+          {
+            "group": "Inbox",
+            "openapi": {
+              "source": "mcp-openapi.json",
+              "directory": "mcp/tools"
+            },
+            "pages": [
+              "POST /mcp/v1/inbox_rfi_reply",
+              "POST /mcp/v1/inbox_list_chats",
+              "POST /mcp/v1/inbox_mark_activity_read",
+              "POST /mcp/v1/support_chat_create",
+              "POST /mcp/v1/inbox_rfi_read",
+              "POST /mcp/v1/inbox_read_chat",
+              "POST /mcp/v1/inbox_chat_reply",
+              "POST /mcp/v1/inbox_list_activity",
+              "POST /mcp/v1/inbox_summary",
+              "POST /mcp/v1/inbox_list"
+            ]
+          },
+          {
+            "group": "Invoices",
+            "openapi": {
+              "source": "mcp-openapi.json",
+              "directory": "mcp/tools"
+            },
+            "pages": [
+              "POST /mcp/v1/invoices_update",
+              "POST /mcp/v1/invoices_create",
+              "POST /mcp/v1/invoices_get_pdf_link",
+              "POST /mcp/v1/invoices_list",
+              "POST /mcp/v1/invoices_preview",
+              "POST /mcp/v1/bills_record",
+              "POST /mcp/v1/invoices_get"
+            ]
+          },
+          {
+            "group": "Onboarding",
+            "openapi": {
+              "source": "mcp-openapi.json",
+              "directory": "mcp/tools"
+            },
+            "pages": [
+              "POST /mcp/v1/terms_accept",
+              "POST /mcp/v1/onboarding_get_status",
+              "POST /mcp/v1/terms_get",
+              "POST /mcp/v1/profile_update"
+            ]
+          },
+          {
+            "group": "Paid tools",
+            "openapi": {
+              "source": "mcp-openapi.json",
+              "directory": "mcp/tools"
+            },
+            "pages": [
+              "POST /mcp/v1/paid_tools_search",
+              "POST /mcp/v1/paid_tools_run",
+              "POST /mcp/v1/agentic_account_get",
+              "POST /mcp/v1/paid_tools_get",
+              "POST /mcp/v1/paid_tools_get_run"
+            ]
+          },
+          {
+            "group": "Partners",
+            "openapi": {
+              "source": "mcp-openapi.json",
+              "directory": "mcp/tools"
+            },
+            "pages": [
+              "POST /mcp/v1/partners_request_application",
+              "POST /mcp/v1/partners_request_relationship",
+              "POST /mcp/v1/partners_list_requests",
+              "POST /mcp/v1/partners_list_rewards",
+              "POST /mcp/v1/partners_list_referrals",
+              "POST /mcp/v1/partners_list_clients",
+              "POST /mcp/v1/partners_create_client",
+              "POST /mcp/v1/partners_request_company",
+              "POST /mcp/v1/partners_request_accountant_access"
+            ]
+          },
+          {
+            "group": "Payments",
+            "openapi": {
+              "source": "mcp-openapi.json",
+              "directory": "mcp/tools"
+            },
+            "pages": [
+              "POST /mcp/v1/payments_create",
+              "POST /mcp/v1/payments_preview",
+              "POST /mcp/v1/rates_get"
+            ]
+          },
+          {
+            "group": "Payroll",
+            "openapi": {
+              "source": "mcp-openapi.json",
+              "directory": "mcp/tools"
+            },
+            "pages": [
+              "POST /mcp/v1/payroll_create_agreement",
+              "POST /mcp/v1/payroll_attach_document",
+              "POST /mcp/v1/payroll_change_status",
+              "POST /mcp/v1/payroll_change_terms",
+              "POST /mcp/v1/payroll_check_status",
+              "POST /mcp/v1/payroll_generate_agreement",
+              "POST /mcp/v1/payroll_list_agreements",
+              "POST /mcp/v1/payroll_list_periods",
+              "POST /mcp/v1/payroll_preview_agreement",
+              "POST /mcp/v1/payroll_detach_document",
+              "POST /mcp/v1/payroll_review_period",
+              "POST /mcp/v1/payroll_send_reminder",
+              "POST /mcp/v1/payroll_get_agreement",
+              "POST /mcp/v1/payroll_get_payments",
+              "POST /mcp/v1/payroll_get_period",
+              "POST /mcp/v1/payroll_update",
+              "POST /mcp/v1/payroll_update_period"
+            ]
+          },
+          {
+            "group": "Plans",
+            "openapi": {
+              "source": "mcp-openapi.json",
+              "directory": "mcp/tools"
+            },
+            "pages": [
+              "POST /mcp/v1/subscription_list_plans",
+              "POST /mcp/v1/subscription_get"
+            ]
+          },
+          {
+            "group": "Recipients",
+            "openapi": {
+              "source": "mcp-openapi.json",
+              "directory": "mcp/tools"
+            },
+            "pages": [
+              "POST /mcp/v1/recipients_create",
+              "POST /mcp/v1/recipients_validate_bank",
+              "POST /mcp/v1/recipients_delete",
+              "POST /mcp/v1/recipients_list",
+              "POST /mcp/v1/recipients_upload_icon",
+              "POST /mcp/v1/recipients_get",
+              "POST /mcp/v1/recipients_update"
+            ]
+          },
+          {
+            "group": "Team",
+            "openapi": {
+              "source": "mcp-openapi.json",
+              "directory": "mcp/tools"
+            },
+            "pages": [
+              "POST /mcp/v1/team_list"
+            ]
+          },
+          {
+            "group": "Transactions",
+            "openapi": {
+              "source": "mcp-openapi.json",
+              "directory": "mcp/tools"
+            },
+            "pages": [
+              "POST /mcp/v1/transactions_export_statement",
+              "POST /mcp/v1/transactions_update",
+              "POST /mcp/v1/transactions_list",
+              "POST /mcp/v1/transactions_sync",
+              "POST /mcp/v1/transactions_series",
+              "POST /mcp/v1/transactions_get",
+              "POST /mcp/v1/transactions_breakdown"
+            ]
+          },
+          {
+            "group": "Verification",
+            "openapi": {
+              "source": "mcp-openapi.json",
+              "directory": "mcp/tools"
+            },
+            "pages": [
+              "POST /mcp/v1/verification_get_status",
+              "POST /mcp/v1/verification_start"
             ]
           }
         ]
