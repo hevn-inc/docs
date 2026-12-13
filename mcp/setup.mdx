@@ -18,7 +18,7 @@ You do not need an API key. You sign in to HEVN in the browser instead.
 
 | Setting | Value |
 | --- | --- |
-| Name | `HEVN` |
+| Name | `HEVN Finance` (any name works) |
 | Server URL | `https://api.hevn.finance/mcp` |
 | Transport | Streamable HTTP |
 | Authentication | Browser sign-in (OAuth) |
@@ -26,21 +26,32 @@ You do not need an API key. You sign in to HEVN in the browser instead.
 
 ## Use the HEVN app
 
-Open **Settings → MCP** in [the app](https://app.gethevn.com/settings/mcp) and choose your AI tool. The page shows the command for your tool, or an install link for Claude and Cursor.
+Open **Settings → MCP** in [the app](https://app.gethevn.com/settings/mcp) and choose your AI tool. The page shows the command for your tool, or an install link for Claude and Cursor. For Claude, the link opens Claude with the name and server URL already filled in.
 
 ## Add HEVN to your tool
 
 <Tabs>
   <Tab title="Claude">
-    On a Free, Pro or Max plan:
+    <Card title="Add HEVN to Claude" icon="/images/claude.svg" href="https://claude.ai/settings/connectors?modal=add-custom-connector&connectorName=HEVN%20Finance&connectorUrl=https%3A%2F%2Fapi.hevn.finance%2Fmcp" horizontal arrow>
+      Opens Claude with HEVN filled in.
+    </Card>
 
-    1. In Claude on the web or in the desktop app, open Customize, then Connectors.
-    2. Click Add, then Add custom connector.
-    3. Enter the name `HEVN` and the server URL `https://api.hevn.finance/mcp`, then click Continue.
-    4. Keep the default sign-in and OAuth client settings. Add no request headers.
-    5. Click Add, then connect HEVN and sign in.
+    Then click Add, connect HEVN and sign in. This works on a Free, Pro or Max plan.
 
-    On a Team or Enterprise plan, an owner first adds HEVN as a custom web connector in Organization settings, then Connectors. Each member then opens Customize, then Connectors, finds HEVN and clicks Connect.
+    <Accordion title="Set it up manually">
+      1. On claude.ai or in the desktop app, select Customize on the left sidebar.
+      2. Go to Connectors, click the plus icon and select Add custom connector.
+      3. Enter the name `HEVN Finance` and the MCP server URL:
+
+         ```text
+         https://api.hevn.finance/mcp
+         ```
+
+         Then click Add. Keep the default OAuth settings and add no request headers.
+      4. Click Connect and complete the sign-in.
+    </Accordion>
+
+    On a Team or Enterprise plan, an owner first adds HEVN as a custom web connector in Organization settings, then Connectors. Each member then opens Customize, then Connectors, finds HEVN Finance and clicks Connect.
   </Tab>
   <Tab title="Claude Code">
     Run this command in your terminal:
