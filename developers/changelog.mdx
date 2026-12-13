@@ -23,6 +23,7 @@ Changes to the HEVN API, newest first. An entry marked Breaking requires a code 
   - A `sign` session of HEVN Connect takes the bare `quoteId` as `payoutId`. The `po_…` form is still accepted ([Sign](/connect/sign-in-with-hevn#sign)).
   - Errors keep the envelope `{ "error": { "code", "message", "details" } }`. A `422 validation_failed` lists `details.fields[]` ([Errors](/developers/reference/errors)).
   - The Node SDK `@hevn/dapi-sdk` and its terminal app target `/dapi/v1` and are being updated.
+  - Every HEVN MCP tool is also an HTTP route, `POST /mcp/v1/<tool>`, with the same API key. The MCP tab has a page for each tool ([Call tools over HTTP](/mcp/http-api)).
 
   | `/dapi/v1` | `/api/v1` |
   | --- | --- |

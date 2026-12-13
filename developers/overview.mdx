@@ -70,7 +70,7 @@ Each call acts on the account the API key belongs to, or on the account named in
 | Emulation | `/sandbox/*` | [Sandbox](/developers/sandbox) |
 | Catalog, no credential | `/public/chains`, `/utils/rates` | [REST API](/api-reference/catalog/get-a-market-reference-rate) |
 
-An API key reaches these operations only. Any other route returns `403 route_not_public`. Formats, idempotency and polling are in [Conventions](/developers/conventions). The API sends no webhooks.
+An API key reaches these operations on `/api/v1` only. Any other `/api/v1` route returns `403 route_not_public`. The MCP tools have their own routes under `/mcp/v1` ([Call tools over HTTP](/mcp/http-api)). Formats, idempotency and polling are in [Conventions](/developers/conventions). The API sends no webhooks.
 
 ## Base URLs
 

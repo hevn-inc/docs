@@ -28,6 +28,8 @@ A key acts as the person who created it, limited to the scopes and accounts chos
 | Sandbox | `user:sandbox` | `/api/v1/sandbox/*`. Offered in the sandbox only |
 | Pay for paid tools | `user:pay` | Paid MCP tools. It opens no `/api/v1` route |
 
+The same key calls the MCP tools as HTTP routes at `/mcp/v1`, with the same scopes ([Call tools over HTTP](/mcp/http-api)).
+
 A key with `user:write` prepares payments. Money leaves the account only with a [signing key](/developers/signing) signature or an [approved transfer request](/developers/approvals).
 
 ### Allowed IPs
