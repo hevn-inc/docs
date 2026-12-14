@@ -1,0 +1,53 @@
+---
+title: "Merchant API conventions: ids, money, paging"
+sidebarTitle: "Conventions"
+description: "Request bodies, snake_case fields, id prefixes, amounts in cents, Unix timestamps, list paging and expand rules shared by every /v1/checkout operation."
+---
+
+The checkout API at `https://api.hevn.finance/v1/checkout` uses its own format, separate from `/api/v1`. Send bodies as JSON or as form data, with the same field names.
+
+## Formats
+
+| Item | Rule |
+| --- | --- |
+| Field names | `snake_case` in bodies, queries and responses |
+| Bodies | `application/json`, or `application/x-www-form-urlencoded` with brackets for nesting: `metadata[order]=1042`, `variants[0][method]=search` |
+| Unknown fields | `400 parameter_unknown` |
+| Empty form value | Clears an optional field on update. `metadata[key]=` removes one key |
+| Money | Integer US cents in `unit_amount`, `amount_total`, `amount_received`. The `_decimal` twin is a string of cents with up to 4 decimals |
+| Currency | `usd` |
+| Timestamps | Unix seconds: `created`, `updated`, `expires_at` |
+| Test data | `livemode` is `false` outside production |
+
+An amount below one cent, such as an `x402_mcp` tool price of `0.5` cents, has `unit_amount: null`. Read `unit_amount_decimal` then.
+
+## Ids
+
+| Prefix | Object |
+| --- | --- |
+| `prod_` | Product |
+| `cs_` | Checkout session |
+| `pi_` | Payment intent of a session. It shares the session's hex part |
+| `evt_` | Event |
+| n/a | Account, a UUID. List them with `GET /v1/checkout/accounts` |
+
+Treat an id as an opaque string up to 64 characters.
+
+## Lists
+
+| Parameter | Rule |
+| --- | --- |
+| `limit` | 1 to 100, default 10 |
+| `starting_after` | An id from the current page. Returns older objects |
+| `ending_before` | An id from the current page. Returns newer objects. Not with `starting_after` |
+| `has_more` | `true` when another page exists in that direction |
+
+Lists are newest first. `GET /v1/checkout/products` filters by `active` and `kind`.
+
+## Expand
+
+`expand[]` replaces an id with its object. On a session, `product` and `payment_intent` can be expanded. In a list, prefix the field with `data.`, for example `expand[]=data.payment_intent`.
+
+## Errors and limits
+
+The error envelope, codes and rate limits are on [API keys](/merchant/api-keys#errors).

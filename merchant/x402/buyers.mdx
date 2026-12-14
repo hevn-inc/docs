@@ -1,0 +1,117 @@
+---
+title: "How an agent pays for a tool behind x402 MCP"
+sidebarTitle: "How agents pay"
+description: "Prices, the 402 payment challenge, the PAYMENT-SIGNATURE retry and the payment response, over HTTP or the x402 MCP binding, with a Node client example."
+---
+
+An agent pays for a tool call with x402 version 2: it calls the tool, receives the price, signs a USDC authorization and calls again. Read the prices first with `GET https://x402.hevn.finance/<slug>/pricing`.
+
+An agent that calls your paywall needs a wallet with USDC on Base and no HEVN account.
+
+## Prices
+
+```json GET /<slug>/pricing
+{
+  "name": "Archive search",
+  "methods": [{ "method": "search", "priceUsd": "0.005", "description": "One search" }]
+}
+```
+
+`tools/list` through the paywall adds the price to each priced tool:
+
+```json tools/list item
+{
+  "name": "search",
+  "_meta": {
+    "x402/price": {
+      "priceUsd": "0.005",
+      "amount": "5000",
+      "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "network": "eip155:8453"
+    }
+  }
+}
+```
+
+`amount` is in USDC units of 0.000001. `asset` is USDC on Base.
+
+## HTTP binding
+
+| Step | Request | Response |
+| --- | --- | --- |
+| 1 | `tools/call` with no payment | `402`. `PAYMENT-REQUIRED` holds base64 JSON with `x402Version: 2`, `error`, `resource` and `accepts`. The body repeats it |
+| 2 | The same `tools/call` with `PAYMENT-SIGNATURE`: base64 JSON with `x402Version`, `resource`, `accepted` and `payload` | The tool result and `PAYMENT-RESPONSE` |
+
+`accepts[0]` has `scheme: "exact"`, `network`, `amount`, `asset`, `payTo` (the seller's main wallet), `maxTimeoutSeconds: 300` and `extra` with the USDC signing domain. `payload` holds the EIP-3009 `authorization` and its `signature`.
+
+The authorization's `to` and `value` must equal `payTo` and `amount`, and `validBefore` must be at least 150 seconds away. `PAYMENT-RESPONSE` decodes to `{ "success": true, "transaction", "network", "payer" }`.
+
+## MCP binding
+
+Add `?binding=mcp` to the URL, or send the payment in `params._meta["x402/payment"]`. The payment challenge then arrives as a tool result with `isError: true` and the requirements in `structuredContent`. A paid result carries `result._meta["x402/payment-response"]`.
+
+## Outcomes
+
+| Response | Meaning | Charged |
+| --- | --- | --- |
+| `200` with `PAYMENT-RESPONSE` | The call succeeded and was settled | Yes |
+| `402` | Payment missing, invalid or not settled | No |
+| `400`, JSON-RPC `-32602` "Malformed payment" | The payment is not an x402 v2 exact EVM payload | No |
+| `409` | This authorization was already used, or already presented and refused. Sign a new one | No |
+| `200` or `502` with the tool's error | The tool failed | No |
+| `502` or `504`, JSON-RPC `-32000` "Nothing was charged" | Bad answer or timeout from the seller's server | No |
+| `504` with `PAYMENT-RESPONSE` `errorReason: "settlement_pending"`, or `502` with `PAYMENT-RESPONSE` and `success: false` | Settlement was sent and its outcome is not confirmed. The result is withheld | Possibly, until `validBefore` |
+| `503`, JSON-RPC `-32001` | The seller paused the paywall | No |
+
+A priced call must have a JSON-RPC `id` and cannot be part of a batch.
+
+## Node example
+
+This uses the open-source `@x402/fetch` and `@x402/evm` packages with a `viem` account. Follow their README for the current API.
+
+```javascript Node
+import { wrapFetchWithPaymentFromConfig, decodePaymentResponseHeader } from "@x402/fetch";
+import { ExactEvmScheme } from "@x402/evm";
+import { privateKeyToAccount } from "viem/accounts";
+
+const url = "https://x402.hevn.finance/archive-search";
+const account = privateKeyToAccount(process.env.BUYER_PRIVATE_KEY);
+const fetchWithPayment = wrapFetchWithPaymentFromConfig(fetch, {
+  schemes: [{ network: "eip155:8453", client: new ExactEvmScheme(account) }],
+});
+const headers = { "Content-Type": "application/json", Accept: "application/json, text/event-stream" };
+
+const init = await fetch(url, {
+  method: "POST",
+  headers,
+  body: JSON.stringify({
+    jsonrpc: "2.0",
+    id: 1,
+    method: "initialize",
+    params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "my-agent", version: "1" } },
+  }),
+});
+const sessionId = init.headers.get("Mcp-Session-Id");
+const session = sessionId ? { ...headers, "Mcp-Session-Id": sessionId } : headers;
+await fetch(url, {
+  method: "POST",
+  headers: session,
+  body: JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }),
+});
+
+const response = await fetchWithPayment(url, {
+  method: "POST",
+  headers: session,
+  body: JSON.stringify({
+    jsonrpc: "2.0",
+    id: 2,
+    method: "tools/call",
+    params: { name: "search", arguments: { query: "invoices 2026" } },
+  }),
+});
+console.log(await response.text());
+const receipt = response.headers.get("PAYMENT-RESPONSE");
+if (receipt) console.log(decodePaymentResponseHeader(receipt));
+```
+
+Cap what your agent may pay per call before you give it a funded key.

@@ -1,0 +1,4944 @@
+{
+  "components": {
+    "parameters": {
+      "HevnAccount": {
+        "description": "Account id the key acts for. Needed only when the key holds several accounts and not its owner's own.",
+        "in": "header",
+        "name": "Hevn-Account",
+        "required": false,
+        "schema": {
+          "format": "uuid",
+          "type": "string"
+        }
+      }
+    },
+    "schemas": {
+      "CheckoutAccountFeatures": {
+        "properties": {
+          "checkout": {
+            "title": "Checkout",
+            "type": "boolean"
+          },
+          "x402_proxy": {
+            "title": "X402 Proxy",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "checkout",
+          "x402_proxy"
+        ],
+        "title": "CheckoutAccountFeatures",
+        "type": "object"
+      },
+      "CheckoutAccountObject": {
+        "properties": {
+          "default": {
+            "title": "Default",
+            "type": "boolean"
+          },
+          "features": {
+            "$ref": "#/components/schemas/CheckoutAccountFeatures"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "object": {
+            "const": "account",
+            "default": "account",
+            "title": "Object",
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/CheckoutAccountType"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "type",
+          "default",
+          "features"
+        ],
+        "title": "CheckoutAccountObject",
+        "type": "object"
+      },
+      "CheckoutAccountType": {
+        "enum": [
+          "individual",
+          "business"
+        ],
+        "title": "CheckoutAccountType",
+        "type": "string"
+      },
+      "CheckoutApiStatus": {
+        "enum": [
+          "open",
+          "complete",
+          "expired"
+        ],
+        "title": "CheckoutApiStatus",
+        "type": "string"
+      },
+      "CheckoutCountedList_CheckoutSessionObject_": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/CheckoutSessionObject"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "has_more": {
+            "title": "Has More",
+            "type": "boolean"
+          },
+          "object": {
+            "const": "list",
+            "default": "list",
+            "title": "Object",
+            "type": "string"
+          },
+          "total_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Count"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "data",
+          "has_more",
+          "url"
+        ],
+        "title": "CheckoutCountedList[CheckoutSessionObject]",
+        "type": "object"
+      },
+      "CheckoutDeleted": {
+        "properties": {
+          "deleted": {
+            "const": true,
+            "default": true,
+            "title": "Deleted",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "object": {
+            "title": "Object",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "object"
+        ],
+        "title": "CheckoutDeleted",
+        "type": "object"
+      },
+      "CheckoutErrorBody": {
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/CheckoutErrorCode"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "param": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Param"
+          },
+          "type": {
+            "$ref": "#/components/schemas/CheckoutErrorType"
+          }
+        },
+        "required": [
+          "type",
+          "code",
+          "message"
+        ],
+        "title": "CheckoutErrorBody",
+        "type": "object"
+      },
+      "CheckoutErrorCode": {
+        "enum": [
+          "parameter_invalid",
+          "parameter_missing",
+          "parameter_unknown",
+          "resource_missing",
+          "currency_unsupported",
+          "amount_invalid",
+          "slug_taken",
+          "product_inactive",
+          "product_sold_out",
+          "kind_unsupported",
+          "session_expired",
+          "session_settled",
+          "session_processing",
+          "quote_active",
+          "quote_missing",
+          "seller_wallet_missing",
+          "webhook_url_invalid",
+          "webhook_not_configured",
+          "idempotency_key_invalid",
+          "idempotency_key_reused",
+          "body_invalid",
+          "unauthenticated",
+          "forbidden",
+          "insufficient_scope",
+          "rate_limited",
+          "provider_unavailable",
+          "secrets_unavailable",
+          "api_error",
+          "x402_proxy_unavailable",
+          "checkout_unavailable",
+          "slug_invalid",
+          "slug_reserved",
+          "upstream_url_invalid",
+          "upstream_not_https",
+          "upstream_secret_in_url",
+          "upstream_port_not_allowed",
+          "upstream_address_blocked",
+          "upstream_unreachable",
+          "upstream_timeout",
+          "upstream_wrong_protocol",
+          "upstream_auth_rejected",
+          "credentials_invalid",
+          "credentials_required"
+        ],
+        "title": "CheckoutErrorCode",
+        "type": "string"
+      },
+      "CheckoutErrorEnvelope": {
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/CheckoutErrorBody"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "title": "CheckoutErrorEnvelope",
+        "type": "object"
+      },
+      "CheckoutErrorType": {
+        "enum": [
+          "invalid_request_error",
+          "authentication_error",
+          "permission_error",
+          "idempotency_error",
+          "rate_limit_error",
+          "api_error"
+        ],
+        "title": "CheckoutErrorType",
+        "type": "string"
+      },
+      "CheckoutEventData": {
+        "properties": {
+          "object": {
+            "discriminator": {
+              "mapping": {
+                "checkout.session": "#/components/schemas/CheckoutSessionObject",
+                "payment_intent": "#/components/schemas/CheckoutPaymentIntentObject"
+              },
+              "propertyName": "object"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/CheckoutSessionObject"
+              },
+              {
+                "$ref": "#/components/schemas/CheckoutPaymentIntentObject"
+              }
+            ],
+            "title": "Object"
+          }
+        },
+        "required": [
+          "object"
+        ],
+        "title": "CheckoutEventData",
+        "type": "object"
+      },
+      "CheckoutEventDelivery": {
+        "properties": {
+          "attempts": {
+            "title": "Attempts",
+            "type": "integer"
+          },
+          "delivered_at": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivered At"
+          },
+          "last_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error"
+          },
+          "last_response_status": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Response Status"
+          },
+          "next_attempt_at": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Attempt At"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "required": [
+          "url",
+          "attempts",
+          "next_attempt_at",
+          "last_response_status",
+          "last_error",
+          "delivered_at"
+        ],
+        "title": "CheckoutEventDelivery",
+        "type": "object"
+      },
+      "CheckoutEventObject": {
+        "properties": {
+          "created": {
+            "title": "Created",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/CheckoutEventData"
+          },
+          "delivery": {
+            "$ref": "#/components/schemas/CheckoutEventDelivery"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "livemode": {
+            "title": "Livemode",
+            "type": "boolean"
+          },
+          "object": {
+            "const": "event",
+            "default": "event",
+            "title": "Object",
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/CheckoutEventType"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "created",
+          "livemode",
+          "data",
+          "delivery"
+        ],
+        "title": "CheckoutEventObject",
+        "type": "object"
+      },
+      "CheckoutEventType": {
+        "enum": [
+          "checkout.session.completed",
+          "checkout.session.expired",
+          "payment_intent.succeeded",
+          "payment_intent.payment_failed"
+        ],
+        "title": "CheckoutEventType",
+        "type": "string"
+      },
+      "CheckoutIntentStatus": {
+        "enum": [
+          "succeeded",
+          "processing",
+          "canceled",
+          "requires_payment_method"
+        ],
+        "title": "CheckoutIntentStatus",
+        "type": "string"
+      },
+      "CheckoutList_CheckoutAccountObject_": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/CheckoutAccountObject"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "has_more": {
+            "title": "Has More",
+            "type": "boolean"
+          },
+          "object": {
+            "const": "list",
+            "default": "list",
+            "title": "Object",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "data",
+          "has_more",
+          "url"
+        ],
+        "title": "CheckoutList[CheckoutAccountObject]",
+        "type": "object"
+      },
+      "CheckoutList_CheckoutEventObject_": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/CheckoutEventObject"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "has_more": {
+            "title": "Has More",
+            "type": "boolean"
+          },
+          "object": {
+            "const": "list",
+            "default": "list",
+            "title": "Object",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "data",
+          "has_more",
+          "url"
+        ],
+        "title": "CheckoutList[CheckoutEventObject]",
+        "type": "object"
+      },
+      "CheckoutList_CheckoutMcpToolObject_": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/CheckoutMcpToolObject"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "has_more": {
+            "title": "Has More",
+            "type": "boolean"
+          },
+          "object": {
+            "const": "list",
+            "default": "list",
+            "title": "Object",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "data",
+          "has_more",
+          "url"
+        ],
+        "title": "CheckoutList[CheckoutMcpToolObject]",
+        "type": "object"
+      },
+      "CheckoutList_CheckoutProductObject_": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/CheckoutProductObject"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "has_more": {
+            "title": "Has More",
+            "type": "boolean"
+          },
+          "object": {
+            "const": "list",
+            "default": "list",
+            "title": "Object",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "data",
+          "has_more",
+          "url"
+        ],
+        "title": "CheckoutList[CheckoutProductObject]",
+        "type": "object"
+      },
+      "CheckoutMcpCheckObject": {
+        "properties": {
+          "domain": {
+            "title": "Domain",
+            "type": "string"
+          },
+          "object": {
+            "const": "mcp_check",
+            "default": "mcp_check",
+            "title": "Object",
+            "type": "string"
+          },
+          "tools": {
+            "items": {
+              "$ref": "#/components/schemas/CheckoutMcpToolObject"
+            },
+            "title": "Tools",
+            "type": "array"
+          }
+        },
+        "required": [
+          "domain",
+          "tools"
+        ],
+        "title": "CheckoutMcpCheckObject",
+        "type": "object"
+      },
+      "CheckoutMcpToolObject": {
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "input_schema": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Input Schema"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "object": {
+            "const": "mcp_tool",
+            "default": "mcp_tool",
+            "title": "Object",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "input_schema"
+        ],
+        "title": "CheckoutMcpToolObject",
+        "type": "object"
+      },
+      "CheckoutPaymentError": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "CheckoutPaymentError",
+        "type": "object"
+      },
+      "CheckoutPaymentIntentObject": {
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "amount_decimal": {
+            "title": "Amount Decimal",
+            "type": "string"
+          },
+          "amount_received": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount Received"
+          },
+          "amount_received_decimal": {
+            "title": "Amount Received Decimal",
+            "type": "string"
+          },
+          "checkout_session": {
+            "title": "Checkout Session",
+            "type": "string"
+          },
+          "client_reference_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Reference Id"
+          },
+          "created": {
+            "title": "Created",
+            "type": "integer"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "last_payment_error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CheckoutPaymentError"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "livemode": {
+            "title": "Livemode",
+            "type": "boolean"
+          },
+          "metadata": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Metadata",
+            "type": "object"
+          },
+          "object": {
+            "const": "payment_intent",
+            "default": "payment_intent",
+            "title": "Object",
+            "type": "string"
+          },
+          "payment_method": {
+            "title": "Payment Method",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CheckoutIntentStatus"
+          },
+          "tx_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tx Hash"
+          }
+        },
+        "required": [
+          "id",
+          "amount",
+          "amount_decimal",
+          "amount_received",
+          "amount_received_decimal",
+          "currency",
+          "status",
+          "payment_method",
+          "checkout_session",
+          "client_reference_id",
+          "metadata",
+          "tx_hash",
+          "last_payment_error",
+          "livemode",
+          "created"
+        ],
+        "title": "CheckoutPaymentIntentObject",
+        "type": "object"
+      },
+      "CheckoutPaymentStatus": {
+        "enum": [
+          "paid",
+          "unpaid"
+        ],
+        "title": "CheckoutPaymentStatus",
+        "type": "string"
+      },
+      "CheckoutProductKind": {
+        "enum": [
+          "payment_link",
+          "x402_mcp"
+        ],
+        "title": "CheckoutProductKind",
+        "type": "string"
+      },
+      "CheckoutProductObject": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "cancel_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancel Url"
+          },
+          "completed_sessions_count": {
+            "title": "Completed Sessions Count",
+            "type": "integer"
+          },
+          "completed_sessions_limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed Sessions Limit"
+          },
+          "created": {
+            "title": "Created",
+            "type": "integer"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "images": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Images",
+            "type": "array"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/CheckoutProductKind"
+          },
+          "livemode": {
+            "title": "Livemode",
+            "type": "boolean"
+          },
+          "max_amount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Amount"
+          },
+          "metadata": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Metadata",
+            "type": "object"
+          },
+          "min_amount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Amount"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "object": {
+            "const": "product",
+            "default": "product",
+            "title": "Object",
+            "type": "string"
+          },
+          "payment_link_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Link Url"
+          },
+          "preset_amount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preset Amount"
+          },
+          "slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slug"
+          },
+          "success_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Success Url"
+          },
+          "unit_amount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Amount"
+          },
+          "unit_amount_decimal": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Amount Decimal"
+          },
+          "updated": {
+            "title": "Updated",
+            "type": "integer"
+          },
+          "upstream_credentials": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/X402MaskedCredential"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Upstream Credentials"
+          },
+          "upstream_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Upstream Url"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          },
+          "variants": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/CheckoutVariantObject"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Variants"
+          },
+          "webhook_secret": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Webhook Secret"
+          },
+          "webhook_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Webhook Url"
+          },
+          "x402_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X402 Url"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "slug",
+          "name",
+          "description",
+          "images",
+          "url",
+          "metadata",
+          "currency",
+          "unit_amount",
+          "unit_amount_decimal",
+          "min_amount",
+          "max_amount",
+          "preset_amount",
+          "completed_sessions_limit",
+          "completed_sessions_count",
+          "success_url",
+          "cancel_url",
+          "payment_link_url",
+          "webhook_url",
+          "variants",
+          "upstream_url",
+          "upstream_credentials",
+          "x402_url",
+          "active",
+          "livemode",
+          "created",
+          "updated"
+        ],
+        "title": "CheckoutProductObject",
+        "type": "object"
+      },
+      "CheckoutSessionObject": {
+        "properties": {
+          "amount_received": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount Received"
+          },
+          "amount_received_decimal": {
+            "title": "Amount Received Decimal",
+            "type": "string"
+          },
+          "amount_total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount Total"
+          },
+          "amount_total_decimal": {
+            "title": "Amount Total Decimal",
+            "type": "string"
+          },
+          "cancel_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancel Url"
+          },
+          "client_reference_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Reference Id"
+          },
+          "created": {
+            "title": "Created",
+            "type": "integer"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "customer_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Email"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "livemode": {
+            "title": "Livemode",
+            "type": "boolean"
+          },
+          "mcp_method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mcp Method"
+          },
+          "metadata": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Metadata",
+            "type": "object"
+          },
+          "object": {
+            "const": "checkout.session",
+            "default": "checkout.session",
+            "title": "Object",
+            "type": "string"
+          },
+          "payment_intent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "$ref": "#/components/schemas/CheckoutPaymentIntentObject"
+              }
+            ],
+            "title": "Payment Intent"
+          },
+          "payment_method": {
+            "title": "Payment Method",
+            "type": "string"
+          },
+          "payment_status": {
+            "$ref": "#/components/schemas/CheckoutPaymentStatus"
+          },
+          "product": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "$ref": "#/components/schemas/CheckoutProductObject"
+              }
+            ],
+            "title": "Product"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CheckoutApiStatus"
+          },
+          "success_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Success Url"
+          },
+          "tx_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tx Hash"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "required": [
+          "id",
+          "url",
+          "status",
+          "payment_status",
+          "payment_method",
+          "product",
+          "payment_intent",
+          "amount_total",
+          "amount_total_decimal",
+          "amount_received",
+          "amount_received_decimal",
+          "currency",
+          "quantity",
+          "customer_email",
+          "client_reference_id",
+          "metadata",
+          "success_url",
+          "cancel_url",
+          "mcp_method",
+          "tx_hash",
+          "expires_at",
+          "livemode",
+          "created"
+        ],
+        "title": "CheckoutSessionObject",
+        "type": "object"
+      },
+      "CheckoutStatsDay": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "date": {
+            "title": "Date",
+            "type": "string"
+          },
+          "revenue": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revenue"
+          },
+          "revenue_decimal": {
+            "title": "Revenue Decimal",
+            "type": "string"
+          }
+        },
+        "required": [
+          "date",
+          "revenue",
+          "revenue_decimal",
+          "count"
+        ],
+        "title": "CheckoutStatsDay",
+        "type": "object"
+      },
+      "CheckoutStatsObject": {
+        "properties": {
+          "active_products": {
+            "title": "Active Products",
+            "type": "integer"
+          },
+          "conversion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversion"
+          },
+          "created": {
+            "$ref": "#/components/schemas/CheckoutStatsRange"
+          },
+          "currency": {
+            "const": "usd",
+            "default": "usd",
+            "title": "Currency",
+            "type": "string"
+          },
+          "daily": {
+            "items": {
+              "$ref": "#/components/schemas/CheckoutStatsDay"
+            },
+            "title": "Daily",
+            "type": "array"
+          },
+          "livemode": {
+            "title": "Livemode",
+            "type": "boolean"
+          },
+          "object": {
+            "const": "checkout.stats",
+            "default": "checkout.stats",
+            "title": "Object",
+            "type": "string"
+          },
+          "paid_count": {
+            "title": "Paid Count",
+            "type": "integer"
+          },
+          "revenue": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revenue"
+          },
+          "revenue_decimal": {
+            "title": "Revenue Decimal",
+            "type": "string"
+          },
+          "started_count": {
+            "title": "Started Count",
+            "type": "integer"
+          },
+          "status_counts": {
+            "items": {
+              "$ref": "#/components/schemas/CheckoutStatusCount"
+            },
+            "title": "Status Counts",
+            "type": "array"
+          },
+          "total_products": {
+            "title": "Total Products",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "created",
+          "revenue",
+          "revenue_decimal",
+          "paid_count",
+          "started_count",
+          "conversion",
+          "status_counts",
+          "active_products",
+          "total_products",
+          "daily",
+          "livemode"
+        ],
+        "title": "CheckoutStatsObject",
+        "type": "object"
+      },
+      "CheckoutStatsRange": {
+        "properties": {
+          "gte": {
+            "title": "Gte",
+            "type": "integer"
+          },
+          "lt": {
+            "title": "Lt",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "gte",
+          "lt"
+        ],
+        "title": "CheckoutStatsRange",
+        "type": "object"
+      },
+      "CheckoutStatusCount": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "payment_status": {
+            "$ref": "#/components/schemas/CheckoutPaymentStatus"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CheckoutApiStatus"
+          }
+        },
+        "required": [
+          "status",
+          "payment_status",
+          "count"
+        ],
+        "title": "CheckoutStatusCount",
+        "type": "object"
+      },
+      "CheckoutVariantInput": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "method": {
+            "maxLength": 128,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_./:-]+$",
+            "title": "Method",
+            "type": "string"
+          },
+          "unit_amount": {
+            "anyOf": [
+              {
+                "maximum": 99999999999.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Amount"
+          },
+          "unit_amount_decimal": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{1,11}(\\.\\d{1,4})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Amount Decimal"
+          }
+        },
+        "required": [
+          "method"
+        ],
+        "title": "CheckoutVariantInput",
+        "type": "object"
+      },
+      "CheckoutVariantObject": {
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "method": {
+            "title": "Method",
+            "type": "string"
+          },
+          "unit_amount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Amount"
+          },
+          "unit_amount_decimal": {
+            "title": "Unit Amount Decimal",
+            "type": "string"
+          }
+        },
+        "required": [
+          "method",
+          "unit_amount",
+          "unit_amount_decimal"
+        ],
+        "title": "CheckoutVariantObject",
+        "type": "object"
+      },
+      "X402BasicCredential": {
+        "additionalProperties": false,
+        "properties": {
+          "password": {
+            "title": "Password",
+            "type": "string"
+          },
+          "type": {
+            "const": "basic",
+            "title": "Type",
+            "type": "string"
+          },
+          "username": {
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "username",
+          "password"
+        ],
+        "title": "X402BasicCredential",
+        "type": "object"
+      },
+      "X402BearerCredential": {
+        "additionalProperties": false,
+        "properties": {
+          "token": {
+            "title": "Token",
+            "type": "string"
+          },
+          "type": {
+            "const": "bearer",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "token"
+        ],
+        "title": "X402BearerCredential",
+        "type": "object"
+      },
+      "X402CredentialType": {
+        "enum": [
+          "bearer",
+          "header",
+          "query",
+          "basic"
+        ],
+        "title": "X402CredentialType",
+        "type": "string"
+      },
+      "X402HeaderCredential": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "type": {
+            "const": "header",
+            "title": "Type",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "name",
+          "value"
+        ],
+        "title": "X402HeaderCredential",
+        "type": "object"
+      },
+      "X402KeptCredential": {
+        "additionalProperties": false,
+        "properties": {
+          "keep": {
+            "const": true,
+            "title": "Keep",
+            "type": "boolean"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "type": {
+            "$ref": "#/components/schemas/X402CredentialType"
+          }
+        },
+        "required": [
+          "type",
+          "keep"
+        ],
+        "title": "X402KeptCredential",
+        "type": "object"
+      },
+      "X402MaskedCredential": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "X402QueryCredential": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "type": {
+            "const": "query",
+            "title": "Type",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "name",
+          "value"
+        ],
+        "title": "X402QueryCredential",
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "hevnApiKey": {
+        "description": "HEVN API key with the `checkout` scope (Settings → Developers → API keys). Send `Authorization: Bearer <key>`.",
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "description": "Manage checkout products, sessions and webhook events from your backend. Every operation needs an API key with the `checkout` scope; a key without it gets 403 `insufficient_scope`. A key created with only this scope reaches nothing outside `/v1/checkout`. A key that acts for several accounts names one in the `Hevn-Account` header; `GET /v1/checkout/accounts` lists the accounts a key can use and the one it uses without the header.",
+    "title": "HEVN Checkout API",
+    "version": "0.1.2"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/v1/checkout/accounts": {
+      "get": {
+        "description": "Requires an API key with the `checkout` scope.\n\nThe accounts an API key may act for, or the spaces an app session can open, each with its `id` (the value for the `Hevn-Account` header), `name`, `type` and which checkout features it has (`checkout` for payment links, `x402_proxy` for x402 products). `default` marks the account used when `Hevn-Account` is left out; a key that holds several accounts, none of them its owner's own, has no default. Accounts the key's owner can no longer reach are left out. `Hevn-Account` is ignored here.",
+        "operationId": "list_accounts_v1_checkout_accounts_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutList_CheckoutAccountObject_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "The credential lacks the needed scope or role"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "No such object"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "The object's state does not allow this request"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too many requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "A dependency of this request is not available"
+          }
+        },
+        "summary": "List the accounts this caller can use",
+        "tags": [
+          "Checkout"
+        ]
+      }
+    },
+    "/v1/checkout/events": {
+      "get": {
+        "description": "Requires an API key with the `checkout` scope.\n\nEvents of every product of the kinds the account may use, newest first, paged with `starting_after`/`ending_before`. Filter with `type`, `checkout_session` or `product` (a product of this account; another account's or a deleted product answers 404).",
+        "operationId": "list_events_v1_checkout_events_get",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/HevnAccount"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutList_CheckoutEventObject_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "The credential lacks the needed scope or role"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "No such object"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "The object's state does not allow this request"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too many requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "A dependency of this request is not available"
+          }
+        },
+        "summary": "List events",
+        "tags": [
+          "Checkout"
+        ]
+      }
+    },
+    "/v1/checkout/events/{event_id}": {
+      "get": {
+        "description": "Requires an API key with the `checkout` scope.",
+        "operationId": "get_event_v1_checkout_events__event_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "event_id",
+            "required": true,
+            "schema": {
+              "title": "Event Id",
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/HevnAccount"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutEventObject"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "The credential lacks the needed scope or role"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "No such object"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "The object's state does not allow this request"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too many requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "A dependency of this request is not available"
+          }
+        },
+        "summary": "Retrieve an event",
+        "tags": [
+          "Checkout"
+        ]
+      }
+    },
+    "/v1/checkout/events/{event_id}/resend": {
+      "post": {
+        "description": "Requires an API key with the `checkout` scope.\n\nSends the event body again, signed with the product's current secret, to its current `webhook_url`, and returns the event with the attempt recorded in `delivery`.",
+        "operationId": "resend_event_v1_checkout_events__event_id__resend_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "event_id",
+            "required": true,
+            "schema": {
+              "title": "Event Id",
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/HevnAccount"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutEventObject"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "The credential lacks the needed scope or role"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "No such object"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "The object's state does not allow this request"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too many requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "A dependency of this request is not available"
+          }
+        },
+        "summary": "Resend an event to the product's webhook",
+        "tags": [
+          "Checkout"
+        ]
+      }
+    },
+    "/v1/checkout/products": {
+      "get": {
+        "description": "Requires an API key with the `checkout` scope.\n\nLive products of the kinds the account may use (`payment_link` needs the `checkout` feature, `x402_mcp` needs `x402_proxy`), newest first, paged with `starting_after`/`ending_before`. Filter with `active` and `kind`. `completed_sessions_count` is the number of paid sessions: the count `completed_sessions_limit` is checked against and all-time `paid_count` in stats.",
+        "operationId": "list_products_v1_checkout_products_get",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/HevnAccount"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutList_CheckoutProductObject_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "The credential lacks the needed scope or role"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "No such object"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "The object's state does not allow this request"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too many requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "A dependency of this request is not available"
+          }
+        },
+        "summary": "List products",
+        "tags": [
+          "Checkout"
+        ]
+      },
+      "post": {
+        "description": "Requires an API key with the `checkout` scope.\n\nCreates a `payment_link` or an `x402_mcp` product. A payment link has a price in integer cents (`unit_amount`) or a decimal string of cents (`unit_amount_decimal`); without a price the buyer chooses the amount within `min_amount`/`max_amount`. An `x402_mcp` product puts the account's MCP server (`upstream_url`, `upstream_credentials`) behind an x402 paywall at `x402_url`, with a price per tool in `variants` (`method`, `unit_amount` or `unit_amount_decimal` in cents, `description`); the upstream must answer `initialize` + `tools/list`, and the slug is required. Only `usd` is accepted. A `webhook_url` gets a signing secret that is returned once in `webhook_secret`; credentials are only ever returned masked. A payment link's `success_url` and `cancel_url` may contain `{CHECKOUT_SESSION_ID}`, replaced with the session id when the buyer is sent there, or with nothing on the pay page before a session exists.",
+        "operationId": "create_product_v1_checkout_products_post",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/HevnAccount"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "active": {
+                    "default": true,
+                    "title": "Active",
+                    "type": "boolean"
+                  },
+                  "cancel_url": {
+                    "anyOf": [
+                      {
+                        "maxLength": 2048,
+                        "pattern": "^https://[^\\s]+$",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Cancel Url"
+                  },
+                  "completed_sessions_limit": {
+                    "anyOf": [
+                      {
+                        "maximum": 1000000.0,
+                        "minimum": 1.0,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Completed Sessions Limit"
+                  },
+                  "currency": {
+                    "default": "usd",
+                    "maxLength": 8,
+                    "title": "Currency",
+                    "type": "string"
+                  },
+                  "description": {
+                    "anyOf": [
+                      {
+                        "maxLength": 5000,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Description"
+                  },
+                  "images": {
+                    "items": {
+                      "maxLength": 2048,
+                      "pattern": "^https://[^\\s]+$",
+                      "type": "string"
+                    },
+                    "maxItems": 8,
+                    "title": "Images",
+                    "type": "array"
+                  },
+                  "kind": {
+                    "$ref": "#/components/schemas/CheckoutProductKind",
+                    "default": "payment_link"
+                  },
+                  "max_amount": {
+                    "anyOf": [
+                      {
+                        "maximum": 99999999999.0,
+                        "minimum": 1.0,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Max Amount"
+                  },
+                  "metadata": {
+                    "additionalProperties": {
+                      "maxLength": 500,
+                      "type": "string"
+                    },
+                    "propertyNames": {
+                      "maxLength": 40,
+                      "minLength": 1
+                    },
+                    "title": "Metadata",
+                    "type": "object"
+                  },
+                  "min_amount": {
+                    "anyOf": [
+                      {
+                        "maximum": 99999999999.0,
+                        "minimum": 1.0,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Min Amount"
+                  },
+                  "name": {
+                    "maxLength": 250,
+                    "minLength": 1,
+                    "title": "Name",
+                    "type": "string"
+                  },
+                  "preset_amount": {
+                    "anyOf": [
+                      {
+                        "maximum": 99999999999.0,
+                        "minimum": 1.0,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Preset Amount"
+                  },
+                  "slug": {
+                    "anyOf": [
+                      {
+                        "pattern": "^[a-z0-9][a-z0-9-]{2,63}$",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Slug"
+                  },
+                  "success_url": {
+                    "anyOf": [
+                      {
+                        "maxLength": 2048,
+                        "pattern": "^https://[^\\s]+$",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Success Url"
+                  },
+                  "unit_amount": {
+                    "anyOf": [
+                      {
+                        "maximum": 99999999999.0,
+                        "minimum": 1.0,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Unit Amount"
+                  },
+                  "unit_amount_decimal": {
+                    "anyOf": [
+                      {
+                        "pattern": "^\\d{1,11}(\\.\\d{1,4})?$",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Unit Amount Decimal"
+                  },
+                  "upstream_credentials": {
+                    "anyOf": [
+                      {
+                        "items": {
+                          "discriminator": {
+                            "mapping": {
+                              "basic": "#/components/schemas/X402BasicCredential",
+                              "bearer": "#/components/schemas/X402BearerCredential",
+                              "header": "#/components/schemas/X402HeaderCredential",
+                              "query": "#/components/schemas/X402QueryCredential"
+                            },
+                            "propertyName": "type"
+                          },
+                          "oneOf": [
+                            {
+                              "$ref": "#/components/schemas/X402BearerCredential"
+                            },
+                            {
+                              "$ref": "#/components/schemas/X402HeaderCredential"
+                            },
+                            {
+                              "$ref": "#/components/schemas/X402QueryCredential"
+                            },
+                            {
+                              "$ref": "#/components/schemas/X402BasicCredential"
+                            }
+                          ]
+                        },
+                        "type": "array"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Upstream Credentials"
+                  },
+                  "upstream_url": {
+                    "anyOf": [
+                      {
+                        "maxLength": 2048,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Upstream Url"
+                  },
+                  "url": {
+                    "anyOf": [
+                      {
+                        "maxLength": 2048,
+                        "pattern": "^https://[^\\s]+$",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Url"
+                  },
+                  "variants": {
+                    "anyOf": [
+                      {
+                        "items": {
+                          "$ref": "#/components/schemas/CheckoutVariantInput"
+                        },
+                        "maxItems": 200,
+                        "type": "array"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Variants"
+                  },
+                  "webhook_url": {
+                    "anyOf": [
+                      {
+                        "maxLength": 2048,
+                        "pattern": "^https://[^\\s]+$",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Webhook Url"
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "title": "CheckoutProductCreate",
+                "type": "object"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "active": {
+                    "default": true,
+                    "title": "Active",
+                    "type": "boolean"
+                  },
+                  "cancel_url": {
+                    "anyOf": [
+                      {
+                        "maxLength": 2048,
+                        "pattern": "^https://[^\\s]+$",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Cancel Url"
+                  },
+                  "completed_sessions_limit": {
+                    "anyOf": [
+                      {
+                        "maximum": 1000000.0,
+                        "minimum": 1.0,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Completed Sessions Limit"
+                  },
+                  "currency": {
+                    "default": "usd",
+                    "maxLength": 8,
+                    "title": "Currency",
+                    "type": "string"
+                  },
+                  "description": {
+                    "anyOf": [
+                      {
+                        "maxLength": 5000,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Description"
+                  },
+                  "images": {
+                    "items": {
+                      "maxLength": 2048,
+                      "pattern": "^https://[^\\s]+$",
+                      "type": "string"
+                    },
+                    "maxItems": 8,
+                    "title": "Images",
+                    "type": "array"
+                  },
+                  "kind": {
+                    "$ref": "#/components/schemas/CheckoutProductKind",
+                    "default": "payment_link"
+                  },
+                  "max_amount": {
+                    "anyOf": [
+                      {
+                        "maximum": 99999999999.0,
+                        "minimum": 1.0,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Max Amount"
+                  },
+                  "metadata": {
+                    "additionalProperties": {
+                      "maxLength": 500,
+                      "type": "string"
+                    },
+                    "propertyNames": {
+                      "maxLength": 40,
+                      "minLength": 1
+                    },
+                    "title": "Metadata",
+                    "type": "object"
+                  },
+                  "min_amount": {
+                    "anyOf": [
+                      {
+                        "maximum": 99999999999.0,
+                        "minimum": 1.0,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Min Amount"
+                  },
+                  "name": {
+                    "maxLength": 250,
+                    "minLength": 1,
+                    "title": "Name",
+                    "type": "string"
+                  },
+                  "preset_amount": {
+                    "anyOf": [
+                      {
+                        "maximum": 99999999999.0,
+                        "minimum": 1.0,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Preset Amount"
+                  },
+                  "slug": {
+                    "anyOf": [
+                      {
+                        "pattern": "^[a-z0-9][a-z0-9-]{2,63}$",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Slug"
+                  },
+                  "success_url": {
+                    "anyOf": [
+                      {
+                        "maxLength": 2048,
+                        "pattern": "^https://[^\\s]+$",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Success Url"
+                  },
+                  "unit_amount": {
+                    "anyOf": [
+                      {
+                        "maximum": 99999999999.0,
+                        "minimum": 1.0,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Unit Amount"
+                  },
+                  "unit_amount_decimal": {
+                    "anyOf": [
+                      {
+                        "pattern": "^\\d{1,11}(\\.\\d{1,4})?$",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Unit Amount Decimal"
+                  },
+                  "upstream_credentials": {
+                    "anyOf": [
+                      {
+                        "items": {
+                          "discriminator": {
+                            "mapping": {
+                              "basic": "#/components/schemas/X402BasicCredential",
+                              "bearer": "#/components/schemas/X402BearerCredential",
+                              "header": "#/components/schemas/X402HeaderCredential",
+                              "query": "#/components/schemas/X402QueryCredential"
+                            },
+                            "propertyName": "type"
+                          },
+                          "oneOf": [
+                            {
+                              "$ref": "#/components/schemas/X402BearerCredential"
+                            },
+                            {
+                              "$ref": "#/components/schemas/X402HeaderCredential"
+                            },
+                            {
+                              "$ref": "#/components/schemas/X402QueryCredential"
+                            },
+                            {
+                              "$ref": "#/components/schemas/X402BasicCredential"
+                            }
+                          ]
+                        },
+                        "type": "array"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Upstream Credentials"
+                  },
+                  "upstream_url": {
+                    "anyOf": [
+                      {
+                        "maxLength": 2048,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Upstream Url"
+                  },
+                  "url": {
+                    "anyOf": [
+                      {
+                        "maxLength": 2048,
+                        "pattern": "^https://[^\\s]+$",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Url"
+                  },
+                  "variants": {
+                    "anyOf": [
+                      {
+                        "items": {
+                          "$ref": "#/components/schemas/CheckoutVariantInput"
+                        },
+                        "maxItems": 200,
+                        "type": "array"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Variants"
+                  },
+                  "webhook_url": {
+                    "anyOf": [
+                      {
+                        "maxLength": 2048,
+                        "pattern": "^https://[^\\s]+$",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Webhook Url"
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "title": "CheckoutProductCreate",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutProductObject"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "The credential lacks the needed scope or role"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "No such object"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "The object's state does not allow this request"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too many requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "A dependency of this request is not available"
+          }
+        },
+        "summary": "Create a product",
+        "tags": [
+          "Checkout"
+        ]
+      }
+    },
+    "/v1/checkout/products/check": {
+      "post": {
+        "description": "Requires an API key with the `checkout` scope.\n\nRuns the upstream check of `x402_mcp` create (`initialize` + `tools/list` through the SSRF guard, with the given `upstream_credentials`) and returns the derived `domain` and the upstream tools, so they can be priced before anything is created. Nothing is stored and the credentials are never echoed.",
+        "operationId": "check_mcp_upstream_v1_checkout_products_check_post",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/HevnAccount"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "upstream_credentials": {
+                    "anyOf": [
+                      {
+                        "items": {
+                          "discriminator": {
+                            "mapping": {
+                              "basic": "#/components/schemas/X402BasicCredential",
+                              "bearer": "#/components/schemas/X402BearerCredential",
+                              "header": "#/components/schemas/X402HeaderCredential",
+                              "query": "#/components/schemas/X402QueryCredential"
+                            },
+                            "propertyName": "type"
+                          },
+                          "oneOf": [
+                            {
+                              "$ref": "#/components/schemas/X402BearerCredential"
+                            },
+                            {
+                              "$ref": "#/components/schemas/X402HeaderCredential"
+                            },
+                            {
+                              "$ref": "#/components/schemas/X402QueryCredential"
+                            },
+                            {
+                              "$ref": "#/components/schemas/X402BasicCredential"
+                            }
+                          ]
+                        },
+                        "type": "array"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Upstream Credentials"
+                  },
+                  "upstream_url": {
+                    "maxLength": 2048,
+                    "minLength": 1,
+                    "title": "Upstream Url",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "upstream_url"
+                ],
+                "title": "CheckoutMcpCheck",
+                "type": "object"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "upstream_credentials": {
+                    "anyOf": [
+                      {
+                        "items": {
+                          "discriminator": {
+                            "mapping": {
+                              "basic": "#/components/schemas/X402BasicCredential",
+                              "bearer": "#/components/schemas/X402BearerCredential",
+                              "header": "#/components/schemas/X402HeaderCredential",
+                              "query": "#/components/schemas/X402QueryCredential"
+                            },
+                            "propertyName": "type"
+                          },
+                          "oneOf": [
+                            {
+                              "$ref": "#/components/schemas/X402BearerCredential"
+                            },
+                            {
+                              "$ref": "#/components/schemas/X402HeaderCredential"
+                            },
+                            {
+                              "$ref": "#/components/schemas/X402QueryCredential"
+                            },
+                            {
+                              "$ref": "#/components/schemas/X402BasicCredential"
+                            }
+                          ]
+                        },
+                        "type": "array"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Upstream Credentials"
+                  },
+                  "upstream_url": {
+                    "maxLength": 2048,
+                    "minLength": 1,
+                    "title": "Upstream Url",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "upstream_url"
+                ],
+                "title": "CheckoutMcpCheck",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutMcpCheckObject"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "The credential lacks the needed scope or role"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "No such object"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "The object's state does not allow this request"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too many requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "A dependency of this request is not available"
+          }
+        },
+        "summary": "Check an MCP server before creating an x402_mcp product",
+        "tags": [
+          "Checkout"
+        ]
+      }
+    },
+    "/v1/checkout/products/{product_id}": {
+      "delete": {
+        "description": "Requires an API key with the `checkout` scope.\n\nDeactivates the product for good. Its slug is never reused; its sessions stay readable. An `x402_mcp` product's public URL stops answering at once.",
+        "operationId": "delete_product_v1_checkout_products__product_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "title": "Product Id",
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/HevnAccount"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutDeleted"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "The credential lacks the needed scope or role"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "No such object"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "The object's state does not allow this request"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too many requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "A dependency of this request is not available"
+          }
+        },
+        "summary": "Delete a product",
+        "tags": [
+          "Checkout"
+        ]
+      },
+      "get": {
+        "description": "Requires an API key with the `checkout` scope.",
+        "operationId": "get_product_v1_checkout_products__product_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "title": "Product Id",
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/HevnAccount"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutProductObject"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "The credential lacks the needed scope or role"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "No such object"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "The object's state does not allow this request"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too many requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "A dependency of this request is not available"
+          }
+        },
+        "summary": "Retrieve a product",
+        "tags": [
+          "Checkout"
+        ]
+      },
+      "post": {
+        "description": "Requires an API key with the `checkout` scope.\n\nUpdates the given fields only. An empty value clears an optional field; `metadata[key]=` removes one key. `rotate_webhook_secret=true` issues a new signing secret and returns it once. For an `x402_mcp` product, `variants` and `upstream_credentials` replace the whole list; a credential item `{type: header, name: X-Api-Key, keep: true}` (bearer/basic: `{type, keep: true}`) keeps the stored secret. A new `upstream_url` or credentials list runs the upstream check again, and an `upstream_url` on another scheme, host or port never inherits stored secrets (`credentials_required`).",
+        "operationId": "update_product_v1_checkout_products__product_id__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "title": "Product Id",
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/HevnAccount"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "active": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Active"
+                  },
+                  "cancel_url": {
+                    "anyOf": [
+                      {
+                        "maxLength": 2048,
+                        "pattern": "^https://[^\\s]+$",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Cancel Url"
+                  },
+                  "completed_sessions_limit": {
+                    "anyOf": [
+                      {
+                        "maximum": 1000000,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Completed Sessions Limit"
+                  },
+                  "description": {
+                    "anyOf": [
+                      {
+                        "maxLength": 5000,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Description"
+                  },
+                  "images": {
+                    "anyOf": [
+                      {
+                        "items": {
+                          "maxLength": 2048,
+                          "pattern": "^https://[^\\s]+$",
+                          "type": "string"
+                        },
+                        "maxItems": 8,
+                        "type": "array"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Images"
+                  },
+                  "max_amount": {
+                    "anyOf": [
+                      {
+                        "maximum": 99999999999,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Max Amount"
+                  },
+                  "metadata": {
+                    "anyOf": [
+                      {
+                        "additionalProperties": {
+                          "anyOf": [
+                            {
+                              "maxLength": 500,
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "propertyNames": {
+                          "maxLength": 40,
+                          "minLength": 1
+                        },
+                        "type": "object"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Metadata"
+                  },
+                  "min_amount": {
+                    "anyOf": [
+                      {
+                        "maximum": 99999999999,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Min Amount"
+                  },
+                  "name": {
+                    "anyOf": [
+                      {
+                        "maxLength": 250,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Name"
+                  },
+                  "preset_amount": {
+                    "anyOf": [
+                      {
+                        "maximum": 99999999999,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Preset Amount"
+                  },
+                  "rotate_webhook_secret": {
+                    "default": false,
+                    "title": "Rotate Webhook Secret",
+                    "type": "boolean"
+                  },
+                  "success_url": {
+                    "anyOf": [
+                      {
+                        "maxLength": 2048,
+                        "pattern": "^https://[^\\s]+$",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Success Url"
+                  },
+                  "unit_amount": {
+                    "anyOf": [
+                      {
+                        "maximum": 99999999999,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Unit Amount"
+                  },
+                  "unit_amount_decimal": {
+                    "anyOf": [
+                      {
+                        "pattern": "^\\d{1,11}(\\.\\d{1,4})?$",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Unit Amount Decimal"
+                  },
+                  "upstream_credentials": {
+                    "anyOf": [
+                      {
+                        "items": {
+                          "anyOf": [
+                            {
+                              "discriminator": {
+                                "mapping": {
+                                  "basic": "#/components/schemas/X402BasicCredential",
+                                  "bearer": "#/components/schemas/X402BearerCredential",
+                                  "header": "#/components/schemas/X402HeaderCredential",
+                                  "query": "#/components/schemas/X402QueryCredential"
+                                },
+                                "propertyName": "type"
+                              },
+                              "oneOf": [
+                                {
+                                  "$ref": "#/components/schemas/X402BearerCredential"
+                                },
+                                {
+                                  "$ref": "#/components/schemas/X402HeaderCredential"
+                                },
+                                {
+                                  "$ref": "#/components/schemas/X402QueryCredential"
+                                },
+                                {
+                                  "$ref": "#/components/schemas/X402BasicCredential"
+                                }
+                              ]
+                            },
+                            {
+                              "$ref": "#/components/schemas/X402KeptCredential"
+                            }
+                          ]
+                        },
+                        "type": "array"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Upstream Credentials"
+                  },
+                  "upstream_url": {
+                    "anyOf": [
+                      {
+                        "maxLength": 2048,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Upstream Url"
+                  },
+                  "url": {
+                    "anyOf": [
+                      {
+                        "maxLength": 2048,
+                        "pattern": "^https://[^\\s]+$",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Url"
+                  },
+                  "variants": {
+                    "anyOf": [
+                      {
+                        "items": {
+                          "$ref": "#/components/schemas/CheckoutVariantInput"
+                        },
+                        "maxItems": 200,
+                        "type": "array"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Variants"
+                  },
+                  "webhook_url": {
+                    "anyOf": [
+                      {
+                        "maxLength": 2048,
+                        "pattern": "^https://[^\\s]+$",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Webhook Url"
+                  }
+                },
+                "title": "CheckoutProductUpdate",
+                "type": "object"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "active": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Active"
+                  },
+                  "cancel_url": {
+                    "anyOf": [
+                      {
+                        "maxLength": 2048,
+                        "pattern": "^https://[^\\s]+$",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Cancel Url"
+                  },
+                  "completed_sessions_limit": {
+                    "anyOf": [
+                      {
+                        "maximum": 1000000,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Completed Sessions Limit"
+                  },
+                  "description": {
+                    "anyOf": [
+                      {
+                        "maxLength": 5000,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Description"
+                  },
+                  "images": {
+                    "anyOf": [
+                      {
+                        "items": {
+                          "maxLength": 2048,
+                          "pattern": "^https://[^\\s]+$",
+                          "type": "string"
+                        },
+                        "maxItems": 8,
+                        "type": "array"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Images"
+                  },
+                  "max_amount": {
+                    "anyOf": [
+                      {
+                        "maximum": 99999999999,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Max Amount"
+                  },
+                  "metadata": {
+                    "anyOf": [
+                      {
+                        "additionalProperties": {
+                          "anyOf": [
+                            {
+                              "maxLength": 500,
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "propertyNames": {
+                          "maxLength": 40,
+                          "minLength": 1
+                        },
+                        "type": "object"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Metadata"
+                  },
+                  "min_amount": {
+                    "anyOf": [
+                      {
+                        "maximum": 99999999999,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Min Amount"
+                  },
+                  "name": {
+                    "anyOf": [
+                      {
+                        "maxLength": 250,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Name"
+                  },
+                  "preset_amount": {
+                    "anyOf": [
+                      {
+                        "maximum": 99999999999,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Preset Amount"
+                  },
+                  "rotate_webhook_secret": {
+                    "default": false,
+                    "title": "Rotate Webhook Secret",
+                    "type": "boolean"
+                  },
+                  "success_url": {
+                    "anyOf": [
+                      {
+                        "maxLength": 2048,
+                        "pattern": "^https://[^\\s]+$",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Success Url"
+                  },
+                  "unit_amount": {
+                    "anyOf": [
+                      {
+                        "maximum": 99999999999,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Unit Amount"
+                  },
+                  "unit_amount_decimal": {
+                    "anyOf": [
+                      {
+                        "pattern": "^\\d{1,11}(\\.\\d{1,4})?$",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Unit Amount Decimal"
+                  },
+                  "upstream_credentials": {
+                    "anyOf": [
+                      {
+                        "items": {
+                          "anyOf": [
+                            {
+                              "discriminator": {
+                                "mapping": {
+                                  "basic": "#/components/schemas/X402BasicCredential",
+                                  "bearer": "#/components/schemas/X402BearerCredential",
+                                  "header": "#/components/schemas/X402HeaderCredential",
+                                  "query": "#/components/schemas/X402QueryCredential"
+                                },
+                                "propertyName": "type"
+                              },
+                              "oneOf": [
+                                {
+                                  "$ref": "#/components/schemas/X402BearerCredential"
+                                },
+                                {
+                                  "$ref": "#/components/schemas/X402HeaderCredential"
+                                },
+                                {
+                                  "$ref": "#/components/schemas/X402QueryCredential"
+                                },
+                                {
+                                  "$ref": "#/components/schemas/X402BasicCredential"
+                                }
+                              ]
+                            },
+                            {
+                              "$ref": "#/components/schemas/X402KeptCredential"
+                            }
+                          ]
+                        },
+                        "type": "array"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Upstream Credentials"
+                  },
+                  "upstream_url": {
+                    "anyOf": [
+                      {
+                        "maxLength": 2048,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Upstream Url"
+                  },
+                  "url": {
+                    "anyOf": [
+                      {
+                        "maxLength": 2048,
+                        "pattern": "^https://[^\\s]+$",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Url"
+                  },
+                  "variants": {
+                    "anyOf": [
+                      {
+                        "items": {
+                          "$ref": "#/components/schemas/CheckoutVariantInput"
+                        },
+                        "maxItems": 200,
+                        "type": "array"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Variants"
+                  },
+                  "webhook_url": {
+                    "anyOf": [
+                      {
+                        "maxLength": 2048,
+                        "pattern": "^https://[^\\s]+$",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Webhook Url"
+                  }
+                },
+                "title": "CheckoutProductUpdate",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutProductObject"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "The credential lacks the needed scope or role"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "No such object"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "The object's state does not allow this request"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too many requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "A dependency of this request is not available"
+          }
+        },
+        "summary": "Update a product",
+        "tags": [
+          "Checkout"
+        ]
+      }
+    },
+    "/v1/checkout/products/{product_id}/sync_tools": {
+      "post": {
+        "description": "Requires an API key with the `checkout` scope.",
+        "operationId": "sync_product_tools_v1_checkout_products__product_id__sync_tools_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "title": "Product Id",
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/HevnAccount"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutList_CheckoutMcpToolObject_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "The credential lacks the needed scope or role"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "No such object"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "The object's state does not allow this request"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too many requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "A dependency of this request is not available"
+          }
+        },
+        "summary": "List the upstream tools of an x402_mcp product that have no price",
+        "tags": [
+          "Checkout"
+        ]
+      }
+    },
+    "/v1/checkout/sessions": {
+      "get": {
+        "description": "Requires an API key with the `checkout` scope.\n\nSessions of every product of the kinds the account may use, newest first, paged with `starting_after`/`ending_before`. Filter with `product`, `status`, `payment_status`, `payment_method`, `period` (`7d`, `30d`, `all`) or `created[gte]`/`created[lt]` (unix seconds), and `q`: a case-insensitive search over `customer_email` and `client_reference_id` (substring) and `tx_hash` (prefix). `include[]=total_count` adds the number of sessions that match the filters.",
+        "operationId": "list_sessions_v1_checkout_sessions_get",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/HevnAccount"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutCountedList_CheckoutSessionObject_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "The credential lacks the needed scope or role"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "No such object"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "The object's state does not allow this request"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too many requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "A dependency of this request is not available"
+          }
+        },
+        "summary": "List checkout sessions",
+        "tags": [
+          "Checkout"
+        ]
+      },
+      "post": {
+        "description": "Requires an API key with the `checkout` scope.\n\nOpens a crypto checkout session for a `payment_link` product. The buyer pays at `url`. A product without `unit_amount` takes `amount` in cents. Sessions expire after 24 hours unless `expires_at` is earlier. `success_url` and `cancel_url` replace the product's for this session only. In either URL, the session's or the product's, `{CHECKOUT_SESSION_ID}` is replaced with the session id when the buyer is sent there. Send `Idempotency-Key` to retry safely: the same key with the same parameters returns the first session.",
+        "operationId": "create_session_v1_checkout_sessions_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/HevnAccount"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "amount": {
+                    "anyOf": [
+                      {
+                        "maximum": 99999999999,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Amount"
+                  },
+                  "cancel_url": {
+                    "anyOf": [
+                      {
+                        "maxLength": 2048,
+                        "pattern": "^https://[^\\s]+$",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Cancel Url"
+                  },
+                  "client_reference_id": {
+                    "anyOf": [
+                      {
+                        "maxLength": 200,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Client Reference Id"
+                  },
+                  "customer_email": {
+                    "anyOf": [
+                      {
+                        "format": "email",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Customer Email"
+                  },
+                  "expand": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 4,
+                    "title": "Expand",
+                    "type": "array"
+                  },
+                  "expires_at": {
+                    "anyOf": [
+                      {
+                        "maximum": 4102444800,
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Expires At"
+                  },
+                  "metadata": {
+                    "additionalProperties": {
+                      "maxLength": 500,
+                      "type": "string"
+                    },
+                    "propertyNames": {
+                      "maxLength": 40,
+                      "minLength": 1
+                    },
+                    "title": "Metadata",
+                    "type": "object"
+                  },
+                  "product": {
+                    "maxLength": 64,
+                    "minLength": 1,
+                    "title": "Product",
+                    "type": "string"
+                  },
+                  "quantity": {
+                    "default": 1,
+                    "maximum": 1000,
+                    "minimum": 1,
+                    "title": "Quantity",
+                    "type": "integer"
+                  },
+                  "success_url": {
+                    "anyOf": [
+                      {
+                        "maxLength": 2048,
+                        "pattern": "^https://[^\\s]+$",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Success Url"
+                  }
+                },
+                "required": [
+                  "product"
+                ],
+                "title": "CheckoutSessionCreate",
+                "type": "object"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "amount": {
+                    "anyOf": [
+                      {
+                        "maximum": 99999999999,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Amount"
+                  },
+                  "cancel_url": {
+                    "anyOf": [
+                      {
+                        "maxLength": 2048,
+                        "pattern": "^https://[^\\s]+$",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Cancel Url"
+                  },
+                  "client_reference_id": {
+                    "anyOf": [
+                      {
+                        "maxLength": 200,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Client Reference Id"
+                  },
+                  "customer_email": {
+                    "anyOf": [
+                      {
+                        "format": "email",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Customer Email"
+                  },
+                  "expand": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 4,
+                    "title": "Expand",
+                    "type": "array"
+                  },
+                  "expires_at": {
+                    "anyOf": [
+                      {
+                        "maximum": 4102444800,
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Expires At"
+                  },
+                  "metadata": {
+                    "additionalProperties": {
+                      "maxLength": 500,
+                      "type": "string"
+                    },
+                    "propertyNames": {
+                      "maxLength": 40,
+                      "minLength": 1
+                    },
+                    "title": "Metadata",
+                    "type": "object"
+                  },
+                  "product": {
+                    "maxLength": 64,
+                    "minLength": 1,
+                    "title": "Product",
+                    "type": "string"
+                  },
+                  "quantity": {
+                    "default": 1,
+                    "maximum": 1000,
+                    "minimum": 1,
+                    "title": "Quantity",
+                    "type": "integer"
+                  },
+                  "success_url": {
+                    "anyOf": [
+                      {
+                        "maxLength": 2048,
+                        "pattern": "^https://[^\\s]+$",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Success Url"
+                  }
+                },
+                "required": [
+                  "product"
+                ],
+                "title": "CheckoutSessionCreate",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutSessionObject"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "The credential lacks the needed scope or role"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "No such object"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "The object's state does not allow this request"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too many requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "A dependency of this request is not available"
+          }
+        },
+        "summary": "Create a checkout session",
+        "tags": [
+          "Checkout"
+        ]
+      }
+    },
+    "/v1/checkout/sessions/export": {
+      "get": {
+        "description": "Requires an API key with the `checkout` scope.\n\nThe sessions `GET /v1/checkout/sessions` would list for the same filters, newest first, as a CSV file in the transactions export format, up to 10,000 rows. Limited to 10 exports a minute per account.",
+        "operationId": "export_sessions_v1_checkout_sessions_export_get",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/HevnAccount"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/csv": {}
+            },
+            "description": "The CSV file"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "The credential lacks the needed scope or role"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "No such object"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "The object's state does not allow this request"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too many requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "A dependency of this request is not available"
+          }
+        },
+        "summary": "Export checkout sessions as CSV",
+        "tags": [
+          "Checkout"
+        ]
+      }
+    },
+    "/v1/checkout/sessions/{session_id}": {
+      "get": {
+        "description": "Requires an API key with the `checkout` scope.",
+        "operationId": "get_session_v1_checkout_sessions__session_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/HevnAccount"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutSessionObject"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "The credential lacks the needed scope or role"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "No such object"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "The object's state does not allow this request"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too many requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "A dependency of this request is not available"
+          }
+        },
+        "summary": "Retrieve a checkout session",
+        "tags": [
+          "Checkout"
+        ]
+      }
+    },
+    "/v1/checkout/sessions/{session_id}/expire": {
+      "post": {
+        "description": "Requires an API key with the `checkout` scope.\n\nCloses an open session that has no payment in flight and sends `checkout.session.expired`.",
+        "operationId": "expire_session_v1_checkout_sessions__session_id__expire_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/HevnAccount"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutSessionObject"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "The credential lacks the needed scope or role"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "No such object"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "The object's state does not allow this request"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too many requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "A dependency of this request is not available"
+          }
+        },
+        "summary": "Expire a checkout session",
+        "tags": [
+          "Checkout"
+        ]
+      }
+    },
+    "/v1/checkout/stats": {
+      "get": {
+        "description": "Requires an API key with the `checkout` scope.\n\nRevenue, paid and started sessions, conversion and a zero-filled revenue-per-day series for the account, computed in one query. Filter with `period` (`7d`, `30d`, `all`; whole UTC days ending today) or `created[gte]`/`created[lt]` (unix seconds), `product` and `payment_method`. Revenue, `paid_count` and `daily` count sessions by the time they were paid; `started_count`, `status_counts` and `conversion` count sessions created in the window. `active_products` and `total_products` cover every product of the kinds the account may use.",
+        "operationId": "get_stats_v1_checkout_stats_get",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/HevnAccount"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutStatsObject"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "The credential lacks the needed scope or role"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "No such object"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "The object's state does not allow this request"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too many requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
+                }
+              }
+            },
+            "description": "A dependency of this request is not available"
+          }
+        },
+        "summary": "Retrieve checkout stats",
+        "tags": [
+          "Checkout"
+        ]
+      }
+    }
+  },
+  "security": [
+    {
+      "hevnApiKey": []
+    }
+  ],
+  "servers": [
+    {
+      "url": "https://api.hevn.finance"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Checkout"
+    }
+  ]
+}

@@ -1,0 +1,193 @@
+---
+title: "Merchant API quickstart: take a crypto payment"
+sidebarTitle: "Quickstart"
+description: "Create a checkout API key, a product and a checkout session, send the buyer to the pay page, then confirm the payment from your backend."
+---
+
+This guide takes one payment for a fixed-price product and confirms it on your backend. First create an API key with only the `checkout` scope in the HEVN app.
+
+The examples read the key from `HEVN_API_KEY`. Amounts are in cents: `2500` is 25.00 USD.
+
+## Create a key
+
+In the HEVN app open **Settings → Developers**, then API keys, Create key. Turn on Checkout as the only permission and pick the account that sells. The steps and options are in [API keys](/merchant/api-keys).
+
+## Create a product
+
+Call `POST /v1/checkout/products` with a price, a `success_url` and a `webhook_url`. Put `{CHECKOUT_SESSION_ID}` in `success_url`: the pay page replaces it with the session id when it sends the buyer back.
+
+<CodeGroup>
+
+```bash cURL
+curl https://api.hevn.finance/v1/checkout/products \
+  -H "Authorization: Bearer $HEVN_API_KEY" \
+  -d name="Pro plan, 1 month" \
+  -d unit_amount=2500 \
+  --data-urlencode success_url="https://example.com/thanks?session_id={CHECKOUT_SESSION_ID}" \
+  -d webhook_url="https://example.com/hevn/webhook"
+```
+
+```python Python
+import os
+import requests
+
+API = "https://api.hevn.finance/v1/checkout"
+HEADERS = {"Authorization": f"Bearer {os.environ['HEVN_API_KEY']}"}
+
+product = requests.post(
+    f"{API}/products",
+    headers=HEADERS,
+    json={
+        "name": "Pro plan, 1 month",
+        "unit_amount": 2500,
+        "success_url": "https://example.com/thanks?session_id={CHECKOUT_SESSION_ID}",
+        "webhook_url": "https://example.com/hevn/webhook",
+    },
+    timeout=30,
+).json()
+```
+
+```javascript Node
+const API = "https://api.hevn.finance/v1/checkout";
+const headers = {
+  Authorization: `Bearer ${process.env.HEVN_API_KEY}`,
+  "Content-Type": "application/json",
+};
+
+const product = await fetch(`${API}/products`, {
+  method: "POST",
+  headers,
+  body: JSON.stringify({
+    name: "Pro plan, 1 month",
+    unit_amount: 2500,
+    success_url: "https://example.com/thanks?session_id={CHECKOUT_SESSION_ID}",
+    webhook_url: "https://example.com/hevn/webhook",
+  }),
+}).then((response) => response.json());
+```
+
+</CodeGroup>
+
+```json Response
+{
+  "id": "prod_5f0c2a9e4b7d4c1f9a3e8b6d2c1a0f99",
+  "object": "product",
+  "kind": "payment_link",
+  "slug": "3fa9c2d81b7e",
+  "unit_amount": 2500,
+  "currency": "usd",
+  "payment_link_url": "https://app.gethevn.com/pay/3fa9c2d81b7e",
+  "webhook_url": "https://example.com/hevn/webhook",
+  "webhook_secret": "whsec_…",
+  "active": true
+}
+```
+
+Store `webhook_secret` now. The API returns it once. Fields are on [Create a product](/merchant/reference/checkout/create-a-product).
+
+## Share the link or open a session
+
+Anyone can pay at `payment_link_url`. To tie a payment to an order of yours, create a session per order with `POST /v1/checkout/sessions` and your order id in `client_reference_id`.
+
+A session can take its own `success_url` and `cancel_url`. They replace the product's for that session only.
+
+<CodeGroup>
+
+```bash cURL
+curl https://api.hevn.finance/v1/checkout/sessions \
+  -H "Authorization: Bearer $HEVN_API_KEY" \
+  -H "Idempotency-Key: order-1042" \
+  -d product=prod_5f0c2a9e4b7d4c1f9a3e8b6d2c1a0f99 \
+  -d client_reference_id=order-1042 \
+  -d customer_email=buyer@example.com \
+  -d cancel_url="https://example.com/cart/order-1042"
+```
+
+```python Python
+session = requests.post(
+    f"{API}/sessions",
+    headers={**HEADERS, "Idempotency-Key": "order-1042"},
+    json={
+        "product": product["id"],
+        "client_reference_id": "order-1042",
+        "customer_email": "buyer@example.com",
+        "cancel_url": "https://example.com/cart/order-1042",
+    },
+    timeout=30,
+).json()
+```
+
+```javascript Node
+const session = await fetch(`${API}/sessions`, {
+  method: "POST",
+  headers: { ...headers, "Idempotency-Key": "order-1042" },
+  body: JSON.stringify({
+    product: product.id,
+    client_reference_id: "order-1042",
+    customer_email: "buyer@example.com",
+    cancel_url: "https://example.com/cart/order-1042",
+  }),
+}).then((response) => response.json());
+```
+
+</CodeGroup>
+
+```json Response
+{
+  "id": "cs_8d1e7b2c4a5f4e3d9c0b1a2f3e4d5c6b",
+  "object": "checkout.session",
+  "url": "https://app.gethevn.com/pay/cs_8d1e7b2c4a5f4e3d9c0b1a2f3e4d5c6b",
+  "status": "open",
+  "payment_status": "unpaid",
+  "amount_total": 2500,
+  "client_reference_id": "order-1042",
+  "success_url": "https://example.com/thanks?session_id={CHECKOUT_SESSION_ID}",
+  "cancel_url": "https://example.com/cart/order-1042",
+  "expires_at": 1797375079
+}
+```
+
+Save the session `id` with your order, then redirect the buyer to `url`. Fields are on [Create a checkout session](/merchant/reference/checkout/create-a-checkout-session).
+
+## Receive the webhook
+
+When the payment arrives, HEVN posts `checkout.session.completed` to your `webhook_url`. Check the `Hevn-Signature` header against the raw body, as shown in [Webhooks](/merchant/webhooks#verify-the-signature).
+
+## Confirm and fulfil
+
+When the buyer returns to `https://example.com/thanks?session_id=cs_…`, or a webhook arrives, read the session with `GET /v1/checkout/sessions/{session_id}`. Fulfil only when the id matches an order you stored and `payment_status` is `paid`.
+
+<CodeGroup>
+
+```bash cURL
+curl https://api.hevn.finance/v1/checkout/sessions/cs_8d1e7b2c4a5f4e3d9c0b1a2f3e4d5c6b \
+  -H "Authorization: Bearer $HEVN_API_KEY"
+```
+
+```python Python
+current = requests.get(f"{API}/sessions/{session['id']}", headers=HEADERS, timeout=30).json()
+paid = current["payment_status"] == "paid" and current["amount_total"] == 2500
+```
+
+```javascript Node
+const current = await fetch(`${API}/sessions/${session.id}`, { headers }).then((response) => response.json());
+const paid = current.payment_status === "paid" && current.amount_total === 2500;
+```
+
+</CodeGroup>
+
+```json Response
+{
+  "id": "cs_8d1e7b2c4a5f4e3d9c0b1a2f3e4d5c6b",
+  "status": "complete",
+  "payment_status": "paid",
+  "amount_total": 2500,
+  "amount_received": 2500,
+  "client_reference_id": "order-1042",
+  "tx_hash": "0x4b1c…"
+}
+```
+
+Anyone can open `success_url` with any session id, so do not fulfil on the redirect alone. The full check is in [Verify payments](/merchant/verify-payments).
+
+<Card title="Next: Verify payments" href="/merchant/verify-payments" />

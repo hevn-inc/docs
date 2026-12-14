@@ -1,0 +1,103 @@
+---
+title: "Checkout products, payment links and sessions"
+sidebarTitle: "Products and sessions"
+description: "Prices in cents, fixed or buyer-chosen amounts, payment link URLs, session lifetime and statuses, redirects, idempotency and what happens on a short payment."
+---
+
+A product is what you sell, and a checkout session is one attempt by one buyer to pay for it. Create a product with `POST /v1/checkout/products`, then a session per order with `POST /v1/checkout/sessions`.
+
+In the HEVN app the same products are under **Settings → Checkout**, with Products, Links, Payments and Integration tabs.
+
+## Prices
+
+Amounts are integers in US cents. Only `usd` is accepted as `currency`.
+
+| Pricing | Fields on the product | The session amount |
+| --- | --- | --- |
+| Fixed | `unit_amount`, or `unit_amount_decimal` as a string of whole cents | `unit_amount` × `quantity` |
+| Buyer chooses | No `unit_amount`. Optional `min_amount`, `max_amount`, and `preset_amount` to prefill the pay page | `amount` on the session, within the bounds. `quantity` stays 1 |
+
+A payment link costs whole cents. `min_amount`, `max_amount` and `preset_amount` with a `unit_amount` return `400 amount_invalid`.
+
+`completed_sessions_limit` caps the number of paid sessions. At the cap, a new session returns `400 product_sold_out`.
+
+## Payment link URLs
+
+Each product has a `slug` and a `payment_link_url` built from it. Pass your own `slug` (3 to 64 characters, lowercase letters, digits and hyphens, starting with a letter or digit) or let HEVN pick a random one.
+
+A slug is unique across all HEVN products and stays reserved after the product is deleted. A taken slug returns `409 slug_taken`.
+
+A buyer who opens `payment_link_url` starts a session on the pay page, and that session has no order id of yours. Create sessions from your backend when you need to match payments to orders.
+
+## Sessions
+
+`POST /v1/checkout/sessions` takes `product`, `client_reference_id` (up to 200 characters), `customer_email`, `metadata`, `quantity`, `success_url`, `cancel_url` and, for a buyer-chosen price, `amount`. The response `url` is the pay page for this session.
+
+| Field | Rule |
+| --- | --- |
+| `expires_at` | Unix seconds, from 30 minutes to 24 hours ahead. Default 24 hours |
+| `metadata` | Up to 50 keys of 40 characters, values up to 500 characters. Returned in the API and webhooks, not shown to buyers |
+| `customer_email` | HEVN sends the buyer a receipt to it after a paid session |
+
+Close an open session early with `POST /v1/checkout/sessions/{session_id}/expire`. It returns `409 session_processing` while a payment is on its way, and `409 quote_active` while the buyer holds a payable quote. Retry an hour after that quote lapses.
+
+## Statuses
+
+A session has two fields. `status` tells whether it is still open, and `payment_status` whether you were paid.
+
+| `status` | `payment_status` | Meaning | Next |
+| --- | --- | --- | --- |
+| `open` | `unpaid` | Waiting for the buyer, or a payment is on its way | Wait for a webhook or poll |
+| `complete` | `paid` | The full amount arrived in your main wallet | Fulfil the order |
+| `complete` | `unpaid` | The payment failed or arrived short. `payment_intent.last_payment_error` has the reason | Do not fulfil. Contact the buyer |
+| `expired` | `unpaid` | No payment arrived before `expires_at`, or you expired it | Create a new session if the buyer returns |
+
+Expand `payment_intent` with `expand[]=payment_intent` to read `status` (`succeeded`, `processing`, `canceled`, `requires_payment_method`), `amount_received` and `last_payment_error`.
+
+## Short and extra payments
+
+| Case | Result |
+| --- | --- |
+| More than the amount arrives | `paid`. `amount_received` shows what arrived, and the difference stays in your main wallet |
+| Less than the amount arrives | `complete` and `unpaid`, event `payment_intent.payment_failed`. What arrived stays in your main wallet |
+| The cross-chain route fails | `complete` and `unpaid`, event `payment_intent.payment_failed` |
+| A payment arrives after the session expired | The session stays `expired` and no event is sent. Contact HEVN support with the session id |
+
+HEVN has no refund operation. To return money to a buyer, send a payout from your account.
+
+## Redirects
+
+After a paid session the pay page sends the buyer to `success_url`. Before payment it shows a link back to `cancel_url`. Both are https URLs up to 2,048 characters.
+
+| Set on | Applies to |
+| --- | --- |
+| The product | Every session of the product, including sessions a buyer opens at `payment_link_url` |
+| `POST /v1/checkout/sessions` | That session only. Replaces the product's URL |
+
+Put `{CHECKOUT_SESSION_ID}` in either URL, for example `https://example.com/thanks?session_id={CHECKOUT_SESSION_ID}`. The token is case-sensitive. The encoded form `%7BCHECKOUT_SESSION_ID%7D` works too.
+
+| Where the URL appears | `{CHECKOUT_SESSION_ID}` |
+| --- | --- |
+| The pay page redirect and the cancel link of a session | Replaced with the session id, `cs_…` |
+| The pay page before a session exists, for example a sold-out link | Removed. `?session_id={CHECKOUT_SESSION_ID}` becomes `?session_id=` |
+| Products, sessions and events in the API | Kept as you wrote it. A session returns its own URL, or the product's |
+
+Only your API key can set a session's URLs. The pay page refuses them from a buyer.
+
+On return, read the id from the query and look the session up with `GET /v1/checkout/sessions/{session_id}` on your backend. Anyone can open `success_url` with any id, so do not fulfil on the redirect. See [Verify payments](/merchant/verify-payments).
+
+## Idempotency
+
+Send `Idempotency-Key` (1 to 128 characters of letters, digits and `._:-`) on `POST /v1/checkout/sessions`. A retry with the same key and parameters returns the first session.
+
+The same key with other parameters returns `400 idempotency_key_reused`. A retry while the first request is still running returns `409 idempotency_key_reused`.
+
+## Lists
+
+Lists return `{ "object": "list", "data": [...], "has_more": ... }`, newest first, `limit` 1 to 100 (default 10). Page with `starting_after` or `ending_before` set to an id from the current page.
+
+`GET /v1/checkout/sessions` filters by `product`, `status`, `payment_status`, `payment_method`, `period` (`7d`, `30d`, `all`), `created[gte]` and `created[lt]`, and `q`. `q` matches `customer_email`, `client_reference_id` and the start of `tx_hash`. Add `include[]=total_count` for the number of matches.
+
+`expand[]` on a session returns `product` or `payment_intent` as an object instead of an id. In a list use `expand[]=data.product`.
+
+<Card title="Next: Webhooks" href="/merchant/webhooks" />

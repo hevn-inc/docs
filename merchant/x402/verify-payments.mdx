@@ -1,0 +1,76 @@
+---
+title: "Verify paid MCP tool calls of the x402 Paywall"
+sidebarTitle: "Verify paid calls"
+description: "Find each paid tool call as a checkout session with payment_method x402, read its status and tx hash with a checkout key, get webhooks, and check it on chain."
+---
+
+Each paid tool call is a checkout session with `payment_method: "x402"`. List them with `GET /v1/checkout/sessions?payment_method=x402` and a key that has the `checkout` scope.
+
+## Paid calls
+
+| Field | Value |
+| --- | --- |
+| `product` | The `x402_mcp` product |
+| `mcp_method` | The tool name |
+| `amount_total`, `amount_total_decimal` | The tool price in cents. `amount_total` is `null` below one cent |
+| `tx_hash` | The Base transaction of the USDC transfer |
+| `url`, `customer_email`, `client_reference_id` | `null`. A paid call has no pay page or buyer details |
+
+| `status` | `payment_status` | Meaning | Next |
+| --- | --- | --- | --- |
+| `open` | `unpaid` | The payment was verified and the call is running, or settlement is not confirmed yet | Read again later. A `tx_hash` may already be set |
+| `complete` | `paid` | Settled. USDC is in your main wallet | n/a |
+| `complete` | `unpaid` | Nothing was charged: a tool error, a timeout, or a failed settlement. `payment_intent.last_payment_error.message` has the reason | n/a |
+
+A call refused before verification, such as a missing or invalid payment, creates no session.
+
+In the HEVN app a paid call appears in your transactions as `Paid tool “<tool>”`, with the link name below it.
+
+## Read one call
+
+Your server receives no payment header, so a tool call does not tell you its session id. Find a session by the transaction hash from the agent's `PAYMENT-RESPONSE`, with `q`:
+
+<CodeGroup>
+
+```bash cURL
+curl -G https://api.hevn.finance/v1/checkout/sessions \
+  -H "Authorization: Bearer $HEVN_API_KEY" \
+  -d payment_method=x402 \
+  -d q=0x4b1c9e
+```
+
+```python Python
+import os
+import requests
+
+API = "https://api.hevn.finance/v1/checkout"
+HEADERS = {"Authorization": f"Bearer {os.environ['HEVN_API_KEY']}"}
+
+sessions = requests.get(
+    f"{API}/sessions",
+    headers=HEADERS,
+    params={"payment_method": "x402", "q": "0x4b1c9e"},
+    timeout=30,
+).json()["data"]
+```
+
+```javascript Node
+const API = "https://api.hevn.finance/v1/checkout";
+const headers = { Authorization: `Bearer ${process.env.HEVN_API_KEY}` };
+const params = new URLSearchParams({ payment_method: "x402", q: "0x4b1c9e" });
+const { data: sessions } = await fetch(`${API}/sessions?${params}`, { headers }).then((response) => response.json());
+```
+
+</CodeGroup>
+
+Then read a single session with `GET /v1/checkout/sessions/{session_id}` and check `payment_status: "paid"`, `product`, `mcp_method` and `amount_total_decimal`.
+
+## Webhooks
+
+Set `webhook_url` on the `x402_mcp` product to receive events for its paid calls. A settled call sends `checkout.session.completed` and `payment_intent.succeeded`. A call that was verified and then not charged sends `payment_intent.payment_failed`.
+
+Signature, retries and the secret work as in [Webhooks](/merchant/webhooks). Without `webhook_url`, no events are kept for paid calls. The sessions list is then the record.
+
+## Check on chain
+
+A settled call is a USDC `Transfer` on Base from the payer to your main wallet, for `amount` from the price. Open `tx_hash` on a Base block explorer, or read the transaction receipt from a Base node, and check the USDC contract, the `to` address and the value.

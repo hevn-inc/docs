@@ -1,0 +1,191 @@
+---
+title: "Set up the x402 MCP Paywall for your server"
+sidebarTitle: "Set up the paywall"
+description: "Wrap your MCP server in the app or through the API: check the server, price its tools, set the credential HEVN sends, then pause, update or delete the link."
+---
+
+An `x402_mcp` product holds your server URL, the credential HEVN sends to it and a price per tool. Check your server with `POST /v1/checkout/products/check`, then create the product with `POST /v1/checkout/products`.
+
+Your server must speak MCP over Streamable HTTP at an `https` URL on port 443 or 8443, on a host that resolves to public addresses.
+
+## In the app
+
+Open **Settings → MCP Paywall** in the app and choose Wrap an MCP, or open `https://app.gethevn.com/x402` and sign in. The steps are Connect your MCP server, Price your tools and Name your link. When the feature is off, the page says "MCP Paywall isn't available for your account yet".
+
+The link's page has Pause link and Delete link. It also lists new tools found on your server, which stay off until you price them.
+
+## Protect your server
+
+HEVN calls your server with the credential you set. Calls that reach your server without the paywall are not paid, so require that credential on your server and keep the URL private.
+
+HEVN sends your server no payment proof. Your server sees `Content-Type`, `Accept`, `Mcp-Session-Id`, `MCP-Protocol-Version`, `User-Agent: HEVN-x402-proxy/1` and your credential.
+
+| `type` | Fields | Sent as |
+| --- | --- | --- |
+| `bearer` | `token` | `Authorization: Bearer <token>` |
+| `header` | `name`, `value` | A header of your choice, such as `X-Api-Key` |
+| `query` | `name`, `value` | A query parameter |
+| `basic` | `username`, `password` | `Authorization: Basic …` |
+
+Up to 10 credentials. Use one of `bearer` or `basic` for `Authorization`. Do not put a secret in `upstream_url`: a query parameter that looks like one returns `400 upstream_secret_in_url`.
+
+## Check the server
+
+`POST /v1/checkout/products/check` runs `initialize` and `tools/list` against your server and returns its tools. It stores nothing.
+
+<CodeGroup>
+
+```bash cURL
+curl https://api.hevn.finance/v1/checkout/products/check \
+  -H "Authorization: Bearer $HEVN_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "upstream_url": "https://mcp.example.com/mcp",
+    "upstream_credentials": [{ "type": "bearer", "token": "'"$UPSTREAM_TOKEN"'" }]
+  }'
+```
+
+```python Python
+import os
+import requests
+
+API = "https://api.hevn.finance/v1/checkout"
+HEADERS = {"Authorization": f"Bearer {os.environ['HEVN_API_KEY']}"}
+UPSTREAM = {
+    "upstream_url": "https://mcp.example.com/mcp",
+    "upstream_credentials": [{"type": "bearer", "token": os.environ["UPSTREAM_TOKEN"]}],
+}
+
+check = requests.post(f"{API}/products/check", headers=HEADERS, json=UPSTREAM, timeout=90).json()
+```
+
+```javascript Node
+const API = "https://api.hevn.finance/v1/checkout";
+const headers = {
+  Authorization: `Bearer ${process.env.HEVN_API_KEY}`,
+  "Content-Type": "application/json",
+};
+const upstream = {
+  upstream_url: "https://mcp.example.com/mcp",
+  upstream_credentials: [{ type: "bearer", token: process.env.UPSTREAM_TOKEN }],
+};
+
+const check = await fetch(`${API}/products/check`, {
+  method: "POST",
+  headers,
+  body: JSON.stringify(upstream),
+}).then((response) => response.json());
+```
+
+</CodeGroup>
+
+```json Response
+{
+  "object": "mcp_check",
+  "domain": "mcp.example.com",
+  "tools": [
+    { "object": "mcp_tool", "name": "search", "description": "Search the archive", "input_schema": { "type": "object" } }
+  ]
+}
+```
+
+## Create the product
+
+Send `kind: "x402_mcp"`, a `name`, a `slug`, the server and `variants`, one item per priced tool. `method` is the tool name. The price is in cents: `unit_amount` as an integer, or `unit_amount_decimal` for a fraction of a cent.
+
+<CodeGroup>
+
+```bash cURL
+curl https://api.hevn.finance/v1/checkout/products \
+  -H "Authorization: Bearer $HEVN_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "kind": "x402_mcp",
+    "name": "Archive search",
+    "slug": "archive-search",
+    "upstream_url": "https://mcp.example.com/mcp",
+    "upstream_credentials": [{ "type": "bearer", "token": "'"$UPSTREAM_TOKEN"'" }],
+    "variants": [{ "method": "search", "unit_amount_decimal": "0.5", "description": "One search" }]
+  }'
+```
+
+```python Python
+product = requests.post(
+    f"{API}/products",
+    headers=HEADERS,
+    json={
+        "kind": "x402_mcp",
+        "name": "Archive search",
+        "slug": "archive-search",
+        **UPSTREAM,
+        "variants": [{"method": "search", "unit_amount_decimal": "0.5", "description": "One search"}],
+    },
+    timeout=90,
+).json()
+```
+
+```javascript Node
+const product = await fetch(`${API}/products`, {
+  method: "POST",
+  headers,
+  body: JSON.stringify({
+    kind: "x402_mcp",
+    name: "Archive search",
+    slug: "archive-search",
+    ...upstream,
+    variants: [{ method: "search", unit_amount_decimal: "0.5", description: "One search" }],
+  }),
+}).then((response) => response.json());
+```
+
+</CodeGroup>
+
+```json Response
+{
+  "id": "prod_9a8b7c6d5e4f40312a2b3c4d5e6f7a8b",
+  "object": "product",
+  "kind": "x402_mcp",
+  "slug": "archive-search",
+  "x402_url": "https://x402.hevn.finance/archive-search",
+  "upstream_url": "https://mcp.example.com/mcp",
+  "upstream_credentials": [{ "type": "bearer", "token": "••••9f2c" }],
+  "variants": [{ "method": "search", "unit_amount": null, "unit_amount_decimal": "0.5", "description": "One search" }],
+  "active": true
+}
+```
+
+The slug is 3 to 40 characters of lowercase letters, digits and inner hyphens. It cannot look like a UUID or be a reserved word such as `api` or `pricing`. Fields are on [Create a product](/merchant/reference/checkout/create-a-product).
+
+## Change the product
+
+`POST /v1/checkout/products/{product_id}` updates the fields you send.
+
+| Change | Send |
+| --- | --- |
+| Prices or priced tools | The full `variants` list |
+| Credentials | The full `upstream_credentials` list. Keep a stored secret with `{ "type": "header", "name": "X-Api-Key", "keep": true }`, or `{ "type": "bearer", "keep": true }` |
+| Server on another host, port or scheme | `upstream_url` and a full new `upstream_credentials` list, else `400 credentials_required` |
+| Pause or resume | `active: false` or `active: true` |
+| Webhook | `webhook_url`. See [Verify paid calls](/merchant/x402/verify-payments#webhooks) |
+
+Responses show credentials masked: `••••` and the last 4 characters of a secret of 12 or more. Do not send a masked value back.
+
+`POST /v1/checkout/products/{product_id}/sync_tools` lists the tools on your server that have no price yet. `DELETE /v1/checkout/products/{product_id}` stops the URL at once. Its paid calls stay readable.
+
+## Errors
+
+Codes below are `400` with `param` set, unless noted.
+
+| Code | Meaning |
+| --- | --- |
+| `slug_invalid`, `slug_reserved`, `409 slug_taken` | Pick another slug |
+| `upstream_url_invalid`, `upstream_not_https`, `upstream_port_not_allowed`, `upstream_secret_in_url` | Fix `upstream_url` |
+| `upstream_address_blocked` | The host resolves to a private or reserved address |
+| `upstream_unreachable`, `upstream_timeout` | HEVN could not reach your server within 15 seconds |
+| `upstream_wrong_protocol` | The server did not answer `initialize` and `tools/list` as an MCP server |
+| `upstream_auth_rejected` | Your server answered `401` or `403`. Check the credential |
+| `credentials_invalid`, `credentials_required` | Fix `upstream_credentials` |
+| `403 x402_proxy_unavailable` | The `x402_proxy` feature is off for the account |
+| `503 secrets_unavailable` | Retry later |
+
+<Card title="Next: How agents pay" href="/merchant/x402/buyers" />

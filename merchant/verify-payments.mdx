@@ -1,0 +1,154 @@
+---
+title: "Verify checkout payments on your own backend"
+sidebarTitle: "Verify payments"
+description: "Confirm a checkout payment on your server with a checkout-only key: read the session by id, check status, amount, product and reference, then fulfil once."
+---
+
+Your backend confirms a payment by reading the session with `GET /v1/checkout/sessions/{session_id}` and checking its fields. Use a key with only the `checkout` scope, as described in [API keys](/merchant/api-keys).
+
+## What to trust
+
+| Signal | Use it for | Fulfil on it |
+| --- | --- | --- |
+| The buyer reaching `success_url` with a session id | Knowing which session to read | No. Anyone can open that URL with any id |
+| A webhook with a valid `Hevn-Signature` | Knowing when to check | No. Read the session first |
+| `GET /v1/checkout/sessions/{session_id}` with your key | The payment state | Yes |
+
+A valid signature proves the event comes from HEVN. Events can arrive late, twice or out of order, so read the session for its current state before you fulfil.
+
+## Flow
+
+1. Put `{CHECKOUT_SESSION_ID}` in `success_url`, as in [Redirects](/merchant/products-and-sessions#redirects).
+2. When you create a session, store its `id` with your order, and the expected `product` and `amount_total`.
+3. On `checkout.session.completed`, check the signature as in [Webhooks](/merchant/webhooks#verify-the-signature). When the buyer returns, read `session_id` from the query.
+4. Look up your order by that session id, read the session, then run the checks below.
+5. Fulfil in a transaction that records the session id, so a second event or a reload of the return page does not fulfil the order twice.
+
+Without a webhook, poll the session you stored every 30 to 60 seconds until `status` is no longer `open`. A payment on its way at `expires_at` keeps the session `open` until it settles. To catch up after downtime, list `GET /v1/checkout/sessions?payment_status=paid&created[gte]=<unix seconds>`.
+
+## Checks
+
+| Field | Expect |
+| --- | --- |
+| `id` | The session id you stored for this order |
+| `payment_status` | `paid`. `status` is then `complete` |
+| `product` | The product id you sold |
+| `amount_total` and `currency` | The amount you charged in cents, and `usd` |
+| `client_reference_id` | Your order id, when you set one |
+| `livemode` | `true` in production |
+| Your records | The session id is not fulfilled yet |
+
+`amount_received` can be larger than `amount_total` when the buyer sent more. It is not smaller on a `paid` session.
+
+## Confirm a payment
+
+<CodeGroup>
+
+```python Python
+import os
+import requests
+
+API = "https://api.hevn.finance/v1/checkout"
+HEADERS = {"Authorization": f"Bearer {os.environ['HEVN_API_KEY']}"}
+
+
+def confirm_payment(session_id: str, expected: dict) -> bool:
+    response = requests.get(f"{API}/sessions/{session_id}", headers=HEADERS, timeout=30)
+    response.raise_for_status()
+    session = response.json()
+    return (
+        session["id"] == session_id
+        and session["payment_status"] == "paid"
+        and session["product"] == expected["product"]
+        and session["currency"] == "usd"
+        and session["amount_total"] == expected["amount_total"]
+        and session["client_reference_id"] == expected.get("client_reference_id")
+        and session["livemode"] is True
+    )
+
+
+if confirm_payment("cs_8d1e7b2c4a5f4e3d9c0b1a2f3e4d5c6b", {
+    "product": "prod_5f0c2a9e4b7d4c1f9a3e8b6d2c1a0f99",
+    "amount_total": 2500,
+    "client_reference_id": "order-1042",
+}):
+    fulfil_once("cs_8d1e7b2c4a5f4e3d9c0b1a2f3e4d5c6b")
+```
+
+```javascript Node
+const API = "https://api.hevn.finance/v1/checkout";
+const headers = { Authorization: `Bearer ${process.env.HEVN_API_KEY}` };
+
+export async function confirmPayment(sessionId, expected) {
+  const response = await fetch(`${API}/sessions/${encodeURIComponent(sessionId)}`, { headers });
+  if (!response.ok) throw new Error(`HEVN returned ${response.status}`);
+  const session = await response.json();
+  return (
+    session.id === sessionId &&
+    session.payment_status === "paid" &&
+    session.product === expected.product &&
+    session.currency === "usd" &&
+    session.amount_total === expected.amount_total &&
+    session.client_reference_id === (expected.client_reference_id ?? null) &&
+    session.livemode === true
+  );
+}
+
+if (await confirmPayment("cs_8d1e7b2c4a5f4e3d9c0b1a2f3e4d5c6b", {
+  product: "prod_5f0c2a9e4b7d4c1f9a3e8b6d2c1a0f99",
+  amount_total: 2500,
+  client_reference_id: "order-1042",
+})) {
+  await fulfilOnce("cs_8d1e7b2c4a5f4e3d9c0b1a2f3e4d5c6b");
+}
+```
+
+</CodeGroup>
+
+`fulfil_once` and `fulfilOnce` are your code: they fulfil the order in a database transaction that records the session id, and do nothing when it is already recorded.
+
+A `404 resource_missing` means the id is not a session of the account your key acts for. Fields are on [Retrieve a checkout session](/merchant/reference/checkout/retrieve-a-checkout-session).
+
+## Handle the return
+
+The return page runs the same check as the webhook. An id with no order of yours is not a payment to fulfil.
+
+<CodeGroup>
+
+```python Python
+def on_return(session_id: str) -> str:
+    order = find_order_by_session_id(session_id)
+    if order is None:
+        return "unknown"
+    if confirm_payment(session_id, order["expected"]):
+        fulfil_once(session_id)
+        return "paid"
+    return "pending"
+```
+
+```javascript Node
+export async function onReturn(sessionId) {
+  const order = await findOrderBySessionId(sessionId);
+  if (!order) return "unknown";
+  if (await confirmPayment(sessionId, order.expected)) {
+    await fulfilOnce(sessionId);
+    return "paid";
+  }
+  return "pending";
+}
+```
+
+</CodeGroup>
+
+`find_order_by_session_id` and `findOrderBySessionId` read the session id you stored in step 2. Show "pending" while the session is `open`, and fulfil when the webhook arrives.
+
+A session a buyer opened at `payment_link_url` has no stored order. Check `payment_status`, `product`, `amount_total` and `livemode`, then record the session id when you fulfil.
+
+## Outcomes
+
+| `status` | `payment_status` | Meaning | Next |
+| --- | --- | --- | --- |
+| `open` | `unpaid` | The buyer has not paid, or the payment is on its way | Wait. Do not fulfil |
+| `complete` | `paid` | You were paid in full | Fulfil once |
+| `complete` | `unpaid` | Failed or short. With `expand[]=payment_intent`, `payment_intent.last_payment_error.message` says which | Do not fulfil. What arrived stays in your main wallet, so settle it with the buyer |
+| `expired` | `unpaid` | Closed without payment | Release the order. Create a new session if the buyer returns |

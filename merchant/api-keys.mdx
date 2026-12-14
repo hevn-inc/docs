@@ -1,0 +1,135 @@
+---
+title: "Checkout API keys, scope, rate limits, errors"
+sidebarTitle: "API keys"
+description: "Create a checkout-only API key, list its account ids for Hevn-Account, restrict it to your server IPs, and read the checkout rate limits and errors."
+---
+
+Every `/v1/checkout` call needs an API key with the `checkout` scope, sent as `Authorization: Bearer <key>`. Create the key in the HEVN app under **Settings → Developers**.
+
+## Checkout-only keys
+
+A key whose only scope is `checkout` reaches every `/v1/checkout` route and nothing else. It cannot call `/api/v1` or the MCP server, and cannot read balances or move money.
+
+Use a checkout-only key on the server that creates sessions and confirms payments. Give each server its own key so you can revoke one alone.
+
+<Note>
+Keys issued earlier with `checkout:read` or `checkout:write` keep working. New keys cannot take those scopes.
+</Note>
+
+## Create a key
+
+1. Open **Settings → Developers**, then API keys, and click Create key. In **Settings → Checkout**, the Integration tab has a Create API key button that opens the same form with Checkout already selected.
+2. Enter a Name: lowercase letters, digits and hyphens, up to 40 characters.
+3. In Permissions, keep Checkout as the only permission. Read is required for any other combination.
+4. In Accounts, choose the accounts the key can act for (1 to 50).
+5. In Allowed IPs (optional), list your server addresses or CIDR ranges, up to 20 entries. Empty allows any IP.
+6. Copy the key. The app shows it once.
+
+A key acts as you, within your team role on each account. A role that cannot change checkout gets `403 forbidden` on writes. You can hold at most 20 active keys.
+
+## Choose the account
+
+| Key | Without `Hevn-Account` | With `Hevn-Account` |
+| --- | --- | --- |
+| Holds your own account | Acts for your own account | Acts for the named account |
+| Holds one other account | Acts for that account | Acts for the named account |
+| Holds several accounts, not your own | `400 parameter_invalid`, `param` is `Hevn-Account` | Acts for the named account |
+
+`Hevn-Account` takes the account id, a UUID. An account the key does not hold returns `403 forbidden`.
+
+## Find account ids
+
+Call `GET /v1/checkout/accounts` with the key. It lists the accounts the key can act for, in the order you chose them.
+
+<CodeGroup>
+
+```bash cURL
+curl https://api.hevn.finance/v1/checkout/accounts \
+  -H "Authorization: Bearer $HEVN_API_KEY"
+```
+
+```python Python
+import os
+import requests
+
+accounts = requests.get(
+    "https://api.hevn.finance/v1/checkout/accounts",
+    headers={"Authorization": f"Bearer {os.environ['HEVN_API_KEY']}"},
+    timeout=30,
+).json()["data"]
+```
+
+```javascript Node
+const accounts = await fetch("https://api.hevn.finance/v1/checkout/accounts", {
+  headers: { Authorization: `Bearer ${process.env.HEVN_API_KEY}` },
+}).then((response) => response.json()).then((list) => list.data);
+```
+
+</CodeGroup>
+
+```json Response
+{
+  "object": "list",
+  "data": [
+    {
+      "id": "6f1c2b3a-4d5e-4f60-8a9b-0c1d2e3f4a5b",
+      "object": "account",
+      "name": "Example Shop",
+      "type": "business",
+      "default": true,
+      "features": { "checkout": true, "x402_proxy": false }
+    }
+  ],
+  "has_more": false,
+  "url": "/v1/checkout/accounts"
+}
+```
+
+| Field | Meaning |
+| --- | --- |
+| `id` | The value for `Hevn-Account` |
+| `type` | `individual` or `business` |
+| `default` | `true` on the account a call without `Hevn-Account` acts for. No account has it when the key holds several and not your own |
+| `features` | Whether the account has the `checkout` and `x402_proxy` features. See [Turn it on](/merchant/overview#turn-it-on) |
+
+The route ignores `Hevn-Account` and works with the features off. An account you can no longer reach, for example after your team seat is removed, is left out. Fields are on [List the accounts this caller can use](/merchant/reference/checkout/list-the-accounts-this-caller-can-use).
+
+## Lifetime and revoke
+
+A key expires 30 days after its last accepted call. Each accepted checkout call moves the expiry 30 days ahead, so a key in use does not expire.
+
+Revoke a key in the same API keys list with Revoke. Calls with it fail at once. To rotate, create the new key, deploy it, then revoke the old one.
+
+## Rate limits
+
+A request over a limit returns `429 rate_limited` with a `Retry-After` header in seconds.
+
+| Limit | Counted per | Routes |
+| --- | --- | --- |
+| 600 requests per minute | The key's creator, across their keys | Every authenticated call |
+| 10 exports per minute | Account | `GET /v1/checkout/sessions/export` |
+| 10 per minute and 200 per day | Account | `x402_mcp` create, update, `check` and `sync_tools` |
+
+## Errors
+
+Errors return `{ "error": { "type", "code", "message", "param" } }`. `param` names the field at fault, for example `variants[0][unit_amount]`.
+
+| Status and code | Meaning |
+| --- | --- |
+| `401 unauthenticated` | No `Authorization` header, or the key is unknown, revoked or expired |
+| `403 forbidden` | The key is not allowed from this IP, cannot act for the account, or the team role refuses the call |
+| `403 insufficient_scope` | The key has no `checkout` scope |
+| `403 checkout_unavailable` | The `checkout` feature is off for the account |
+| `403 x402_proxy_unavailable` | The `x402_proxy` feature is off for the account |
+| `400 parameter_invalid`, `parameter_missing`, `parameter_unknown` | A field is wrong, missing or not accepted |
+| `400 body_invalid` | The body is not JSON or form data |
+| `400 amount_invalid`, `currency_unsupported`, `product_inactive`, `product_sold_out`, `kind_unsupported` | The product cannot be sold this way |
+| `400 webhook_url_invalid`, `409 webhook_not_configured` | The webhook URL is refused, or missing for a resend |
+| `400 idempotency_key_invalid`, `idempotency_key_reused`, `409 idempotency_key_reused` | See [Idempotency](/merchant/products-and-sessions#idempotency) |
+| `404 resource_missing` | No such object in this account |
+| `409 slug_taken` | The slug is used or was used before |
+| `409 session_settled`, `session_processing`, `quote_active` | The session state does not allow the call |
+| `429 rate_limited` | Wait `Retry-After` seconds |
+| `503 secrets_unavailable` | Retry later |
+
+The `x402_mcp` codes are in [Set up the paywall](/merchant/x402/setup#errors).
