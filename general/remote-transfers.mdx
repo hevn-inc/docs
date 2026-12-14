@@ -25,7 +25,7 @@ A key has no scopes. It can call every remote transfer route.
 
 ## Create a key
 
-1. Open **Settings → Remote Transfers** in [the app](https://app.gethevn.com) and click **Create remote transfer key**.
+1. Open **Settings → Developers** in [the app](https://app.gethevn.com) and click **Create key** in the Remote transfers block.
 2. Enter a name and a spending limit (an amount and a period).
 3. Confirm. HEVN issues the key, and your wallet signs a spend permission for the key's spender wallet with the limit you set.
 4. Copy the key. HEVN cannot show it again.
@@ -50,7 +50,7 @@ Remote transfer routes take a remote transfer key in `X-Api-Key` and return came
 
 ```bash
 export HEVN_RT="https://api.hevn.finance/api/v1/remote_spend_limit"
-export HEVN_RT_KEY="rsl_…"   # from Settings → Remote Transfers, shown once
+export HEVN_RT_KEY="rsl_…"   # from Settings → Developers, shown once
 ```
 
 Only `POST /api/v1/mcp/transfer_to_user` also exists under the `/api/v1/mcp` prefix. A remote transfer key is not accepted on other `/api/v1` routes, and an [API key](/developers/authentication#api-keys) is not accepted here.

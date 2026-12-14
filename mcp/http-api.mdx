@@ -24,7 +24,7 @@ The base URL is `https://api.hevn.finance/mcp/v1`.
 
 ## Authentication
 
-Send an API key, or an access token issued to an MCP OAuth client, as `Authorization: Bearer <credential>`. For a server integration use an API key. It is the key that calls `/api/v1`, created in the app under **Settings → Agent Controls → API keys**.
+Send an API key, or an access token issued to an MCP OAuth client, as `Authorization: Bearer <credential>`. For a server integration use an API key. It is the key that calls `/api/v1`, created in the app under **Settings → Developers → API keys**.
 
 The key needs the scopes in the **Access** line of the tool. `user:read` is always on. A request with no valid credential returns `401 unauthenticated` with a `WWW-Authenticate` header.
 

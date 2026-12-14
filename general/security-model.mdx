@@ -32,7 +32,7 @@ After the holder enrolls [wallet MFA](https://docs.privy.io/authentication/user-
 
 ## API keys
 
-An API key lets a backend call `/api/v1` as the person who created it. The holder creates it under **Settings → Agent Controls → API keys** and chooses what it can do.
+An API key lets a backend call `/api/v1` as the person who created it. The holder creates it under **Settings → Developers → API keys** and chooses what it can do.
 
 | Control | Value |
 | --- | --- |
@@ -91,7 +91,7 @@ A compromised backend can delay or drop this data. A substituted address or acco
 | The HEVN backend is compromised or offline | Invoices, contacts and account details can be read and changed. No wallet operation can be signed. | Sign through Privy or with an exported key. |
 | A remote transfer key leaks, or the backend is compromised while you have one | Spending through the key, up to its onchain allowance for the current period. The owner key is not exposed. | Delete the key in the app, which revokes its spend permission onchain. |
 | The backend shows a false payout or payin address | You could sign a transfer to an attacker. The app rejects an address that fails signature verification. | Verify a large transfer's destination through another channel. |
-| An API key leaks | Reads and writes within its scopes and accounts, from its allowed IPs if set. It cannot move money. | Revoke the key under **Settings → Agent Controls → API keys**. |
+| An API key leaks | Reads and writes within its scopes and accounts, from its allowed IPs if set. It cannot move money. | Revoke the key under **Settings → Developers → API keys**. |
 | A signing key and its API key leak together | Payout and swap funding from your own wallet, from the allowed IP addresses and within dual approval if you use it. | Remove the signing key, which stops it at once. |
 | A JWT leaks | Data can be read and metadata edited. The JWT cannot spend. | n/a |
 | Your email is compromised | Without wallet MFA, the attacker can unlock the wallet. With wallet MFA, each key operation also needs your passkey or OTP code. | Enroll wallet MFA. |

@@ -3,7 +3,7 @@ title: "Permissions and access"
 description: "What each HEVN MCP permission allows, which accounts an assistant sees, and how to disconnect it."
 ---
 
-A connection gives one AI tool a set of permissions on the HEVN accounts you choose. You approve both on the HEVN consent screen and manage them later in **Settings → Agent Controls** in the app.
+A connection gives one AI tool a set of permissions on the HEVN accounts you choose. You approve both on the HEVN consent screen and manage them later in **Settings → MCP** in the app.
 
 ## Permissions
 
@@ -20,7 +20,7 @@ The consent screen lists the permissions your AI tool requests. When a tool asks
 
 At consent you choose from 1 to 50 HEVN accounts: your own account and the team accounts you belong to. The assistant sees only those accounts, and your team role in each one still applies.
 
-To add or remove accounts later, open the connection in **Settings → Agent Controls** and save a new selection. When you connect the same tool again, HEVN preselects the accounts you chose before.
+To add or remove accounts later, open the connection in **Settings → MCP** and save a new selection. When you connect the same tool again, HEVN preselects the accounts you chose before.
 
 ## Who can connect
 
@@ -55,7 +55,7 @@ An API key is a static credential for a tool that cannot sign in with OAuth. It 
 
 An API key can also call the tools over HTTP at `/mcp/v1`, with the same permissions and accounts. See [Call tools over HTTP](/mcp/http-api).
 
-Create and revoke keys in Settings → Agent Controls, under API keys. A key without a permission a tool needs is refused with "This API key lacks the … permission". See [Connect your assistant](/mcp/setup#api-key) and [Authentication](/developers/authentication#api-keys).
+Create and revoke keys in Settings → Developers, under API keys. A key without a permission a tool needs is refused with "This API key lacks the … permission". See [Connect your assistant](/mcp/setup#api-key) and [Authentication](/developers/authentication#api-keys).
 
 ## Session lifetime
 
@@ -76,7 +76,7 @@ Claude uses one connection for all its workspaces, so connecting from a second C
 
 ## Manage and disconnect
 
-Settings → Agent Controls in [the app](https://app.gethevn.com/settings/agents) lists each connected assistant. It shows permissions, permitted accounts, last usage and tool call history. Click Manage on a connection to change its accounts.
+Settings → MCP in [the app](https://app.gethevn.com/settings/mcp) lists each connected assistant. It shows permissions, permitted accounts, last usage and tool call history. Click Manage on a connection to change its accounts.
 
 Click Disconnect to end access at once. It removes every connection of that AI tool, including its other devices. To use the tool again, connect it again.
 
