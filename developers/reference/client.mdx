@@ -1,450 +1,164 @@
 ---
-title: "HEVN API HTTP client in Python, Node and Go"
+title: "HEVN API HTTP client in TypeScript, Python and Go"
 sidebarTitle: "HTTP client"
-description: "A reference HTTP client for the HEVN API in Python, Node and Go: loading the developer key, login, signing, sessions, retries, exports and polling."
+description: "A reference HTTP client for the HEVN API in TypeScript, Python and Go: the API key, X-Hevn-Account, retries, signing with a signing key, polling and exports."
 ---
 
 import InstallSnippet from "/snippets/install.mdx";
+import EnvSnippet from "/snippets/env.mdx";
+import RequestSnippet from "/snippets/request.mdx";
 import KeyLoadSnippet from "/snippets/key-load.mdx";
 import SignPayloadSnippet from "/snippets/sign-payload.mdx";
-import LoginSnippet from "/snippets/login.mdx";
-import RequestSnippet from "/snippets/request.mdx";
-import DownloadSnippet from "/snippets/download.mdx";
-import ConfirmLoopSnippet from "/snippets/confirm-loop.mdx";
 import PollSnippet from "/snippets/poll.mdx";
+import DownloadSnippet from "/snippets/download.mdx";
 
-The guides call one small HTTP client, shown here in Python, Node and Go. Copy it into your project, then [log in](#log-in) with `POST /dapi/v1/auth/challenge` and `POST /dapi/v1/auth/token`.
+The guides call one small HTTP client, shown here in TypeScript, Python and Go. Copy it into your project and set `HEVN_API` and `HEVN_API_KEY` first.
 
 <Note>
-  A fuller Node version is at [hevn-inc/dapi-sdk](https://github.com/hevn-inc/dapi-sdk). It also checks that the payload you sign matches the payment you requested. The package is unsupported, so use it as a model for your client. Its `cli/` directory holds a [terminal app](/developers/terminal-app) for your own account.
+  The Node SDK `@hevn/dapi-sdk` targets the removed `/dapi/v1` API and is being updated. Use plain HTTP until a new release.
 </Note>
 
 ## Surface
 
-| Task | Python | Node | Go |
+| Task | TypeScript | Python | Go |
 | --- | --- | --- | --- |
-| Act for a client, or for yourself | `hevn.acting_as(client_id)` | `hevn.actingAs(clientId)` | `api.ActingAs(clientID)` |
-| Read | `hevn.get(path, params={…})` | `hevn.get(path, {…})` | `api.Get(path, hevn.Query{…})` |
-| Write | `hevn.post(path, body, idempotency_key="…")` | `hevn.post(path, body, { idempotencyKey })` | `api.Post(path, hevn.Body{…}, hevn.IdempotencyKey("…"))` |
-| Read a response field | `payout["approval"]["payload"]` | `payout.approval.payload` | `payout.Str("approval.payload")` |
-| Walk a response list | `page["items"]` | `page.items` | `page.List("items")` |
-| Sign an approval | `key.sign_payload(b64)` | `key.signPayload(b64)` | `key.SignPayload(b64)` |
-| Name the signing key | `key.public_key` | `key.publicKey` | `key.PublicKey` |
-| Confirm to settlement | `hevn.confirm_until_settled(path, sig)` | `hevn.confirmUntilSettled(path, sig)` | `api.ConfirmUntilSettled(path, sig)` |
-| Poll a read | `poll_until(read, done)` | `pollUntil(read, done)` | `hevn.PollUntil(read, done, deadline)` |
-| Download an export | `hevn.download(path, params, into)` | `hevn.download(path, params, into)` | `api.Download(path, hevn.Query{…}, into)` |
-
-The client reads `HEVN_API`, `HEVN_KEY_PEM` and `HEVN_EMAIL`, listed in [Sandbox](/developers/sandbox). `HEVN_API` must end in `/dapi/v1`, for example `https://sandbox-api.hevn.finance/dapi/v1`. The old `/v1` base returns `404` with no redirect, so check the suffix at start-up.
-
-<Note>
-  In the Go tabs `api` is the client variable and `hevn` is the package. A variable named `hevn` shadows the package and the file does not compile.
-</Note>
-
-## Bind an account
-
-`acting_as` returns a bound copy of the HTTP client that sends `X-Hevn-Account` on each call. [Acting as a client](/developers/authentication#acting-as-a-client) lists where the header is optional, required and refused.
-
-The `/client*` routes require the header. To read your account, bind your `cl_…` id, the `userId` returned by login.
-
-<CodeGroup>
-
-```python Python
-me = hevn.acting_as(os.environ["HEVN_USER_ID"])   # the userId returned by login
-mine = me.get("/client/balance")
-```
-
-```javascript Node
-const me = hevn.actingAs(process.env.HEVN_USER_ID);   // the userId returned by login
-const mine = await me.get("/client/balance");
-```
-
-```go Go
-me := api.ActingAs(os.Getenv("HEVN_USER_ID")) // the userId returned by login
-mine, err := me.Get("/client/balance")
-```
-
-</CodeGroup>
+| Act for an account | `hevn.actingFor(account)` | `hevn.acting_for(account)` | `api.ActingFor(account)` |
+| Read | `hevn.get(path, params)` | `hevn.get(path, params={…})` | `api.Call("GET", path, nil, "", &out)` |
+| Write | `hevn.post(path, body, { idempotencyKey })` | `hevn.post(path, body, idempotency_key="…")` | `api.Call("POST", path, body, key, &out)` |
+| Sign an approval | `signPayload(key, payload)` | `sign_payload(key, payload)` | `SignPayload(key, payload)` |
+| Poll a read | `pollUntil(read, done)` | `poll_until(read, done)` | `PollUntil(read, done, deadline)` |
+| Download an export | `download(hevn, path, params, into)` | `download(hevn, path, params, into)` | `api.Download(path, query, into)` |
 
 ## Install
 
 <InstallSnippet />
 
-## Load the developer key
+## Environment
 
-<KeyLoadSnippet />
+<EnvSnippet />
 
-## Sign bytes
-
-Signatures are ECDSA P-256 over SHA-256, DER-encoded, then base64. See [Signature format](/developers/signing#signature-format).
-
-<SignPayloadSnippet />
-
-## Wrap the key
-
-`Key` binds the two signing functions and the public key to one loaded key.
-
-<CodeGroup>
-
-```python Python
-class Key:
-    def __init__(self):
-        self.raw = load_key()                     # the loaded key login() takes
-        self.public_key = public_key_b64(self.raw)
-
-    def sign_bytes(self, message: bytes) -> str:
-        return sign_bytes(self.raw, message)
-
-    def sign_payload(self, payload_b64: str) -> str:
-        return sign_payload(self.raw, payload_b64)
-```
-
-```javascript Node
-export class Key {
-  constructor() {
-    this.raw = loadKey();                      // the loaded key login() takes
-    this.publicKey = publicKeyB64(this.raw);
-  }
-
-  signBytes(message) {
-    return signBytes(this.raw, message);
-  }
-
-  signPayload(payloadB64) {
-    return signPayload(this.raw, payloadB64);
-  }
-}
-```
-
-```go Go
-type Key struct {
-	raw       *ecdsa.PrivateKey // the loaded key Login() takes
-	PublicKey string
-}
-
-func NewKey() (*Key, error) {
-	key, err := LoadKey()
-	if err != nil {
-		return nil, err
-	}
-	public, err := PublicKeyB64(key)
-	return &Key{raw: key, PublicKey: public}, err
-}
-
-func (k *Key) SignBytes(message []byte) (string, error) { return SignBytes(k.raw, message) }
-func (k *Key) SignPayload(payloadB64 string) (string, error) {
-	return SignPayload(k.raw, payloadB64)
-}
-```
-
-</CodeGroup>
-
-## Log in
-
-Token lifetimes are in [Sessions](/developers/authentication#sessions).
-
-<LoginSnippet />
-
-## Hold the session
-
-`Session` stores the tokens and refreshes the access token 60 seconds before it expires, or on demand.
-
-<CodeGroup>
-
-```python Python
-class Session:
-    def __init__(self, key):
-        self.key = key
-        self._tokens, self._expires_at = None, 0.0
-
-    def token(self, refresh: bool = False) -> str:
-        if refresh or self._tokens is None or time.time() > self._expires_at - 60:
-            self._tokens = login(self.key.raw) if self._tokens is None else self._refresh()
-            self._expires_at = time.time() + self._tokens["expiresIn"]
-        return self._tokens["accessToken"]
-
-    def _refresh(self) -> dict:
-        response = httpx.post(
-            f"{os.environ['HEVN_API']}/auth/refresh",
-            json={},
-            headers={"Authorization": f"Bearer {self._tokens['refreshToken']}"},
-        )
-        response.raise_for_status()
-        return {**self._tokens, **response.json()}
-```
-
-```javascript Node
-export class Session {
-  constructor(key) {
-    this.key = key;
-    this.tokens = null;
-    this.expiresAt = 0;
-  }
-
-  async token(refresh = false) {
-    if (refresh || !this.tokens || Date.now() > this.expiresAt - 60_000) {
-      this.tokens = this.tokens ? await this.refresh() : await login(this.key.raw);
-      this.expiresAt = Date.now() + this.tokens.expiresIn * 1000;
-    }
-    return this.tokens.accessToken;
-  }
-
-  async refresh() {
-    const response = await fetch(`${process.env.HEVN_API}/auth/refresh`, {
-      method: "POST",
-      headers: {
-        authorization: `Bearer ${this.tokens.refreshToken}`,
-        "content-type": "application/json",
-      },
-      body: "{}",
-    });
-    if (!response.ok) throw new Error(`refresh ${response.status}`);
-    return { ...this.tokens, ...(await response.json()) };
-  }
-}
-```
-
-```go Go
-// Tokens is the response of /auth/token and /auth/refresh. The refresh call
-// omits refreshToken, so the zero value keeps the one you already hold.
-type Tokens struct {
-	AccessToken  string `json:"accessToken"`
-	RefreshToken string `json:"refreshToken"`
-	ExpiresIn    int    `json:"expiresIn"`
-	UserID       string `json:"userId"`
-}
-
-type Session struct {
-	Key       *Key
-	tokens    Tokens
-	expiresAt time.Time
-	mu        sync.Mutex
-}
-
-func (s *Session) Token(refresh bool) (string, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if !refresh && s.tokens.AccessToken != "" && time.Now().Before(s.expiresAt.Add(-time.Minute)) {
-		return s.tokens.AccessToken, nil
-	}
-	tokens, err := s.mint()
-	if err != nil {
-		return "", err
-	}
-	s.tokens = tokens
-	s.expiresAt = time.Now().Add(time.Duration(tokens.ExpiresIn) * time.Second)
-	return s.tokens.AccessToken, nil
-}
-
-func (s *Session) mint() (Tokens, error) {
-	if s.tokens.RefreshToken == "" {
-		return Login(s.Key.raw)
-	}
-	var minted Tokens
-	err := PostJSON(os.Getenv("HEVN_API")+"/auth/refresh", map[string]any{},
-		&minted, Bearer(s.tokens.RefreshToken))
-	minted.RefreshToken = s.tokens.RefreshToken // the refresh call does not re-issue it
-	return minted, err
-}
-
-// PostJSON POSTs a JSON body and decodes the response. opts set headers such as
-// the bearer. Login (above) uses it without a bearer, because neither login
-// call takes one.
-func PostJSON(url string, body map[string]any, out any, opts ...func(*http.Request)) error {
-	encoded, err := json.Marshal(body)
-	if err != nil {
-		return err
-	}
-	request, err := http.NewRequest("POST", url, bytes.NewReader(encoded))
-	if err != nil {
-		return err
-	}
-	request.Header.Set("Content-Type", "application/json")
-	for _, apply := range opts {
-		apply(request)
-	}
-	response, err := http.DefaultClient.Do(request)
-	if err != nil {
-		return err
-	}
-	defer response.Body.Close()
-	if response.StatusCode >= 400 {
-		payload, _ := decode(response)
-		return asAPIError(response.StatusCode, payload)
-	}
-	return json.NewDecoder(response.Body).Decode(out)
-}
-
-func Bearer(token string) func(*http.Request) {
-	return func(r *http.Request) { r.Header.Set("Authorization", "Bearer "+token) }
-}
-```
-
-</CodeGroup>
+`HEVN_API` ends in `/api/v1`. The removed `/dapi/v1` base returns `404`.
 
 ## Send a request
 
-`call` raises the [error envelope](/developers/reference/errors) as a typed error, waits `Retry-After` on a `429`, refreshes the token once on a `401`, and adds `X-Hevn-Account` when the client is bound.
+The client sends the API key as a bearer, adds `X-Hevn-Account` when bound to an account, and waits `Retry-After` seconds on a `429`.
 
 <RequestSnippet />
 
-## Download an export
+## Load the signing key
 
-`GET /dapi/v1/transactions/export` streams a file. `download` sends the same headers, raises the same typed error and writes the bytes to disk.
+Only to pay from your own account ([Signing](/developers/signing)).
 
-<DownloadSnippet />
+<KeyLoadSnippet />
 
-## Confirm until it settles
+## Sign an approval
 
-`confirm_until_settled` follows [Retrying a confirm](/developers/signing#retrying-a-confirm). It confirms once. After `submitted` it reads the `pollUrl` of the receipt until the payout or swap leaves `awaitingSignature` and `submitted`, because a second confirm is refused. On `funding_attempt_expired` it raises `ReopenRequired` (Go returns `ErrReopenRequired`). Re-open with the same `Idempotency-Key`.
+<SignPayloadSnippet />
 
-<ConfirmLoopSnippet />
-
-## Poll a read
-
-Use `poll_until` for client provisioning, KYB review, virtual account activation and payin settlement. The delay backs off from 1 to 8 seconds with jitter.
-
-<PollSnippet />
-
-## Go helpers
-
-```go Go
-type Client struct {
-	API      string
-	ClientID string
-	HTTP     *http.Client
-	Session  *Session
-}
-
-type Opts struct {
-	Query          Query
-	IdempotencyKey string
-}
-
-type Opt func(*Opts)
-
-func IdempotencyKey(key string) Opt { return func(o *Opts) { o.IdempotencyKey = key } }
-
-func options(opts []Opt) Opts {
-	var o Opts
-	for _, apply := range opts {
-		apply(&o)
-	}
-	return o
-}
-
-func first(queries []Query) Query {
-	if len(queries) == 0 {
-		return nil
-	}
-	return queries[0]
-}
-
-// at walks a dotted path and returns nil when any step is missing.
-func (p Payload) at(path string) any {
-	var node any = map[string]any(p)
-	for _, step := range strings.Split(path, ".") {
-		object, ok := node.(map[string]any)
-		if !ok {
-			return nil
-		}
-		node = object[step]
-	}
-	return node
-}
-
-func (p Payload) Str(path string) string { value, _ := p.at(path).(string); return value }
-func (p Payload) Bool(path string) bool  { value, _ := p.at(path).(bool); return value }
-
-// List walks a dotted path to an array of objects: catalogue.List("rails").
-func (p Payload) List(path string) []Payload {
-	items, _ := p.at(path).([]any)
-	page := make([]Payload, 0, len(items))
-	for _, item := range items {
-		if object, ok := item.(map[string]any); ok {
-			page = append(page, object)
-		}
-	}
-	return page
-}
-
-func (c *Client) request(method, path string, body Body, o Opts) *http.Request {
-	var reader io.Reader
-	if body != nil {
-		encoded, _ := json.Marshal(body)
-		reader = bytes.NewReader(encoded)
-	}
-	request, _ := http.NewRequest(method, c.API+path, reader)
-	token, _ := c.Session.Token(false)
-	request.Header.Set("Authorization", "Bearer "+token)
-	if body != nil {
-		request.Header.Set("Content-Type", "application/json")
-	}
-	if c.ClientID != "" {
-		request.Header.Set("X-Hevn-Account", c.ClientID)
-	}
-	if o.IdempotencyKey != "" {
-		request.Header.Set("Idempotency-Key", o.IdempotencyKey)
-	}
-	if len(o.Query) > 0 {
-		query := request.URL.Query()
-		for name, value := range o.Query {
-			query.Set(name, value)
-		}
-		request.URL.RawQuery = query.Encode()
-	}
-	return request
-}
-
-func decode(res *http.Response) (Payload, int) {
-	defer res.Body.Close()
-	var payload Payload
-	_ = json.NewDecoder(res.Body).Decode(&payload)
-	return payload, res.StatusCode
-}
-
-func retryAfter(res *http.Response) time.Duration {
-	seconds, err := strconv.Atoi(res.Header.Get("Retry-After"))
-	if err != nil || seconds <= 0 {
-		return time.Second
-	}
-	return time.Duration(seconds) * time.Second
-}
-
-func asAPIError(status int, payload Payload) *APIError {
-	body, _ := payload["error"].(map[string]any)
-	details, _ := body["details"].(map[string]any)
-	code, _ := body["code"].(string)
-	message, _ := body["message"].(string)
-	if code == "" {
-		code = "internal_error"
-	}
-	return &APIError{Status: status, Code: code, Message: message, Details: details}
-}
-```
-
-## Assemble the client
+## Prepare, sign and submit
 
 <CodeGroup>
 
-```python Python
-key = Key()
-hevn = Hevn(Session(key))                      # unbound: /clients and /escrow
-client = hevn.acting_as("cl_7YQ2Kf3mN8")    # bound to one client
-me = hevn.acting_as(os.environ["HEVN_USER_ID"])  # bound to your account, for /client*
+```typescript TypeScript
+export async function signAndSubmit(hevn: Hevn, key: KeyObject, intent: Record<string, unknown>) {
+  const signingPublicKey = publicKeyB64(key);
+  const prepared = await hevn.post("/signing/payload", {
+    intent,
+    requestExpiry: Date.now() + 4 * 60 * 1000,
+    signingPublicKey,
+  });
+  if (prepared.outcome !== "payload") return prepared;
+  return hevn.post("/signing/submit", {
+    approvalId: prepared.approvalId,
+    userAuthorizationSignature: signPayload(key, prepared.payload),
+    signingPublicKey,
+  });
+}
 ```
 
-```javascript Node
-const key = new Key();
-const hevn = new Hevn(new Session(key));                 // unbound: /clients and /escrow
-const client = hevn.actingAs("cl_7YQ2Kf3mN8");       // bound to one client
-const me = hevn.actingAs(process.env.HEVN_USER_ID);     // bound to your account
+```python Python
+import time
+
+
+def sign_and_submit(hevn, key, intent):
+    signing_public_key = public_key_b64(key)
+    prepared = hevn.post("/signing/payload", {
+        "intent": intent,
+        "requestExpiry": int(time.time() * 1000) + 4 * 60 * 1000,
+        "signingPublicKey": signing_public_key,
+    })
+    if prepared.get("outcome") != "payload":
+        return prepared
+    return hevn.post("/signing/submit", {
+        "approvalId": prepared["approvalId"],
+        "userAuthorizationSignature": sign_payload(key, prepared["payload"]),
+        "signingPublicKey": signing_public_key,
+    })
 ```
 
 ```go Go
-key, err := hevn.NewKey()
-api := &hevn.Client{API: os.Getenv("HEVN_API"), HTTP: http.DefaultClient, Session: &hevn.Session{Key: key}}
-client := api.ActingAs("cl_7YQ2Kf3mN8")
-me := api.ActingAs(os.Getenv("HEVN_USER_ID"))
+func (c *Client) SignAndSubmit(key *ecdsa.PrivateKey, intent map[string]any) (map[string]any, error) {
+	publicKey, err := PublicKeyB64(key)
+	if err != nil {
+		return nil, err
+	}
+	var prepared map[string]any
+	err = c.Call("POST", "/signing/payload", map[string]any{
+		"intent":           intent,
+		"requestExpiry":    time.Now().Add(4 * time.Minute).UnixMilli(),
+		"signingPublicKey": publicKey,
+	}, "", &prepared)
+	if err != nil || prepared["outcome"] != "payload" {
+		return prepared, err
+	}
+	signature, err := SignPayload(key, prepared["payload"].(string))
+	if err != nil {
+		return nil, err
+	}
+	var receipt map[string]any
+	err = c.Call("POST", "/signing/submit", map[string]any{
+		"approvalId":                 prepared["approvalId"],
+		"userAuthorizationSignature": signature,
+		"signingPublicKey":           publicKey,
+	}, "", &receipt)
+	return receipt, err
+}
 ```
 
 </CodeGroup>
+
+Check `recipient` of the prepared approval against your payout before you sign in production ([Prepare](/developers/signing#prepare)).
+
+## Poll a read
+
+<PollSnippet />
+
+## Download an export
+
+`GET /api/v1/transactions/export` returns a file, so read the response body as bytes.
+
+<DownloadSnippet />
+
+## Go imports
+
+```go
+import (
+	"bytes"
+	"crypto/ecdsa"
+	"crypto/rand"
+	"crypto/sha256"
+	"crypto/x509"
+	"encoding/base64"
+	"encoding/json"
+	"encoding/pem"
+	"errors"
+	"fmt"
+	"io"
+	mathrand "math/rand"
+	"net/http"
+	"net/url"
+	"os"
+	"strconv"
+	"time"
+)
+```

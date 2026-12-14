@@ -1,175 +1,157 @@
 ---
 title: "HEVN Connect money movement: payins and payouts"
 sidebarTitle: "Money movement"
-description: "Take payins and book payouts for a client linked through HEVN Connect, have the holder approve each payout, and see what the developer key cannot sign."
+description: "Take payins and book payouts for a client linked through HEVN Connect, have the holder approve each payout in the window, and read the result."
 ---
 
-A linked client's money is held on its Base smart wallet, and the holder signs each payout from it. Book a payout with `POST /dapi/v1/payouts` and the client's id in `X-Hevn-Account`, then open a `sign` session for the holder.
+A linked client's money sits on its Base smart wallet, and the holder signs each payout from it. Quote and submit the payout with the client in `X-Hevn-Account`, then open a `sign` session so the holder approves it.
 
-Send the client's `cl_…` id in `X-Hevn-Account` on the routes below ([Acting as a client](/developers/authentication#acting-as-a-client)).
+Send the client's `cl_…` id in `X-Hevn-Account` on each call below ([Acting for an account](/developers/authentication#acting-for-an-account)). The key needs `user:read` and `user:write`, and your partner account holds an owner seat on the client.
 
 ## What differs
 
 | Operation | For a linked client | Common page |
 | --- | --- | --- |
-| Virtual account | `POST /dapi/v1/banks`. The rail delivers the settlement token to the client's wallet. | [Virtual accounts](/developers/virtual-accounts) |
-| Quoted payin | `POST /dapi/v1/payins`. It settles on the client's wallet. | [Payins](/developers/payins) |
-| Transfer on Base | USDC or EURC sent to `baseSmartWallet` is in the balance once it confirms. | [Payins](/developers/payins) |
-| Payout from `USDC` or `EURC` | `POST /dapi/v1/payouts` returns `authorization: "client"` and no `approval`. The holder approves it. A bank contact needs `bankId`. | [Payouts](/developers/payouts) |
-| Balance and ledger | `GET /dapi/v1/client/balance` and `GET /dapi/v1/transactions` read the client's wallet. | [Balances and transactions](/developers/balances-and-transactions) |
-| Swap | `POST /dapi/v1/swaps/preview` prices one. `POST /dapi/v1/swaps` is [refused](#refusals). | [Swaps](/developers/swaps) |
-| Escrow, sub account | [Refused](#refusals). | n/a |
+| Virtual account | `POST /api/v1/banks` with the client in `X-Hevn-Account` | [Virtual accounts](/developers/virtual-accounts) |
+| Payin | `POST /api/v1/payins/quote` settles on the client's wallet | [Payins](/developers/payins) |
+| Payout | Quote and submit as below, then a `sign` session | [Payouts](/developers/payouts) |
+| Balance and ledger | `GET /api/v1/user/accounts` and `GET /api/v1/transactions` | [Balances and transactions](/developers/balances-and-transactions) |
+| Signing with your key | Refused with `403 account_not_controlled` | [Refusals](#refusals) |
 
-Verification comes first for bank rails. A virtual account lists `kyb_required` or `verification_required` in `blockers[]` until the client is verified ([Integration steps](/connect/overview#integration-steps)).
+A bank rail needs a verified client first ([Verification](/developers/clients#verification), [Verify](/connect/sign-in-with-hevn#verify)).
 
-## Book the payout
+## Book a payout
 
-Save a contact with `POST /dapi/v1/contacts` ([Payouts](/developers/payouts)), then call `POST /dapi/v1/payouts` with the contact and one amount. Do not send `publicKey`.
-
-A bank contact needs `bankId`, the client's virtual account the payout is sent through. Read it from `options[].bankId` of `GET /dapi/v1/contacts/{contactId}/capabilities` ([Check capabilities](/developers/payouts#check-capabilities)). Without it the call returns `422 payout_bank_required`. A wallet contact takes none.
+Save the contact with `POST /api/v1/user/contacts`, then price the payout with `POST /api/v1/payouts/quote` ([Quote a payout](/developers/payouts#quote-a-payout)). Submit the quote with `POST /api/v1/payouts/quote/submit` ([Submit the payout](/developers/payouts#submit-the-payout)).
 
 <CodeGroup>
+
 ```bash cURL
-curl -s -X POST "$HEVN_API/payouts" \
-  -H "Authorization: Bearer $HEVN_ACCESS_TOKEN" \
-  -H "X-Hevn-Account: $HEVN_CLIENT_ID" \
-  -H "Idempotency-Key: order-A-1187" \
+curl -X POST "$HEVN_API/payouts/quote" \
+  -H "Authorization: Bearer $HEVN_API_KEY" \
+  -H "X-Hevn-Account: $HEVN_ACCOUNT" \
   -H "Content-Type: application/json" \
-  -d '{"contactId":"ct_3K9…","amount":"500.00","bankId":"bnk_88Hq3T","paymentReference":"INV-2026-114"}'
+  -d '{"contactId":"6b1e0c55-1f6a-4c1e-9a52-3e8d2f4b7a10","amount":0.5,"sourceAccount":"USDC"}'
+
+curl -X POST "$HEVN_API/payouts/quote/submit" \
+  -H "Authorization: Bearer $HEVN_API_KEY" \
+  -H "X-Hevn-Account: $HEVN_ACCOUNT" \
+  -H "Content-Type: application/json" \
+  -d '{"quoteId":"5c1e9a3b8d7f4a20b6e1c4d9a2f70e38","paymentReference":"INV-2041"}'
 ```
 
-```python Python
-capabilities = client.get(f"/contacts/{contact['id']}/capabilities", {"amount": "500.00"})
-option = next(o for o in capabilities["options"] if o["available"] and o.get("bankId"))
-payout = client.post("/payouts", {
-    "contactId": contact["id"],
-    "amount": "500.00",
-    "bankId": option["bankId"],
-    "paymentReference": "INV-2026-114",
-}, idempotency_key="order-A-1187")
+```typescript TypeScript
+const account = hevn.actingFor(clientId);
+const quote = await account.post("/payouts/quote", {
+  contactId: "6b1e0c55-1f6a-4c1e-9a52-3e8d2f4b7a10",
+  amount: 0.5,
+  sourceAccount: "USDC",
+});
+const booked = await account.post("/payouts/quote/submit", {
+  quoteId: quote.quoteId,
+  paymentReference: "INV-2041",
+});
 ```
 
-```javascript Node
-const capabilities = await client.get(`/contacts/${contact.id}/capabilities`, { amount: "500.00" });
-const option = capabilities.options.find((o) => o.available && o.bankId);
-const payout = await client.post("/payouts", {
-  contactId: contact.id,
-  amount: "500.00",
-  bankId: option.bankId,
-  paymentReference: "INV-2026-114",
-}, { idempotencyKey: "order-A-1187" });
-```
-
-```go Go
-payout, err := client.Post("/payouts", hevn.Body{
-	"contactId":        contact.Str("id"),
-	"amount":           "500.00",
-	"bankId":           "bnk_88Hq3T", // options[].bankId of the contact's capabilities
-	"paymentReference": "INV-2026-114",
-}, hevn.IdempotencyKey("order-A-1187"))
-```
 </CodeGroup>
 
-```json Response 201, Location: /dapi/v1/payouts/po_4c8a…
+The quote returns `quoteId`, the amounts and `expiresAt`:
+
+```json
 {
-  "id": "po_4c8a…",
-  "kind": "fiat",
-  "status": "awaitingSignature",
-  "quote": { "fromAmount": "500.00", "fromCurrency": "USD", "sourceAccount": "USDC",
-             "toAmount": "459.31", "toCurrency": "EUR", …,
-             "expiresAt": "2026-09-17T10:06:11Z" },
-  "authorization": "client",
-  "contact": { "contactId": "ct_3K9…", "name": "Ardenne Fabrication SARL" }
+  "quoteId": "5c1e9a3b8d7f4a20b6e1c4d9a2f70e38",
+  "fromAmount": 0.5,
+  "fromCurrency": "USDC",
+  "toAmount": 0.5,
+  "toCurrency": "USDC",
+  "expiresAt": "2026-12-12T10:06:11Z",
+  …
 }
 ```
 
-Show the holder `quote` and `contact` in your product before you open the window. Fields are on [Create an outgoing transfer](/api-reference/transfers/create-an-outgoing-transfer).
+The submit call returns an `executionContract` with `requiresExecution: true`. The payout is sent when the holder signs. Show the holder the amount and the contact in your product before you open the window.
 
 <Warning>
-  Reuse the `Idempotency-Key` when you retry. A new key books a second payout ([Idempotency-Key](/developers/conventions#idempotency-key)).
+  Do not quote and submit again after a timeout. Read the payout with its `quoteId` first, or you book a second payout.
 </Warning>
 
-## Approve the payout
+## Open the window
 
-Call `POST /dapi/v1/connect/sessions` with `action: "sign"` and the payout id, without `X-Hevn-Account`. Open the returned `url` in the popup ([Approve a payout](/connect/sign-in-with-hevn#approve-a-payout)).
+Call `POST /api/v1/connect/sessions` with `action: "sign"` and `payoutId` set to the payout's `quoteId`, without `X-Hevn-Account`. The [Sign](/connect/sign-in-with-hevn#sign) section has the request and the refusals.
 
 <CodeGroup>
+
 ```bash cURL
-curl -s -X POST "$HEVN_API/connect/sessions" \
-  -H "Authorization: Bearer $HEVN_ACCESS_TOKEN" \
+curl -X POST "$HEVN_API/connect/sessions" \
+  -H "Authorization: Bearer $HEVN_API_KEY" \
   -H "Content-Type: application/json" \
-  -d '{"action":"sign","payoutId":"po_4c8a…","redirectUri":"https://app.example.com/hevn/callback"}'
+  -d '{"action":"sign","payoutId":"5c1e9a3b8d7f4a20b6e1c4d9a2f70e38","redirectUri":"https://app.example.com/hevn/callback"}'
 ```
 
-```python Python
-session = hevn.post("/connect/sessions", {
-    "action": "sign",
-    "payoutId": payout["id"],
-    "redirectUri": "https://app.example.com/hevn/callback",
-})
-```
-
-```javascript Node
+```typescript TypeScript
 const session = await hevn.post("/connect/sessions", {
   action: "sign",
-  payoutId: payout.id,
+  payoutId: quote.quoteId,
   redirectUri: "https://app.example.com/hevn/callback",
 });
 ```
 
-```go Go
-session, err := api.Post("/connect/sessions", hevn.Body{
-	"action":      "sign",
-	"payoutId":    payout.Str("id"),
-	"redirectUri": "https://app.example.com/hevn/callback",
-})
-```
 </CodeGroup>
 
-```json Response 201
-{ "url": "https://sandbox.gethevn.com/connect?session=eyJ…", "state": "pQ8v2Zr0…", "expiresAt": "2026-09-17T10:14:11Z" }
+```json
+{ "url": "https://sandbox.gethevn.com/connect?session=eyJ…", "state": "pQ8v2Zr0…", "expiresAt": "2026-12-12T10:14:11Z" }
 ```
 
-The session lasts 10 minutes. Field rules are on [Create a sign-in window session](/api-reference/accounts/create-a-sign-in-window-session).
+Open `url` in the popup and bind it to the browser with `state` ([Link](/connect/sign-in-with-hevn#link)). The holder approves, and the wallet sends the debit.
+
+Confirm the result on your server. Read `GET /api/v1/transactions/{quote_id}/status` with the client in `X-Hevn-Account`, and follow the payout in `GET /api/v1/transactions`. Do not rely on the redirect alone. See [Track the payout](/developers/payouts#track-the-payout) and [Get a transfer status by quote id](/api-reference/payouts/get-a-transfer-status-by-quote-id).
+
+```bash
+curl "$HEVN_API/transactions/5c1e9a3b8d7f4a20b6e1c4d9a2f70e38/status" \
+  -H "Authorization: Bearer $HEVN_API_KEY" \
+  -H "X-Hevn-Account: $HEVN_ACCOUNT"
+```
 
 | Case | Behaviour | Next |
 | --- | --- | --- |
-| The holder approves | The callback receives `status=submitted` and `payout=po_…`. | Poll the payout. |
-| The holder declines or closes the window | The payout stays `awaitingSignature`. | Create a new `sign` session for the same `po_…`. |
-| The quote expired | A routed payout's quote expires at `quote.expiresAt`, and the window then returns `unsupported`. | Open the window right after booking. |
-| The holder uses another account | The window returns `not_found`. | Ask the holder to sign in to the linked account. |
-| You repeat the booking with the same key | The route returns the same `po_…` with `authorization: "client"`. | Create a new `sign` session. |
-| The payout is no longer waiting | `409 payout_not_awaiting_signature` on the session. | Read the payout. |
+| The holder approves | The redirect has `status=submitted` | Read the status route |
+| The holder cancels | The redirect has `error=access_denied`, and the payout still waits | Open a new `sign` session |
+| The quote expired | The window returns `error=unsupported` | Quote and submit again |
+| The holder signs in to another account | The window returns `error=not_found` | Ask for the linked account |
+| The payout no longer waits | `409 payout_not_awaiting_signature` on the session | Read the payout |
+| The payout is not one of your linked clients' | `404 payout_not_found` on the session | Check `payoutId` and the client |
 
-## Track the payout
+## Statuses
 
-Do not act on the redirect. Poll `GET /dapi/v1/payouts/{payoutId}` with the client in `X-Hevn-Account` until `status` leaves `awaitingSignature` and `submitted`.
+The `status` on the redirect after a `sign` session:
 
-The window returns `submitted` once the holder's wallet has sent the debit, before the on-chain receipt. The statuses and `failure.code` are in [Payouts](/developers/payouts), and the polling interval in [Status codes](/developers/conventions#status-codes).
+| `status` | Meaning | Next |
+| --- | --- | --- |
+| `submitted` | The holder approved and the wallet sent the debit | Read the status route until it settles |
+| `settled` | The payout had finished before the window opened | Read the payout |
+| `failed` | The payout had failed before the window opened | Book a new payout |
+| `refunded` | The payout had been refunded before the window opened | Read the payout |
+
+A payout the holder has not signed stays `awaitingSignature` and the window shows the approval screen. The statuses of the payout itself are in [Payouts](/developers/payouts#statuses).
 
 ## Refusals
 
-Your developer key signs for your integrator account and its sub accounts. These calls, made with a linked client in `X-Hevn-Account` or named in the body, are refused.
+Your API key can quote, submit and read for a linked client. It cannot sign for it.
 
 | Call | Refusal | Instead |
 | --- | --- | --- |
-| `POST /dapi/v1/payouts/{payoutId}/confirm` | `403 account_not_controlled` | A `sign` session. |
-| `POST /dapi/v1/payouts` with `sourceAccount: "FDIC_USD"` | `409 payout_not_fundable`, `details.reason` is `holder_signature_unsupported` | Pay from `USDC` or `EURC`. |
-| `POST /dapi/v1/swaps`, `POST /dapi/v1/swaps/{swapId}/confirm` | `403 account_not_controlled` | n/a. The window does not approve swaps. |
-| `POST /dapi/v1/escrow` with the client as the buyer | `403 account_not_controlled` | n/a. The window does not approve escrow deals. |
-| `POST /dapi/v1/client/accounts` with `kind: "sub"` | `403 account_not_controlled` | [Sub accounts](/sub-accounts/overview) are opened on your integrator account. |
+| `POST /api/v1/signing/payload` or `POST /api/v1/signing/submit` with a client in `X-Hevn-Account` | `403 account_not_controlled` | A `sign` session |
 
-`account_not_controlled` returns the client's id in `details.clientId`. The other payout refusals are in [Errors](/developers/reference/errors).
+A signing key signs for its own account and its sub accounts only ([Signing](/developers/signing)).
 
 ## Sandbox
 
 | Area | Sandbox behaviour |
 | --- | --- |
-| Sign-in | A real sign-in. Each test client needs a Google account or email address with no HEVN sandbox account. |
-| Allowed sites | Add `http://localhost:<port>` in the sandbox app. |
-| Funding | `POST /dapi/v1/sandbox/deposits` with the client in `X-Hevn-Account` ([Mint money](/developers/sandbox#mint-money)). |
-| Verification | `POST /dapi/v1/sandbox/kyb/status` approves a business application or verifies an individual ([Decide a KYB application](/developers/sandbox#decide-a-kyb-application)). |
-| Approval | The holder approves in the window as in production. No sandbox route signs for the holder. |
-| Amounts | A payout is capped ([Limits](/developers/sandbox#limits)). |
+| Sign-in | A real sign-in. Each test client needs an email address with no HEVN sandbox account |
+| Allowed sites | Add `http://localhost:<port>` in the sandbox app |
+| Funding | `POST /api/v1/sandbox/crypto/deposits` with the client in `X-Hevn-Account` ([Mint tokens](/developers/sandbox#mint-tokens)) |
+| Verification | `POST /api/v1/sandbox/kyb/status` ([Decide KYB](/developers/sandbox#decide-kyb)) |
+| Approval | The holder approves in the window. No sandbox route signs for the holder |
 
 <Card title="Next: Balances and transactions" icon="arrow-right" href="/developers/balances-and-transactions" />

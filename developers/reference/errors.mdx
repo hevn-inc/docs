@@ -1,34 +1,34 @@
 ---
 title: "HEVN API errors: envelope, status codes and slugs"
 sidebarTitle: "Errors"
-description: "The JSON error envelope of the HEVN API, the HTTP status codes it uses and every error code slug with its cause, grouped by area of the API."
+description: "The JSON error envelope of the HEVN API, its HTTP status codes and each error code with cause and fix, grouped by area of the API."
 ---
 
-An error from `/dapi/v1` is a JSON envelope with a stable `code`. Branch on `error.code` and do not parse `message`.
+An error from `/api/v1` is a JSON envelope with a stable `code`. Branch on `error.code` and do not parse `message`.
 
 ```json
 {
   "error": {
-    "code": "already_funded",
-    "message": "This payment was already funded.",
-    "details": { "payoutId": "po_4c8a…", "transactionHash": "0x4f1c…" }
+    "code": "quote_expired",
+    "message": "This payout is no longer priced as quoted. Request a new quote.",
+    "details": { "quoteId": "9d1e7c40-2b6f-4a38-b0d5-71c4e8a2f093" }
   }
 }
 ```
 
 | Key | Contract |
 | --- | --- |
-| `code` | A lowercase `snake_case` slug from the tables below. |
-| `message` | One sentence to log or show an operator. The wording can change. |
-| `details` | camelCase data for the slug. Includes `requestId` on a `5xx`. Omitted when empty. |
+| `code` | A lowercase `snake_case` slug from the tables below |
+| `message` | One sentence to log or show an operator. The wording can change |
+| `details` | camelCase data for the code. Omitted when empty |
+| `details.requestId` | On a `5xx`, the same value as the `X-Request-ID` response header |
+| `details.messageDefault` | `true` when `message` is the catalog text for the code |
 
-`message` and `details` contain no network address. A URL in either is replaced with `[address removed]`.
-
-Each response has an `X-Request-ID` header. Log it and quote it to support. The [HTTP client](/developers/reference/client) maps the envelope to a typed error.
+Log `X-Request-ID` and quote it to support. A URL in `message` or `details` is replaced with `[address removed]`.
 
 ## Field errors
 
-`422 validation_failed` names each failed field in wire spelling.
+`422 validation_failed` names each failed input in wire spelling. `details.fields` lists at most 20.
 
 ```json
 {
@@ -37,8 +37,7 @@ Each response has an `X-Request-ID` header. Log it and quote it to support. The 
     "message": "The request body is invalid.",
     "details": {
       "fields": [
-        { "field": "people[0].taxIdCountry", "code": "missing", "message": "Field required" },
-        { "field": "maxAmount", "code": "amount_precision", "message": "USDC allows 6 decimals." }
+        { "field": "bank.bankName", "code": "missing", "message": "Field required" }
       ]
     }
   }
@@ -47,265 +46,166 @@ Each response has an `X-Request-ID` header. Log it and quote it to support. The 
 
 | Key | Meaning |
 | --- | --- |
-| `details.fields[]` | `field`, the validator `code` and `message`. |
-| `details.location` | `query`, `path` or `header`, when the failure is outside the body. |
+| `details.fields[].field` | Dotted path of the input, empty for the whole input |
+| `details.fields[].code` | The validator rule that failed, for example `missing` |
+| `details.fields[].message` | What is wrong with the value |
+| `details.location` | `query`, `path` or `header` when the input is outside the body. Absent for the body |
 
-An unknown key returns field code `extra_forbidden`.
-
-## Status codes
-
-A status with no narrower slug returns the generic slug.
-
-| Status | Generic slug | Meaning | Next |
-| --- | --- | --- | --- |
-| `400` | `invalid_request` | Malformed id, cursor or header, or a fault no single field covers. | Read `message` and fix the call. |
-| `401` | `unauthenticated` | No session, or an expired one. | Refresh the access token and retry once. |
-| `403` | `forbidden` | The session may not do this. | Do not retry unchanged. See [Developer keys](#developer-keys). |
-| `404` | `not_found` | No such resource, or not yours. | Check the id. |
-| `405` | `method_not_allowed` | Wrong method for the path. | Fix the call. |
-| `409` | `conflict` | The resource state refuses the request. | Read `message`, then the resource. |
-| `410` | `gone` | The object expired or is no longer available. | Create a new one. |
-| `413` | `payload_too_large` | The upload is too large. | Send a smaller file. |
-| `422` | `validation_failed` | Wrong value, or an unmet data precondition. | Fix the fields in `details.fields`. |
-| `429` | `rate_limited` | Too many requests. | Wait `Retry-After` seconds. See [Rate limits](/developers/conventions#rate-limits). |
-| `500` | `internal_error` | Server error. | Log `details.requestId` and contact support. |
-| `501` | `login_mode_unavailable` | The login mode is not enabled in this environment. | Use the mode in `details.use`. |
-| `503` | `provider_unavailable` | The partner bank or chain infrastructure is unavailable. | Retry with backoff. A confirm is safe to repeat. |
-
-HEVN does not return `502`. A `502` with an HTML body comes from the network in front of the API and has no slug. Treat it as a timeout.
-
-A slug marked "Reserved" is in the published enum, but the API does not return it yet.
+On `422 recipient_details_invalid`, `details.fields` and `details.addressFields` are lists of field names, not objects.
 
 ## Request and transport
 
-| Slug | Status | Cause |
+| Status and code | Meaning | Next |
 | --- | --- | --- |
-| `invalid_cursor` | 400 | The cursor is from another query or sort. Restart without `cursor`. |
-| `invalid_id` | 400 | The id has the wrong prefix. See `details.expectedPrefix`. |
-| `idempotency_key_invalid` | 400 | The header breaks the [key format](/developers/conventions#idempotency-key). |
-| `idempotency_key_reused` | 409 | The key was used with different terms, for example another `sourceAccount`, `bankId` or `accountId`. `details` has the `payoutId`, `swapId`, `escrowId` or `depositId`. |
-| `unauthenticated` | 401 | The bearer token is missing, invalid or expired. |
-| `token_expired` | 401 | Reserved. An expired token returns `unauthenticated`. |
-| `provider_unavailable` | 503 | The partner bank or sandbox faucet is unavailable, or the sandbox could not read a balance. With `details.retryable: true`, send the same call again. |
-| `database_unavailable` | 503 | Reserved. |
+| `400 invalid_request` | The request is malformed, or a fault no single field covers, for example a malformed `X-Hevn-Account` | Read `message` and fix the call |
+| `422 validation_failed` | A value is wrong or missing | Fix the inputs in `details.fields` |
+| `400 invalid_cursor` | The cursor is from another query | Restart without `cursor` |
+| `400 invalid_id` | An id has the wrong format | Check the id |
+| `400 idempotency_key_invalid` | `Idempotency-Key` breaks the [format](/developers/conventions#idempotency-key) | Send a valid key |
+| `409 idempotency_key_reused` | The key names a different request | Use a new key for new terms |
+| `404 not_found` | No such resource, or not yours | Check the id and `X-Hevn-Account` |
+| `405 method_not_allowed` | The method does not fit the path | Fix the call |
+| `409 conflict` | The state of the resource refuses the request | Read `message`, then the resource |
+| `410 gone` | The object expired or is no longer available | Create a new one |
+| `413 payload_too_large` | The upload is too large | Send a smaller file |
+| `429 rate_limited` | A [rate limit](/developers/conventions#rate-limits) was reached | Wait `Retry-After` seconds |
+| `500 internal_error` | Server error | Log `details.requestId` and contact support |
+| `503 provider_unavailable` | The partner bank or chain infrastructure is unavailable | Retry with backoff |
+| `400 provider_refused` | The partner bank declined the request | Check the details in `message` and correct them |
+| `451 kyc_required` | Identity verification is not complete | Finish [verification](/developers/clients#verification) |
 
-## Authentication and signing
+`provider_unavailable` also comes with `502` and `504`. Retry those the same way.
 
-| Slug | Status | Cause |
+## Authentication and access
+
+| Status and code | Meaning | Next |
 | --- | --- | --- |
-| `invalid_credentials` | 401 | The email, key or login proof did not verify. See [refused keys](/developers/authentication#when-a-key-is-refused). |
-| `request_expired` | 400 | `requestExpiry` is past or over five minutes ahead. |
-| `challenge_not_found` | 404 | No login challenge has this `challengeId`. |
-| `challenge_consumed` | 409 | The login challenge was already used. |
-| `challenge_expired` | 410 | The login challenge expired. Start a new one. |
-| `signature_invalid` | 400 | The signature does not match the stored payload. The approval stays usable. Sign the decoded payload bytes. |
-| `key_not_registered` | 403 | The public key is not a [developer key](/developers/authentication#developer-key) here. |
-| `signer_not_attached` | 409 | The developer signer is not on the wallet. |
-| `wallet_not_linked` | 409 | The account has no wallet yet. Wait for `status: "ready"`. |
-| `approval_consumed` | 409 | The approval was already used. Prepare again. |
-| `approval_expired` | 410 | The approval expired before the confirm. Prepare again. |
-| `approval_mismatch` | 409 | The approval belongs to another operation. |
-| `signing_policy_refused` | 403 | The signing policy refused this operation. Contact support. |
-| `login_unavailable` | 503 | Login is temporarily unavailable. |
-| `login_mode_unavailable` | 501 | This login mode is not enabled here. Use `details.use`. |
+| `401 unauthenticated` | The API key is missing, invalid, expired or revoked | Send a valid key ([API keys](/developers/authentication#api-keys)) |
+| `429 rate_limited` | More than 30 calls in a minute without a valid key from one address | Wait `Retry-After` seconds, then fix the key |
+| `403 route_not_public` | An API key cannot call this route | Use a route from the [REST API](/api-reference/overview) |
+| `403 app_session_required` | The route needs the account holder in the HEVN app | Do it in the app |
+| `403 insufficient_scope` | The key lacks a scope. `details.missingScopes` lists them | Create a key with the scope ([Key scopes](/developers/scopes-and-roles#key-scopes)) |
+| `403 seat_role_denied` | The seat's role does not allow this action | Use a seat with the permission ([Account permissions](/developers/scopes-and-roles#account-permissions)) |
+| `403 seat_read_only` | A read-only seat cannot change the account | Use another seat |
+| `403 seat_removed` | The team seat no longer exists | Ask the account owner for a seat |
+| `403 forbidden` | The credential may not do this | Do not retry unchanged |
+| `400 account_scope_conflict` | a `/partner` route acts for your own account and `X-Hevn-Account` names another one. `details.header` is the header | Remove the header |
 
-## Developer keys
+An `X-Hevn-Account` that is not a `cl_…` id or an account UUID returns `400 invalid_request`. A key that reaches several accounts and sends no header returns `400 invalid_request` with `account_header_required` in `message`. See [Acting for an account](/developers/authentication#acting-for-an-account).
 
-| Slug | Status | Cause |
+## Signing
+
+[Refusals](/developers/signing#refusals) lists the codes of `POST /api/v1/signing/payload` and `POST /api/v1/signing/submit`. These also appear on them.
+
+| Status and code | Meaning | Next |
 | --- | --- | --- |
-| `forbidden` | 403 | `details.reason` is `developerSessionRequired`. The bearer is not a developer-key session. [Log in](/developers/authentication#log-in) with the key. |
-| `forbidden` | 403 | No `details`. The key was deleted, or the IP is outside its [allowlist](/developers/authentication#the-ip-allowlist). |
-| `developer_key_not_found` | 404 | Reserved. No developer key of yours has this `dk_…` id. |
-| `developer_key_already_exists` | 409 | Reserved. The public key is already registered. |
+| `409 quote_changed` | The quote or order changed after you prepared the approval | Prepare again |
+| `425 not_ready` | The wallet is not deployed yet, or a wallet operation is not ready | Retry after a short wait |
+| `409 signer_identity_mismatch` | The login wallet does not match the account's signer | Contact support |
+| `403 transfer_policy_denied` | The account's security policy refuses the payment | The account owner changes the policy in the HEVN app |
 
-`/dapi/v1` returns neither `developer_key_*` slug. The app's key-management routes under `/api/v1` use an owner session and a different error shape.
+## Contacts
 
-## Acting as a client
-
-| Slug | Status | Cause |
+| Status and code | Meaning | Next |
 | --- | --- | --- |
-| `account_header_invalid` | 400 | `X-Hevn-Account` is not a `cl_…` id. |
-| `account_scope_conflict` | 400 | The route [refuses the header](/developers/authentication#acting-as-a-client), or the token is delegated to one client. `details.reason` is `selfScopedRoute`. |
-| `account_not_found` | 404 | Unknown client, or not one of yours. The same slug is returned for an unknown [`acc_…` id](#accounts). |
-| `account_forbidden` | 403 | The client cannot be acted for right now. |
-| `account_read_only` | 403 | `details.credential` may read this client but not write. |
-| `account_not_controlled` | 403 | The developer key cannot sign for this client: a payout confirm, a payout from the main wallet of a client not linked through HEVN Connect, a swap, a sub account, or an escrow deal where it is the buyer. `details.clientId` names the client. See [Who can spend](/developers/overview#who-can-spend). |
-
-## Clients and sign-in window
-
-| Slug | Status | Cause |
-| --- | --- | --- |
-| `client_creation_not_enabled` | 403 | Your integrator account is inactive or may not create clients. Returned by `POST /dapi/v1/clients`, `POST /dapi/v1/clients/link` and `POST /dapi/v1/connect/sessions`. HEVN enables it ([What HEVN must enable](/developers/sandbox#what-hevn-must-enable)). |
-| `redirect_uri_not_allowed` | 403 | The `redirectUri` origin is not in Allowed sites. Add it in the Sign-in window card. |
-| `payout_not_awaiting_signature` | 409 | The payout no longer awaits the holder's signature. |
-| `link_code_invalid` | 400 | The code is malformed, foreign or its account is gone. |
-| `link_code_expired` | 410 | The code is older than five minutes. |
-| `client_already_linked` | 409 | The account is linked to another integrator, or can no longer be linked to you. |
-| `client_not_found` | 404 | Unknown client id, or not yours. |
-| `provisioning_failed`, `request_rejected`, `request_canceled` | n/a | Not error slugs. They are the `failure.code` of a client with `status: "failed"` ([Statuses](/developers/clients#statuses)). |
-| `verification_not_applicable` | 409 | A `verify` session was requested for a business. Use `PUT /dapi/v1/client/kyb`. |
-| `profile_locked` | 409 | `details.fields` are locked after verification. |
-
-The window's callback codes are not error slugs. See [Sign in with HEVN](/connect/sign-in-with-hevn#errors).
-
-## Rails and payins
-
-| Slug | Status | Cause |
-| --- | --- | --- |
-| `rail_not_found` | 404 | Unknown `bnk_…` id, or another client's. |
-| `rail_not_available` | 403 | `details.product` is not offered to this client. Pending requirements are [`blockers[]`](/developers/virtual-accounts#what-still-blocks-it). |
-| `payin_not_available` | 422 | No payin for this currency and method. See `details.options` when present. |
-| `payin_expired` | 410 | The payin price expired. Quote again. |
-| `payin_not_found` | 404 | Unknown payin id, or another client's. |
-| `transaction_not_found` | 404 | Unknown transaction id for this account. |
+| `404 not_found` | Unknown or deleted contact id | Check the id |
+| `409 contact_destination_conflict` | The recipient is already saved with other payment details | Read the existing contact and correct it with `PATCH` |
+| `422 recipient_details_invalid` | The bank refused the holder or other details. `details.fields` names them | Correct the contact, or run `match_holder` when only the holder name is refused |
+| `409 conflict` | `match_holder` on a contact the bank already accepts, or a `PATCH` that changes saved payment details | Leave the contact unchanged |
+| `429 rate_limited` | More than 5 `match_holder` calls per account per hour | Wait `Retry-After` seconds |
 
 ## Payouts
 
-Contact, payout booking and swap routes return these slugs. Confirm errors are under [Funding a payment](#funding-a-payment).
+Quote, submit, funding and cancel return these codes.
 
-| Slug | Status | Cause |
+| Status and code | Meaning | Next |
 | --- | --- | --- |
-| `contact_in_use` | 409 | Reserved. A payout still references the contact. |
-| `transfer_policy_denied` | 403 | The account's transfer policy refuses this payout. `message` names the rule. The holder changes it. |
-| `contact_not_payable` | 409 | Reserved. The contact cannot be paid on this rail. |
-| `contact_payment_details_invalid` | 422 | Reserved. The partner bank refused the payment details. |
-| `contact_chain_unsupported` | 422 | Reserved. A contact on another chain is [routed](/developers/payouts#a-routed-payout-is-priced). |
-| `contact_token_unsupported` | 422 | Reserved. A contact on another token is [routed](/developers/payouts#a-routed-payout-is-priced). |
-| `amount_below_minimum` | 422 | The amount is below the route minimum. Preview returns `minAmount`. |
-| `amount_above_maximum` | 422 | The amount is above the route maximum. |
-| `amount_precision_unsupported` | 422 | The amount has more than 15 significant digits. More decimals than the token allows return `422 validation_failed` with `amount_precision`. |
-| `account_unavailable` | 422 | The client holds no such account. |
-| `account_not_supported` | 422 | This account cannot be used for this operation. See `details.reason`. |
-| `payout_not_found` | 404 | Unknown payout id for this client. |
-| `payout_not_fundable` | 409 | The payout can no longer be funded. Book a new one. |
-| `quote_expired` | 410 | The price expired. Book again with the same `Idempotency-Key`. |
-| `swap_not_found` | 404 | Unknown swap id for this client. |
-| `swap_route_unavailable` | 422 | The sandbox does not serve a swap between two account keys. |
-| `swap_not_confirmable` | 409 | The swap awaits no signature: its approval was used by an earlier confirm, or expired. Read the swap. |
-| `intent_not_signable` | 409 | Reserved. The quote is not signed by intent. |
-
-`payout_not_fundable` with `details.reason` `holder_signature_unsupported` means the holder cannot approve an `FDIC_USD` payout in the sign-in window. A contact on another chain or token without routing returns `409 payout_not_fundable`.
-
-`account_unavailable` on `FDIC_USD` means the client has no balance held at the partner bank. `account_not_supported` means a payin cannot settle into `FDIC_USD`, or a payout from it does not use the rail that holds it.
+| `410 quote_expired` | The quote passed `expiresAt`, or the price moved. Payout, payin and swap submits answer `410`; other routes answer `409` | Quote again |
+| `409 payout_already_executing` | The quote is already being executed | Track it ([Track the payout](/developers/payouts#track-the-payout)) |
+| `409 recipient_unconfirmed` | The partner bank could not confirm the recipient | Contact support |
+| `400 contact_address_required` | The contact has no complete address. `details.missingFields` lists the parts | Correct the contact with `PATCH` |
+| `400 payout_below_minimum` | A bank payout below the minimum. `details.minimum` and `details.currency` give it | Raise the amount |
+| `422 payout_bank_required` | The payout needs the bank account of its source account | Send `bankAccountId`, the virtual account the payout leaves through |
+| `409 payout_bank_mismatch` | `bankAccountId` does not belong to the source account | Choose a virtual account of that account |
+| `409 source_account_unsupported` | The operation cannot be paid from the selected account | Check `sourceAccount` against [Quote a payout](/developers/payouts#quote-a-payout) |
+| `403 account_spend_forbidden` | The seat cannot pay from an external account | Use an owner or admin seat |
+| `409 account_not_spendable` | The account cannot be used for this operation | Choose another account |
+| `422 account_funding_invalid` | The payment can no longer be funded from this account | Quote again |
+| `409 already_funded` | The transfer was already seen | Track the payout |
+| `409 funding_closed` | The funding window closed, or the partner bank failed the booking | Quote again |
+| `409 beneficiary_changed` | The beneficiary details changed after booking, so no payment instruction PDF is printed | The payout still uses the booked details |
+| `403 transfer_policy_denied` | The account's security policy refuses the payout | The account owner changes the policy in the HEVN app |
 
 ## Accounts
 
-`/dapi/v1/client/accounts`, and each route that takes an `acc_…` id, returns these slugs. [Accounts](/developers/accounts) compares the two kinds.
-
-| Slug | Status | Cause |
+| Status and code | Meaning | Next |
 | --- | --- | --- |
-| `account_not_found` | 404 | Unknown or archived `acc_…` id, or another account's. On a swap, the id of an external account. |
-| `account_address_taken` | 409 | The address is already an active external account of this client on this network, under another label. Also returned when no address could be allocated for a new sub account. Retry. |
-| `account_address_refused` | 422 | The address cannot be an external account: a HEVN wallet, a sub account, the zero address, a precompile, or a protocol or token contract. |
-| `account_not_spendable` | 409 | The account cannot be used for this operation. |
-| `account_destination_unsupported` | 409 | The product, payin or move cannot deliver to this account. In the sandbox, also a sub account with `asset: "RD"` and a faucet credit to an external account. |
-| `source_account_unsupported` | 409 | The account cannot pay this payout or leave by this move. |
-| `account_funding_invalid` | 422 | The payment can no longer be funded from this account. Book a new one. |
-| `account_spend_forbidden` | 403 | The session's seat on the client may not manage or pay from its external accounts. |
-| `refund_address_required` | 422 | A payin to an external account was sent without `refundAddress`. |
-| `safe_mode_required` | 409 | A sub account was requested on an account whose wallet is not protected by co-signing. |
-| `account_archive_unsupported` | 409 | `DELETE` was called on a sub account. A sub account cannot be archived. |
-| `payout_bank_required` | 422 | A payout to a bank contact was sent without `bankId`. Required for each `sourceAccount` except `FDIC_USD` ([Virtual account of a payout](/developers/payouts#virtual-account-of-a-payout)). |
-| `payout_bank_mismatch` | 409 | The virtual account in `bankId` was not opened on the account in `sourceAccount`. |
+| `404 account_not_found` | Unknown or archived account id, or another account's | Check the id with `GET /api/v1/user/accounts` |
+| `409 account_address_taken` | The address is already an external account on this network | Read the existing account |
+| `422 account_address_refused` | The address cannot be an external account | Use another wallet |
+| `409 account_destination_unsupported` | The account cannot receive this product or payin | Choose another destination |
+| `422 refund_address_required` | A payin to an external account has no refund address | Send `refundTo` |
+| `409 safe_mode_required` | A sub account needs Safe Mode on the wallet | Turn on Safe Mode in the HEVN app |
+| `409 account_archive_unsupported` | A sub account cannot be archived | Stop using it |
+| `409 recipient_account_inactive` | The recipient has no active RD account yet | Wait for activation |
+| `422 product_unavailable` | No virtual account is available for this product | Choose another product |
+| `409 rail_refused` | The partner bank cannot open this rail for the account | Choose another product |
+| `409 residency_closed` | The product is not open for the account's country of residence | Choose another product |
+| `403 sanctioned_country` | The operation is not available for this country | None |
+| `409 bank_account_conflict` | The bank details could not be opened | Contact support |
 
-A sub account requested for a client returns `403 account_not_controlled` ([Acting as a client](#acting-as-a-client)). `POST /dapi/v1/payouts/{payoutId}/confirm` on a payout with `authorization: "wallet"` returns `400 invalid_request` with `details.reason = "funded_by_wallet_transfer"`.
+## Clients and sign-in window
 
-An `accountId` with another prefix returns `400 invalid_id`. A `sourceAccount` or `destinationAccount` that is neither an account key nor an `acc_…` id returns `422 validation_failed`.
-
-## Contact blockers
-
-`GET /dapi/v1/contacts/{contactId}/capabilities` returns `blockers[]`. An entry has `code`, `message` and sometimes `field`. Blocker codes do not appear as `error.code`.
-
-| Code | Meaning |
-| --- | --- |
-| `contact_details_missing` | The contact has no payment account for this method. |
-| `contact_address_incomplete` | The beneficiary address lacks a part the method needs. |
-| `contact_country_restricted` | The partner bank does not pay this beneficiary country. |
-| `contact_holder_type_unsupported` | The partner bank does not pay this holder type (company or person). |
-| `account_type_unsupported` | The partner bank cannot pay this account type. |
-| `routing_unresolved` | The partner bank does not recognise the routing identifiers. |
-| `receiving_account_unavailable` | The client has no active account to send from. Request a virtual account first. |
-| `payment_method_unavailable` | No client account sends over this method. |
-| `currency_mismatch` | The account currency differs from the transfer currency. |
-| `transfer_feature_disabled` | This transfer kind is disabled on the sending account. |
-| `transfer_feature_on_request` | This transfer kind must be enabled for the account first. |
-| `channel_not_configured` | The route is not configured in this environment. |
-| `sender_residency_ineligible` | The sender's residency excludes this route. |
-| `sender_category_restricted` | The sender's business category excludes this route. |
-| `endorsement_required` | The route needs an endorsement the sender lacks. |
-| `channel_unavailable` | The partner bank reports the route unavailable. |
-| `amount_below_minimum` | The amount is under the route minimum. |
-| `amount_above_maximum` | The amount is over the route maximum. |
-
-## Funding a payment
-
-`POST /dapi/v1/payouts/{payoutId}/confirm` and `POST /dapi/v1/swaps/{swapId}/confirm` return these slugs, and so can the calls that prepare a payout or swap. The sandbox settlement routes also return `quote_not_submitted` and `payout_not_fundable`. See [Retrying a confirm](/developers/signing#retrying-a-confirm).
-
-| Slug | Status | Cause |
+| Status and code | Meaning | Next |
 | --- | --- | --- |
-| `already_funded` | 409 | The payment is funded. Treat as success. Read `details.transactionHash`. |
-| `funding_in_progress` | 409 | A funding attempt is still in flight. Confirm again. |
-| `funding_attempt_expired` | 409 | The approval expired unsigned. Re-open with the same key. |
-| `payment_slot_consumed` | 409 | An operation for this payout already landed on chain. Book with a new key. |
-| `insufficient_funds` | 409 | The balance does not cover the debit. `details.available` and `details.required` are atomic units. |
-| `contact_changed` | 409 | The contact was edited after booking. Book again. |
-| `contact_not_found` | 404 | The contact was deleted. |
-| `quote_not_submitted` | 409 | The payout was not booked with the partner bank. |
-| `quote_not_fundable` | 409 | The booking can no longer be funded. Request a new one. |
-| `funding_mode_unsupported` | 409 | A developer key cannot fund this route. |
-| `funding_token_unsupported` | 409 | A developer key cannot fund from this `sourceAccount`. |
-| `smart_wallet_not_deployed` | 409 | The client's wallet is not on chain yet. Wait for `status: "ready"`. |
-| `wallet_owner_unverified` | 409 | The wallet's owner set lacks the signer. Contact support. |
-| `user_operation_rejected` | 503 | The bundler rejected the operation. Confirm again. |
-| `user_operation_unavailable` | 503 | The bundler or paymaster is unavailable. `details.reason` is `network_unavailable` when the network could not be reached. Send the same call again with the same `Idempotency-Key`, or confirm again. |
+| `403 client_creation_not_enabled` | The account is not an active `control` partner | See [Partner program](/developers/clients#partner-program) |
+| `429 client_creation_rate_limited` | More than 5 clients created in the last hour | Wait `Retry-After` seconds |
+| `404 client_not_found` | Unknown `cl_…` id, or not your client | Check the id |
+| `400 link_code_invalid` | The sign-in code is not valid for this account | Ask the holder for a new code |
+| `410 link_code_expired` | The sign-in code expired | Ask the holder to sign in again |
+| `409 client_already_linked` | The account is linked to an integrator, or cannot be linked to you | Read `GET /api/v1/partner/clients` |
+| `403 redirect_uri_not_allowed` | `redirectUri` is not on an [allowed site](/connect/sign-in-with-hevn#allowed-sites) | Add the site |
+| `404 payout_not_found` | `payoutId` is not a payout quote of the client | Check the `quoteId` |
+| `409 payout_not_awaiting_signature` | The payout does not wait for the holder to sign | Read its status |
+| `409 verification_not_applicable` | Only a personal account verifies its holder this way | Verify a business through [KYB](/developers/clients#verification) |
 
 ## KYB and documents
 
-| Slug | Status | Cause |
+KYB routes return the generic codes for most refusals. A refused document or entity names its reason in `message`.
+
+| Status and code | Meaning | Next |
 | --- | --- | --- |
-| `kyb_incomplete` | 422 | Completion requested with gaps. `GET /dapi/v1/client/kyb` lists `missing[]`. |
-| `kyb_documents_processing` | 409 | `details.documents` are still being read. Retry in seconds. |
-| `kyb_roster_conflict` | 409 | The write conflicts with the people on file, usually a removed shareholder. See [Complex ownership](/developers/clients#complex-ownership). |
-| `kyb_subject_conflict` | 409 | The subject conflicts with verification data on file. |
-| `document_not_found` | 404 | Unknown `doc_…` id for this client. |
-| `document_type_unsupported` | 422 | The slot does not accept this document type. |
-| `invalid_enum_value` | 422 | The value is not an accepted [enum value](/api-reference/verification/provide-applicant-information). |
-| `entity_not_found` | 404 | Unknown person or company in the verification data. |
+| `409 kyb_shareholder_link` | The edge is a shareholder link between two accounts. `details.path` names it | Revoke, withdraw or decline the link in the HEVN app |
+| `404 entity_not_found` | Unknown person or company in the verification data | Read `GET /api/v1/kyb` for the ids |
+| `409 entity_conflict` | Something still depends on the entity. `details.blockers` lists it | Remove the dependents first |
+| `400 invalid_request` | A patch or document value is refused. `message` names it | Correct the value |
+| `413 payload_too_large` | The document is too large | Send a smaller file |
 
 ## Escrow
 
-Escrow confirms also return `410 approval_expired` and `409 approval_consumed`. An unclassified deal error returns `409 conflict`.
-
-A closed window, or an over-large `capture` or `authorize`, returns `400 invalid_request` with no `details`. Read the deal and choose from `availableActions`.
-
-| Slug | Status | Cause |
+| Status and code | Meaning | Next |
 | --- | --- | --- |
-| `escrow_not_found` | 404 | Unknown deal id, or not a deal you operate. |
-| `escrow_action_not_found` | 404 | No action on this deal has that key. Use the raw key sent to `POST /actions`. |
-| `escrow_not_operated_by_you` | 403 | You are a party but not the operator. |
-| `escrow_state_changed` | 409 | The deal changed after prepare. Read `availableActions`. |
-| `action_in_flight` | 409 | Another action of yours is on chain. See [Action in flight](/developers/escrow#action-in-flight). |
-| `simulation_failed` | 409 | The action would revert or lacks gas sponsorship. See `details.reason`. |
-| `stale_nonce` | 409 | The wallet nonce changed after prepare. Prepare again with the same key. |
-| `insufficient_funds` | 409 | The payer or operator balance is too low. See `details.party`. |
-| `bundler_rejected` | 503 | The chain rejected the operation. Confirm again. |
-| `bundler_unavailable` | 503 | Chain infrastructure is unreachable. Confirm again with backoff. |
-| `amount_not_allowed` | 409 | `void` takes no amount. |
-| `amount_out_of_range` | 422 | Reserved. The amount is outside the deal's range. |
-| `window_closed` | 409 | Reserved. The action's window has passed. |
-| `token_not_supported` | 422 | Escrow settles in `USDC` or `EURC` only. |
-| `receiver_not_a_client` | 422 | The receiver is not a client linked to you. A referred account cannot be one. |
-
-Escrow `insufficient_funds` sets `details.party` to `payer` (`authorize`, `charge`) or `operator` (`refund`), with `token`, `balanceAtomic` and `amountAtomic`.
+| `404 escrow_not_found` | Unknown deal or action id, or not your deal | Check the id |
+| `403 escrow_not_operated_by_you` | The account is not a party, or its signing policy refuses escrow | Use a party's account, or change the policy in the HEVN app |
+| `400 invalid_request` | A term of the deal is refused, for example a receiver that is also the payer or an expiry in the past. `message` names it | Correct the term |
+| `403 actor_not_authorized` | An action read names another account in `X-Hevn-Account` | Remove the header |
 
 ## Sandbox
 
-Values are in [Sandbox limits](/developers/sandbox#limits).
+The sandbox returns the generic code of the status, and `details.reason` names the refusal. See [Sandbox](/developers/sandbox).
 
-| Slug | Status | Cause |
+| Status and code | `details.reason` | Meaning |
 | --- | --- | --- |
-| `sandbox_amount_limit_exceeded` | 422 | `details.operation` is above `details.maximum`. |
-| `sandbox_faucet_balance_too_high` | 409 | The main wallet and its sub accounts together hold `details.threshold` or more of `details.token`. `details.balance` is that total. Spend first. |
-| `sandbox_account_limit_exceeded` | 409 | The account has the maximum number of sub accounts the sandbox allows. No `details`. |
+| `400 invalid_request` | `credit_too_small` | The credit is below the minimum. `details.minimum` gives it |
+| `400 invalid_request` | `credit_limit_exceeded` | The credit is above the maximum. `details.maximum` gives it |
+| `400 invalid_request` | `token_not_supported` | The faucet cannot send this token to the account |
+| `409 conflict` | `faucet_balance_too_high` | The account holds the faucet ceiling or more. `details.balance`, `threshold` and `token` give it |
+| `404 not_found` | `bank_not_found`, `payin_not_found`, `payout_not_found` | Unknown id, or another account's |
+| `409 conflict` | `bank_not_emulated`, `bank_not_active`, `payin_not_submitted`, `payin_not_fundable` | The object is not in a state the sandbox can settle |
+| `409 conflict` | `payout_not_funded`, `payout_transition_refused` | The payout has no accepted funding, or cannot take this status |
+| `409 conflict` | `no_smart_wallet` | The account has no Base smart wallet to receive tokens |
+| `409 conflict` | `treasury_send_in_flight`, `idempotency_key_reused` | A send is in flight, or the `Idempotency-Key` names another deposit. `details.retryable` is `true` for an in-flight send |
+| `503 provider_unavailable` | `treasury_underfunded`, `treasury_send_failed`, `treasury_transfer_reverted`, `balance_unavailable` | The sandbox treasury could not send, or the balance could not be read. Retry the same call |
+| `409 sandbox_account_limit_exceeded` | n/a | The account holds as many sub accounts as the sandbox allows |
 
 <Card title="Next: HTTP client" icon="arrow-right" href="/developers/reference/client" />

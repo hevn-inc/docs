@@ -1,93 +1,175 @@
 ---
-title: "Accounts in the HEVN API: account keys and acc_ ids"
+title: "Accounts: account ids, sub and external accounts"
 sidebarTitle: "Accounts"
-description: "The uses of the word account in the HEVN API: account keys, acc_ ids, and how an external account and a sub account differ and where each is accepted."
+description: "List the accounts of a HEVN account with GET /api/v1/user/accounts, register an external account, and see how it differs from a sub account."
 ---
 
-An `acc_…` id names an external account or a sub account: an address of its own, apart from the main wallet. List the ones a client or your own account has with `GET /dapi/v1/client/accounts`.
+An account id is the UUID of a balance of a HEVN account: the main wallet, a partner bank balance, a sub account or an external account. List them with `GET /api/v1/user/accounts`.
 
-## Uses of the word
+## Account ids
+
+"Account" has three uses in this API.
 
 | Use | Named by | Example |
 | --- | --- | --- |
-| A HEVN account: your integrator account or a client | A `cl_…` id, sent in `X-Hevn-Account` | `cl_7YQ2Kf3mN8` |
-| A balance on the main wallet or at the partner bank | An [account key](/developers/overview#account-keys) | `USDC`, `EURC`, `FDIC_USD` |
-| An external account or a sub account | An `acc_…` id | `acc_5Jd8Qw2LmX` |
+| A HEVN account, your integrator account or a client | A `cl_…` id or its UUID, sent in `X-Hevn-Account` | `cl_7YQ2Kf3mN8` |
+| A balance of an account | An [account key](/developers/overview#account-keys) | `USDC`, `EURC`, `FDIC_USD` |
+| A sub account or an external account | An account id, the UUID of the row | `5b1c3e0a-9d44-4c1f-8e07-2f6a1d9b7c35` |
 
-A balance on the main wallet has an account key and no `acc_…` id.
-
-## Kinds
-
-`kind` on the record is `external` or `sub`. The two kinds share the `/dapi/v1/client/accounts` routes and the id space.
-
-| | External account | Sub account |
-| --- | --- | --- |
-| What it is | A wallet address a client holds and signs for | A further wallet of your own integrator account that HEVN opens |
-| Whose account | A client's, selected by `X-Hevn-Account` | Yours. A request that acts for a client returns `403 account_not_controlled`. |
-| Created with | `POST /dapi/v1/client/accounts` and `chain`, `address`, optional `label` | `POST /dapi/v1/client/accounts` and `kind: "sub"`, optional `asset`, `label` |
-| Network | `base`, `arb`, `eth`, `op`, `pol` or `sol` | Base |
-| Token, returned as `asset` | `USDC` | `USDC` or `RD`, fixed at creation |
-| Who signs a spend | The customer's wallet. HEVN and your developer key hold no key to it. | Your developer key, co-signed by HEVN |
-| Payout `authorization` | `wallet`. The response has `transfer`, and there is no confirm call. | `debit`. Sign `approval.payload` and confirm. |
-| Payout source | A Base account, paying USDC | The token the account holds |
-| Payout to a bank contact | `bankId` of a virtual account opened on the external account | `bankId` of a virtual account opened on the sub account |
-| Swaps and moves | `404 account_not_found` | A move to or from the main wallet or another sub account of the same token, one for one, no fee |
-| Payins | On-chain (`originChainId`). `refundAddress` is required. | On-chain (`originChainId`). No `refundAddress`. |
-| Virtual accounts | Products whose rail delivers USDC to the address | Products whose rail delivers the account's token to the address |
-| Balance | `balance` on the account record | `balance` on the account record, plus a row in `GET /dapi/v1/client/balance` |
-| Ledger | Rows for the transfers HEVN arranged | Rows for each transfer the address sends or receives, except `RD` sent from outside HEVN to an `RD` sub account ([RD sub accounts](/sub-accounts/money-movement#rd-sub-accounts)) |
-| Archive | `DELETE /dapi/v1/client/accounts/{accountId}` | `409 account_archive_unsupported` |
-
-The rules of each kind are on [External accounts](/external-wallets/external-accounts) and [Sub accounts](/sub-accounts/overview).
-
-## Header
-
-The `/dapi/v1/client/accounts` routes require `X-Hevn-Account`. Send a client's `cl_…` id for its external accounts. For your own sub accounts, send your own `cl_…` id, the `userId` that `POST /dapi/v1/auth/token` returns ([Acting as a client](/developers/authentication#acting-as-a-client)).
+Rows of the main wallet and the partner bank have a UUID too. Money routes name those balances by account key.
 
 <CodeGroup>
 
 ```bash cURL
-curl "$HEVN_API/client/accounts" \
-  -H "Authorization: Bearer $HEVN_ACCESS_TOKEN" \
-  -H "X-Hevn-Account: $HEVN_USER_ID"
+curl "$HEVN_API/user/accounts" \
+  -H "Authorization: Bearer $HEVN_API_KEY"
 ```
 
-```python Python
-mine = hevn.acting_as(USER_ID).get("/client/accounts")["items"]
-```
-
-```javascript Node
-const { items: mine } = await hevn.actingAs(userId).get("/client/accounts");
-```
-
-```go Go
-page, err := api.ActingAs(userID).Get("/client/accounts")
-mine := page.List("items")
+```typescript TypeScript
+const { accounts } = await hevn.get("/user/accounts");
 ```
 
 </CodeGroup>
 
-```json Response 200
-{ "items": [
-    { "accountId": "acc_5Jd8Qw2LmX", "kind": "sub", "asset": "USDC", "chain": "base",
-      "address": "0x61c2…", "label": "Payroll", "balance": "250.0",
-      "syncedAt": "2026-11-13T09:41:07Z", "createdAt": "2026-11-13T09:12:30Z" } ] }
+```json
+{
+  "accounts": [
+    { "id": "0c7f…", "account": "base_smart_wallet/USDC", "assetCode": "USDC",
+      "balance": 1204.5, "isActive": true },
+    { "id": "5b1c3e0a-9d44-4c1f-8e07-2f6a1d9b7c35", "account": "sub/USDC", "assetCode": "USDC",
+      "balance": 250.0, "isActive": true, "chain": "base", "address": "0x61c2…",
+      "label": "Payroll", "syncedAt": "2026-12-12T09:41:07Z" }
+  ]
+}
 ```
 
-The list is ordered oldest first and holds both kinds ([List accounts](/api-reference/client-accounts/list-accounts)). `balance` is read from the network when the stored value is older than a minute. When the network does not respond, the route returns the last value read, with its time in `syncedAt`.
+The list is not paged. The main wallet and partner bank rows come first, then sub accounts, then active external accounts ([List balance accounts](/api-reference/accounts/list-balance-accounts)).
 
-## Accepted fields
+| `account` | Row |
+| --- | --- |
+| `base_smart_wallet/USDC`, `base_smart_wallet/EURC`, `base_smart_wallet/RD` | A token of the main wallet. Account keys `USDC`, `EURC`, `RD` |
+| `fdic/USD`, `fdic/EUR` | A balance at the partner bank. Account keys `FDIC_USD`, `FDIC_EUR` |
+| `sub/USDC`, `sub/RD` | A sub account and the token it holds |
+| `external/USDC` | An external account |
+
+`balance` of a sub account or an external account is read from the network when the stored value is older than a minute. When the network does not respond, the row keeps the last value and `syncedAt` shows its time.
+
+`GET /api/v1/user/accounts/{account_id}` returns one row. An unknown or archived id returns `404` ([Get a balance account](/api-reference/accounts/get-a-balance-account)).
+
+An account id goes in these fields.
 
 | Field | Route | Accepts |
 | --- | --- | --- |
-| `sourceAccount` | `POST /dapi/v1/payouts` | An account key, an external account on Base or a sub account ([Payouts](/developers/payouts#authorization)) |
-| `sourceAccount`, `destinationAccount` | `POST /dapi/v1/swaps`, `POST /dapi/v1/swaps/preview` | An account key or a sub account ([Swaps](/developers/swaps#sub-account-moves)) |
-| `destinationAccount` | `POST /dapi/v1/payins` | An account key, an external account or a sub account ([Payins](/developers/payins#deliver-to-an-account)) |
-| `accountId` | `POST /dapi/v1/banks`, `GET /dapi/v1/banks`, `GET /dapi/v1/banks/{product}` | An external account or a sub account ([Virtual accounts](/developers/virtual-accounts#deliver-to-an-account)) |
-| `bankId` | `POST /dapi/v1/payouts` | With an `acc_…` id as `sourceAccount`, a virtual account opened on that account ([Payouts](/developers/payouts#virtual-account-of-a-payout)) |
-| `accountId` | `GET /dapi/v1/transactions`, `/summary`, `/export` | An external account or a sub account, archived ones included ([Balances and transactions](/developers/balances-and-transactions#filters)) |
-| `accountId` | `POST /dapi/v1/sandbox/deposits` | A sub account ([Sandbox](/developers/sandbox#accounts)) |
+| `sourceAccount` | `POST /api/v1/payouts/quote` | An account key or an account id ([Payouts](/developers/payouts)) |
+| `from`, `to` | `POST /api/v1/moves/quote` | `hevn` or the id of a sub account ([Moves](/developers/swaps#moves)) |
+| `destinationAccount` | `POST /api/v1/payins/quote` | An account key or an account id ([Payins](/developers/payins#deliver-to-an-account)) |
+| `accountId` | `POST /api/v1/banks` | An external account or a sub account ([Virtual accounts](/developers/virtual-accounts#deliver-to-an-account)) |
+| `accountId` | `GET /api/v1/transactions` | An external account or a sub account ([Balances and transactions](/developers/balances-and-transactions#filters)) |
 
-Responses return the id as `accountId` on a virtual account, a payin, a balance row and a transaction. The refusals of these fields are in [Errors](/developers/reference/errors#accounts).
+Rows of virtual accounts, payins and transactions return the id as `accountId`.
+
+## Sub accounts
+
+A sub account is a further wallet of your own account on Base. It holds one token, `USDC` or `RD`, chosen when you open it with `POST /api/v1/user/accounts` and `kind: "sub"`.
+
+Your signing key signs its payouts and moves. A sub account cannot be archived and returns `409 account_archive_unsupported` on `DELETE`.
+
+Who may open one, the token and the limits are on [Sub accounts](/sub-accounts/overview).
+
+## External accounts
+
+An external account is a wallet address the account holder holds and signs for outside HEVN. HEVN holds no key to it and records the address with the network and a label.
+
+Register one with `POST /api/v1/user/accounts` and `kind: "external"`. The call needs the `user:write` scope and an owner or admin seat ([Account permissions](/developers/scopes-and-roles#account-permissions)).
+
+<CodeGroup>
+
+```bash cURL
+curl -X POST "$HEVN_API/user/accounts" \
+  -H "Authorization: Bearer $HEVN_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"kind":"external","chain":"base","address":"0x8ba1f109551bD432803012645Ac136ddd64DBA72","label":"Treasury wallet"}'
+```
+
+```typescript TypeScript
+const external = await hevn.post("/user/accounts", {
+  kind: "external",
+  chain: "base",
+  address: "0x8ba1f109551bD432803012645Ac136ddd64DBA72",
+  label: "Treasury wallet",
+});
+```
+
+</CodeGroup>
+
+```json
+{
+  "id": "9f2c1ab8-4d7e-4f1f-a3c6-5b0e7d9a2c41",
+  "account": "external/USDC",
+  "assetCode": "USDC",
+  "balance": 0.0,
+  "isActive": true,
+  "chain": "base",
+  "address": "0x8ba1f109551bD432803012645Ac136ddd64DBA72",
+  "label": "Treasury wallet"
+}
+```
+
+The call returns `201`. Fields are on [Add an external account or open a sub account](/api-reference/accounts/add-an-external-account-or-open-a-sub-account).
+
+### Address rules
+
+| Rule | Detail |
+| --- | --- |
+| Network | `chain` is `base`, `arb`, `eth`, `op`, `pol` or `sol`. One account is one address on one network |
+| Format | A `0x` address on the EVM networks, a base58 address on `sol`. At most 64 characters |
+| Label | Optional, at most 64 characters |
+| Uniqueness | One active account per address and network. A second request returns `409 account_address_taken` |
+| Refused addresses | `422 account_address_refused` for an address not valid on `chain`, the zero address, a precompile, a protocol or token contract, and any HEVN wallet or sub account address |
+| Token | The account holds USDC |
+| Ownership | No proof is asked. Register an address your customer controls |
+
+An address archived earlier can be registered again and gets a new id. A seat that is not an owner or admin returns `403 account_spend_forbidden`.
+
+### Uses
+
+| Use | Call |
+| --- | --- |
+| Receive a bank transfer | `POST /api/v1/banks` with `accountId` ([Virtual accounts](/developers/virtual-accounts#deliver-to-an-account)) |
+| Receive an on-chain payin | `POST /api/v1/payins/quote` with `destinationAccount` ([Payins](/developers/payins#deliver-to-an-account)) |
+| Fund a payout | `POST /api/v1/payouts/quote` with `sourceAccount`. The wallet sends the transfer ([Payouts](/developers/payouts#from-an-external-account)) |
+| Read its ledger | `GET /api/v1/transactions` with `accountId` |
+
+A payout from an external account pays USDC. A bank payout needs the account on `base`, `arb`, `eth`, `op` or `pol`, and a payout to a wallet address needs it on `base`. Any other pair returns `409 source_account_unsupported`.
+
+### Archive
+
+`DELETE /api/v1/user/accounts/{account_id}` returns `204` and closes every virtual account opened on the external account.
+
+```bash
+curl -X DELETE "$HEVN_API/user/accounts/$HEVN_EXTERNAL_ACCOUNT" \
+  -H "Authorization: Bearer $HEVN_API_KEY"
+```
+
+The id then returns `404 account_not_found` on reads and is refused by the money routes. Its rows stay readable with the `accountId` filter on `GET /api/v1/transactions`.
+
+<Warning>
+  Archiving closes the virtual accounts opened on the account. Take their account details out of use with payers first.
+</Warning>
+
+## Compared
+
+| | External account | Sub account |
+| --- | --- | --- |
+| Opened with | `kind: "external"`, `chain`, `address` | `kind: "sub"`, optional `asset` |
+| Who may open | Owner or admin seat | Owner or admin seat, and Safe Mode on (`409 safe_mode_required`) |
+| Network | `base`, `arb`, `eth`, `op`, `pol`, `sol` | Base |
+| Token | USDC | USDC or `RD`, fixed at opening |
+| Who signs a spend | The wallet holder, by sending a transfer | Your signing key |
+| Swaps and moves | `404 account_not_found` | A move, one for one |
+| Payins | On-chain only. `refundTo` optional | On-chain only. `refundTo` ignored |
+| Virtual accounts | Products that settle on chain to the network, else `409 account_destination_unsupported` | The same, for the token it holds |
+| Balance | `balance` on its row. Not in `wallets` of `GET /api/v1/user/accounts?include=wallets` | The same |
+| Archive | `DELETE`, `204` | `409 account_archive_unsupported` |
 
 <Card title="Next: Clients and verification" icon="arrow-right" href="/developers/clients" />

@@ -1,45 +1,38 @@
 ---
 title: "Payouts: pay a bank account or a wallet via the API"
 sidebarTitle: "Payouts"
-description: "Save a contact, check its capabilities, book a payout to a bank account or a wallet address, authorize it and track it to settlement or a refusal."
+description: "Save a contact, quote and submit a payout to a bank account or a wallet, authorize it with a signing key or a transfer request and track it."
 ---
 
-A payout sends money from an account to a saved contact, which is a bank account or a wallet address. Save the contact with `POST /dapi/v1/contacts`, then book the payout with `POST /dapi/v1/payouts`.
+A payout sends money from an account to a saved contact, which is a bank account or a wallet address. Save the contact with `POST /api/v1/user/contacts`, then price the payout with `POST /api/v1/payouts/quote`.
 
-Who funds a payout depends on the paying account, and the response names it in `authorization` ([Authorization](#authorization)). These routes take `X-Hevn-Account` to act for a client ([Acting as a client](/developers/authentication#acting-as-a-client)).
+Quotes and submits need `user:write` and an owner, admin or operator seat; an accountant seat can also pay from an external account ([Scopes and roles](/developers/scopes-and-roles)). Add `X-Hevn-Account` to act for another account ([Acting for an account](/developers/authentication#acting-for-an-account)).
 
-## Save a contact
+## Contacts
+
+Create a bank contact with `bank`. The identifiers each method needs in `bank.fields` are in [Rails](/developers/reference/rails#what-each-method-needs).
 
 <CodeGroup>
-```bash cURL
-curl -s -X POST "$HEVN_API/contacts" \
-  -H "Authorization: Bearer $HEVN_ACCESS_TOKEN" \
-  -H "X-Hevn-Account: $HEVN_CLIENT_ID" \
-  -H "Content-Type: application/json" \
-  -d '{"name":"Ardenne Fabrication SARL",
-       "bank":{"method":"sepa","currency":"EUR",
-               "fields":{"iban":"DE89370400440532013000"},
-               "holder":{"type":"business","businessName":"Ardenne Fabrication SARL"},
-               "bankName":"Example Bank"},
-       "address":{"country":"FR","city":"Lyon","streetAddress":"12 Rue Garibaldi","zip":"69006"}}'
-```
 
-```python Python
-contact = client.post("/contacts", {
+```bash cURL
+curl -X POST "$HEVN_API/user/contacts" \
+  -H "Authorization: Bearer $HEVN_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
     "name": "Ardenne Fabrication SARL",
     "bank": {
-        "method": "sepa",
-        "currency": "EUR",
-        "fields": {"iban": "DE89370400440532013000"},
-        "holder": {"type": "business", "businessName": "Ardenne Fabrication SARL"},
-        "bankName": "Example Bank",
+      "method": "sepa",
+      "currency": "EUR",
+      "fields": { "iban": "DE89370400440532013000" },
+      "holder": { "type": "business", "businessName": "Ardenne Fabrication SARL" },
+      "bankName": "Example Bank"
     },
-    "address": {"country": "FR", "city": "Lyon", "streetAddress": "12 Rue Garibaldi", "zip": "69006"},
-})
+    "address": { "country": "FR", "city": "Lyon", "streetAddress": "12 Rue Garibaldi", "zip": "69006" }
+  }'
 ```
 
-```javascript Node
-const contact = await client.post("/contacts", {
+```typescript TypeScript
+const contact = await hevn.post("/user/contacts", {
   name: "Ardenne Fabrication SARL",
   bank: {
     method: "sepa",
@@ -52,402 +45,240 @@ const contact = await client.post("/contacts", {
 });
 ```
 
-```go Go
-contact, err := client.Post("/contacts", hevn.Body{
-	"name": "Ardenne Fabrication SARL",
-	"bank": hevn.Body{
-		"method":   "sepa",
-		"currency": "EUR",
-		"fields":   hevn.Body{"iban": "DE89370400440532013000"},
-		"holder":   hevn.Body{"type": "business", "businessName": "Ardenne Fabrication SARL"},
-		"bankName": "Example Bank",
-	},
-	"address": hevn.Body{"country": "FR", "city": "Lyon", "streetAddress": "12 Rue Garibaldi", "zip": "69006"},
-})
-```
 </CodeGroup>
 
-```json Response 201, Location: /dapi/v1/contacts/ct_3K9…
-{ "id": "ct_3K9…", "name": "Ardenne Fabrication SARL", "isExternal": true,
-  "bank": { "method": "sepa", "state": "active", … }, … }
+```json
+{ "id": "6b1e0c55-1f6a-4c1e-9a52-3e8d2f4b7a10" }
 ```
 
-The identifiers each method needs in `bank.fields` are in [Rails](/developers/reference/rails#what-each-method-needs). Field rules are on [Create a contact](/api-reference/contacts/create-a-contact). To edit, delete or list contacts, see [Update a contact](/api-reference/contacts/update-a-contact), [Delete a contact](/api-reference/contacts/delete-a-contact) and [List saved contacts](/api-reference/contacts/list-saved-contacts).
+A wallet contact takes `crypto` with `chain`, `token` and `address` and no postal address. See [Create a contact](/api-reference/contacts/create-a-contact).
+
+| Route | Use |
+| --- | --- |
+| `POST /api/v1/user/contacts/validation` | Check bank details before you save them |
+| `GET /api/v1/user/contacts/{contact_id}` | Read one contact |
+| `PATCH /api/v1/user/contacts/{contact_id}` | Rename a contact or correct its holder and addresses |
+| `DELETE /api/v1/user/contacts/{contact_id}` | Delete a contact |
+
+The list route takes `limit` and `offset` ([Pagination](/developers/conventions#pagination)). Fields are on [Validate bank details](/api-reference/contacts/validate-bank-details) and [Update a contact](/api-reference/contacts/update-a-contact).
 
 ### Check capabilities
 
-Call `GET /dapi/v1/contacts/{contactId}/capabilities` to list the options that can pay the contact from the main wallet. Each option of a bank contact has `bankId`, the virtual account the payout is sent through.
+Send `POST /api/v1/payouts/recipient/capabilities` with the `contactId`. The call has no side effects.
 
-<CodeGroup>
-```bash cURL
-curl -s "$HEVN_API/contacts/ct_3K9…/capabilities?amount=500.00" \
-  -H "Authorization: Bearer $HEVN_ACCESS_TOKEN" \
-  -H "X-Hevn-Account: $HEVN_CLIENT_ID"
-```
-
-```python Python
-capabilities = client.get(f"/contacts/{contact['id']}/capabilities", {"amount": "500.00"})
-option = next(o for o in capabilities["options"] if o["available"] and o.get("bankId"))
-```
-
-```javascript Node
-const capabilities = await client.get(`/contacts/${contact.id}/capabilities`, { amount: "500.00" });
-const option = capabilities.options.find((o) => o.available && o.bankId);
-```
-
-```go Go
-capabilities, err := client.Get("/contacts/"+contact.Str("id")+"/capabilities", hevn.Query{"amount": "500.00"})
-var option hevn.Payload
-for _, o := range capabilities.List("options") {
-	if o.Str("bankId") != "" {
-		option = o
-		break
-	}
-}
-```
-</CodeGroup>
-
-```json Response 200
-{ "contactId": "ct_3K9…", "available": true,
-  "options": [ { "bankId": "bnk_88Hq3T", "method": "sepa", "currency": "EUR",
-                 "available": true, "blockers": [], … } ],
-  "blockers": [] }
-```
-
-An option also has limits, fees, the payout fields it requires and blockers ([Retrieve contact channels](/api-reference/contacts/retrieve-contact-channels), [Contact blockers](/developers/reference/errors#contact-blockers), [Fees](/developers/reference/rails#fees)). `POST /dapi/v1/payouts` applies the same checks.
-
-[Create an outgoing transfer quote](/api-reference/transfers/create-an-outgoing-transfer-quote) prices a payment method and amount without a contact. That call is optional.
-
-## Book the payout
-
-Call `POST /dapi/v1/payouts` with the contact, one amount and, for a bank contact, the `bankId` ([Virtual account of a payout](#virtual-account-of-a-payout)).
-
-<CodeGroup>
-```bash cURL
-curl -s -X POST "$HEVN_API/payouts" \
-  -H "Authorization: Bearer $HEVN_ACCESS_TOKEN" \
-  -H "X-Hevn-Account: $HEVN_CLIENT_ID" \
-  -H "Idempotency-Key: order-A-1187" \
-  -H "Content-Type: application/json" \
-  -d '{"contactId":"ct_3K9…","amount":"500.00","bankId":"bnk_88Hq3T","paymentReference":"INV-2026-114"}'
-```
-
-```python Python
-payout = client.post("/payouts", {
-    "contactId": contact["id"],
-    "amount": "500.00",
-    "bankId": option["bankId"],
-    "paymentReference": "INV-2026-114",
-}, idempotency_key="order-A-1187")
-```
-
-```javascript Node
-const payout = await client.post("/payouts", {
+```typescript TypeScript
+const capabilities = await hevn.post("/payouts/recipient/capabilities", {
   contactId: contact.id,
-  amount: "500.00",
-  bankId: option.bankId,
-  paymentReference: "INV-2026-114",
-}, { idempotencyKey: "order-A-1187" });
-```
-
-```go Go
-payout, err := client.Post("/payouts", hevn.Body{
-	"contactId":        contact.Str("id"),
-	"amount":           "500.00",
-	"bankId":           option.Str("bankId"),
-	"paymentReference": "INV-2026-114",
-}, hevn.IdempotencyKey("order-A-1187"))
-```
-</CodeGroup>
-
-```json Response 201, Location: /dapi/v1/payouts/po_4c8a…
-{
-  "id": "po_4c8a…",
-  "kind": "fiat",
-  "status": "awaitingSignature",
-  "idempotencyKey": "order-A-1187",
-  "quote": { "fromAmount": "500.00", "fromCurrency": "USD", "sourceAccount": "USDC",
-             "toAmount": "459.31", "toCurrency": "EUR",
-             "rate": "0.9247", "feeAmount": "1.00", "feeCurrency": "USD",
-             "expiresAt": "2026-09-17T10:06:11Z" },
-  "authorization": "client",
-  "contact": { "contactId": "ct_3K9…", "name": "Ardenne Fabrication SARL" }
-}
-```
-
-The body fields and the response are on [Create an outgoing transfer](/api-reference/transfers/create-an-outgoing-transfer). To pay from the fiat balance, see [Bank-held balance](#bank-held-balance).
-
-The example is a payout for a client linked through HEVN Connect. Other paying accounts return another `authorization` and the fields that go with it.
-
-### Virtual account of a payout
-
-A payout to a bank contact is sent through a virtual account of the paying account, named in `bankId`. The virtual account must be `active` and opened on the account named in `sourceAccount`.
-
-| `sourceAccount` | `bankId` |
-| --- | --- |
-| None, or an account key of the main wallet such as `USDC` or `EURC` | `options[].bankId` from the contact's [capabilities](#check-capabilities) |
-| An `acc_…` id | A virtual account opened with that `accountId`. List them with `GET /dapi/v1/banks?accountId=acc_…` ([Deliver to an account](/developers/virtual-accounts#deliver-to-an-account)). |
-| `FDIC_USD` | Omit it. The balance is held on one virtual account. |
-
-A wallet contact or an email contact takes no `bankId`.
-
-| Request | Result |
-| --- | --- |
-| A bank contact and no `bankId` | `422 payout_bank_required` |
-| A `bankId` opened on another account: the main wallet's for an `acc_…` source, or an `acc_…` account's for the main wallet | `409 payout_bank_mismatch` |
-| An unknown `bankId`, or one that is not `active` | `400 invalid_request` |
-| `FDIC_USD` with the `bankId` of another virtual account | `422 account_not_supported` |
-
-### Retries
-
-Send an `Idempotency-Key` with each booking. Key format, replay windows and bookings without a key are in [Idempotency-Key](/developers/conventions#idempotency-key).
-
-A retry with the same key and terms returns the same `po_…` and quote. Until the payout is funded, a replay returns what the booking returned: an `approval` with `debit` or `intent`, `authorization: "client"` again (create a new `sign` session), or the same `transfer` with `wallet`. Once the payout is funded, a replay returns it as it stands with none of these and no approval to sign, so read its `status`. The rules for a changed request are on [Create an outgoing transfer](/api-reference/transfers/create-an-outgoing-transfer).
-
-A retry under the same key with another `sourceAccount` or `bankId` returns `409 idempotency_key_reused`. Without a key, a request with another `sourceAccount` books a new payout.
-
-<Warning>
-  Reuse the key when you retry. A new key books a second payout.
-</Warning>
-
-## Authorization
-
-`authorization` on the response names who funds the payout. Read it before `status`: each value returns `awaitingSignature` after booking. The values are defined in [Authorization values](/developers/signing#authorization-values).
-
-| Paying account | `sourceAccount` | `authorization` | Next |
-| --- | --- | --- | --- |
-| Your main wallet | An account key such as `USDC` or `EURC` | `debit` | Sign and confirm ([Pay from your own account](#pay-from-your-own-account)). |
-| One of your sub accounts | Its `acc_…` id | `debit` | Sign and confirm. `debit.sourceAddress` is the sub account ([Sub accounts](/sub-accounts/money-movement)). |
-| Your balance at the partner bank | `FDIC_USD` | `intent` | Sign and confirm ([Bank-held balance](#bank-held-balance)). |
-| The wallet of a client linked through HEVN Connect | An account key | `client` | The holder approves in the sign-in window ([HEVN Connect](/connect/money-movement)). |
-| A client's external account on Base | Its `acc_…` id | `wallet` | The customer's wallet sends `transfer` ([External wallets](/external-wallets/money-movement)). |
-
-`publicKey` is required when your developer key signs. Without it the call returns `422 validation_failed` with `details.field = "publicKey"`. It is not used with `client` or `wallet`.
-
-A payout from the main wallet of a client that is not linked through HEVN Connect returns `403 account_not_controlled`. A client created with `POST /dapi/v1/clients` pays from an external account.
-
-With `authorization: "client"`, the holder approves the payout in a `sign` session of the sign-in window ([Approve the payout](/connect/money-movement#approve-the-payout)).
-
-## Track it to completion
-
-Read `GET /dapi/v1/payouts/{payoutId}`. A `pollUrl` points to this route ([polling](/developers/conventions#status-codes)).
-
-```json Response 200
-{ "id": "po_4c8a…", "kind": "fiat", "status": "settled",
-  "quote": { … }, "contact": { … },
-  "transactionHash": "0x4f1c…", "transactionId": "txn_9e4…",
-  "createdAt": "2026-09-17T10:04:11Z", "settledAt": "2026-09-17T10:04:39Z" }
-```
-
-| `status` | Meaning | Next |
-| --- | --- | --- |
-| `awaitingSignature` | Booked and quoted. No money has moved. | Follow `authorization`: sign and confirm, open a `sign` session, or have the wallet send `transfer`. |
-| `submitted` | The funding operation was sent, or the partner bank holds the payout (`attention`). | Poll. |
-| `settled` | The debit landed and the partner bank accepted the payout. Delivery timing is set by the partner bank. | Read the ledger row. |
-| `failed` | The payout did not complete. `failure.code` names the cause, listed on [Retrieve an outgoing transfer](/api-reference/transfers/retrieve-an-outgoing-transfer). | Book again with the same `Idempotency-Key`. After `409 payment_slot_consumed`, use a new key ([Retrying a confirm](/developers/signing#retrying-a-confirm)). |
-| `refunded` | The partner bank returned the money to the paying account. | Reconcile. |
-
-The fields of the read, `attention` and `transactionId` among them, are on [Retrieve an outgoing transfer](/api-reference/transfers/retrieve-an-outgoing-transfer).
-
-## Pay from your own account
-
-Book without `X-Hevn-Account`, or with your `cl_…` in it, and add `publicKey`. A bank contact needs `bankId` from its capabilities, read for your own account. To pay from a sub account, send its `acc_…` id as `sourceAccount` and a `bankId` opened on it ([Sub accounts](/sub-accounts/money-movement#payouts)).
-
-<CodeGroup>
-```bash cURL
-curl -s -X POST "$HEVN_API/payouts" \
-  -H "Authorization: Bearer $HEVN_ACCESS_TOKEN" \
-  -H "Idempotency-Key: treasury-2026-09-17" \
-  -H "Content-Type: application/json" \
-  -d '{"contactId":"ct_3K9…","amount":"500.00","bankId":"bnk_88Hq3T",
-       "publicKey":"'"$HEVN_PUBLIC_KEY"'","paymentReference":"INV-2026-114"}'
-```
-
-```python Python
-capabilities = hevn.get(f"/contacts/{contact['id']}/capabilities", {"amount": "500.00"})
-option = next(o for o in capabilities["options"] if o["available"] and o.get("bankId"))
-payout = hevn.post("/payouts", {
-    "contactId": contact["id"],
-    "amount": "500.00",
-    "bankId": option["bankId"],
-    "publicKey": key.public_key,
-    "paymentReference": "INV-2026-114",
-}, idempotency_key="treasury-2026-09-17")
-```
-
-```javascript Node
-const capabilities = await hevn.get(`/contacts/${contact.id}/capabilities`, { amount: "500.00" });
-const option = capabilities.options.find((o) => o.available && o.bankId);
-const payout = await hevn.post("/payouts", {
-  contactId: contact.id,
-  amount: "500.00",
-  bankId: option.bankId,
-  publicKey: key.publicKey,
-  paymentReference: "INV-2026-114",
-}, { idempotencyKey: "treasury-2026-09-17" });
-```
-
-```go Go
-payout, err := api.Post("/payouts", hevn.Body{
-	"contactId":        contact.Str("id"),
-	"amount":           "500.00",
-	"bankId":           "bnk_88Hq3T", // options[].bankId of the contact's capabilities
-	"publicKey":        key.PublicKey,
-	"paymentReference": "INV-2026-114",
-}, hevn.IdempotencyKey("treasury-2026-09-17"))
-```
-</CodeGroup>
-
-```json Response 201, Location: /dapi/v1/payouts/po_7e1b…
-{
-  "id": "po_7e1b…",
-  "kind": "fiat",
-  "status": "awaitingSignature",
-  "quote": { … },
-  "authorization": "debit",
-  "approval": { "id": "…", "payload": "eyJ…", "expiresAt": "2026-09-17T10:06:10Z" },
-  "debit": { "address": "0x8f3b…", "sourceAddress": "0x2f1c…",
-             "amount": "500.00", "amountAtomic": "500000000",
-             "token": "USDC", "chainId": 8453, "operation": { … } }
-}
-```
-
-Check `debit` and its `operation` ([Debit contents](/developers/signing#debit-contents)), sign `approval.payload` and post the signature to `POST /dapi/v1/payouts/{payoutId}/confirm` ([Signing](/developers/signing), [Authorize an outgoing transfer](/api-reference/transfers/authorize-an-outgoing-transfer)). Confirm outcomes are in [Retrying a confirm](/developers/signing#retrying-a-confirm).
-
-## Pay a wallet
-
-A wallet contact uses the same payout body without `bankId`, and the same authorization and read. The payout has `kind: "onchain"`.
-
-### Save an address as a contact
-
-<CodeGroup>
-```bash cURL
-curl -s -X POST "$HEVN_API/contacts" \
-  -H "Authorization: Bearer $HEVN_ACCESS_TOKEN" \
-  -H "X-Hevn-Account: $HEVN_CLIENT_ID" \
-  -H "Content-Type: application/json" \
-  -d '{"name":"Ardenne treasury","crypto":{"chain":"base","token":"USDC","address":"0x7c1d…"}}'
-```
-
-```python Python
-contact = client.post("/contacts", {
-    "name": "Ardenne treasury",
-    "crypto": {"chain": "base", "token": "USDC", "address": "0x7c1d…"},
-})
-```
-
-```javascript Node
-const contact = await client.post("/contacts", {
-  name: "Ardenne treasury",
-  crypto: { chain: "base", token: "USDC", address: "0x7c1d…" },
+  amount: 250,
 });
 ```
 
-```go Go
-contact, err := client.Post("/contacts", hevn.Body{
-	"name":   "Ardenne treasury",
-	"crypto": hevn.Body{"chain": "base", "token": "USDC", "address": "0x7c1d…"},
-})
-```
-</CodeGroup>
-
-`chain` takes a [chain code](/developers/reference/rails#chain-codes).
-
-| Contact | Payout | `quote` | `debit.address` with `debit` |
-| --- | --- | --- | --- |
-| USDC or EURC on Base | Direct, no conversion | `fromAmount` equals `toAmount`. `fromChainId` and `toChainId` are `base`. `expiresAt` is 15 minutes after booking. No `rate` or `feeAmount`. | `contact.address` |
-| Another chain or token | Routed across chains | `fromChainId`, `toChainId`, `feeAmount` in `USD`, `expiresAt`. No `rate`. | A one-time address for the route |
-
-On a direct payout and on a payout to a HEVN account, `amountTo` equals `amount`. An amount with more decimals than the token returns `422 validation_failed`.
-
-### A routed payout is priced
-
-```json Routed payout, response 201
-{ "id": "po_6d21…", "kind": "onchain", …,
-  "quote": { "fromAmount": "1.50", "toAmount": "1.4923", …,
-             "feeAmount": "0.0077", "feeCurrency": "USD",
-             "expiresAt": "2026-09-17T10:06:11Z",
-             "fromChainId": "base", "toChainId": "arb" },
-  "contact": { "contactId": "ct_9a…", "name": "Ardenne treasury",
-               "address": "0x7c1d…", "chainId": "arb", "token": "USDC" } }
+```json
+{
+  "available": true,
+  "contactId": "6b1e0c55-1f6a-4c1e-9a52-3e8d2f4b7a10",
+  "blockers": [],
+  "options": [{ "bankAccountId": "c3f5…", "available": true, "minAmount": 1, "fixedFee": 0 }]
+}
 ```
 
-| Wallet payout refusal | Cause |
-| --- | --- |
-| `409 payout_not_fundable` | The account has no routing. Use a USDC or EURC contact on Base. |
-| `400` | The address is the paying account's wallet. |
-| `409 insufficient_funds` | The balance does not cover the amount. Fund the paying account. With `debit`, confirm again. |
+`options[].bankAccountId` is the virtual account the payout leaves through. An empty `options` list and `blockers[]` say what is missing. See [Get payout options for a recipient](/api-reference/payouts/get-payout-options-for-a-recipient).
 
-The ledger row of a settled wallet payout has `isIncome: false` and `type: "crypto"`, or `internal` when the address belongs to another HEVN account ([Walk the ledger](/developers/balances-and-transactions#walk-the-ledger)).
+### Fix a holder name
 
-## Bank-held balance
+A payout refused with `422 recipient_details_invalid` can mean the receiving bank does not recognize the holder name. Send `POST /api/v1/user/contacts/{contact_id}/actions` with `{"type": "match_holder"}`.
 
-Send `"sourceAccount": "FDIC_USD"` to pay from the balance the partner bank holds for the account. The wallet is not debited, you sign the payout terms, and no `bankId` is needed.
+The bank is asked about up to 25 spellings, and the first accepted one replaces the holder. The call is limited to 5 per account per hour ([Match a contact holder name](/api-reference/contacts/match-a-contact-holder-name)).
+
+## Quote a payout
+
+Send `POST /api/v1/payouts/quote` with `contactId` and one of `amount` (debited) or `amountTo` (delivered).
 
 <CodeGroup>
+
 ```bash cURL
-curl -s -X POST "$HEVN_API/payouts" \
-  -H "Authorization: Bearer $HEVN_ACCESS_TOKEN" \
-  -H "Idempotency-Key: payout-A-1188" \
+curl -X POST "$HEVN_API/payouts/quote" \
+  -H "Authorization: Bearer $HEVN_API_KEY" \
   -H "Content-Type: application/json" \
-  -d '{"contactId":"ct_3K9…","amount":"500.00","sourceAccount":"FDIC_USD","publicKey":"'$HEVN_PUBLIC_KEY'"}'
+  -d '{
+    "contactId": "6b1e0c55-1f6a-4c1e-9a52-3e8d2f4b7a10",
+    "amount": 250,
+    "sourceAccount": "USDC",
+    "bankAccountId": "c3f5…"
+  }'
 ```
 
-```python Python
-payout = hevn.post("/payouts", {
-    "contactId": "ct_3K9…",
-    "amount": "500.00",
-    "sourceAccount": "FDIC_USD",
-    "publicKey": key.public_key,
-}, idempotency_key="payout-A-1188")
+```typescript TypeScript
+const quote = await hevn.post("/payouts/quote", {
+  contactId: contact.id,
+  amount: 250,
+  sourceAccount: "USDC",
+  bankAccountId: capabilities.options[0].bankAccountId,
+});
 ```
 
-```javascript Node
-const payout = await hevn.post("/payouts", {
-  contactId: "ct_3K9…",
-  amount: "500.00",
-  sourceAccount: "FDIC_USD",
-  publicKey: key.publicKey,
-}, { idempotencyKey: "payout-A-1188" });
-```
-
-```go Go
-payout, err := api.Post("/payouts", hevn.Body{
-	"contactId":     "ct_3K9…",
-	"amount":        "500.00",
-	"sourceAccount": "FDIC_USD",
-	"publicKey":     key.PublicKey,
-}, hevn.IdempotencyKey("payout-A-1188"))
-```
 </CodeGroup>
 
-```json Response 201
-{ "id": "po_4c8a13d7f2", …,
-  "authorization": "intent",
-  "quote": { "fromCurrency": "USD", "sourceAccount": "FDIC_USD", … },
-  "approval": { … },
-  "intent": { "digest": "0x9c1f…", "settles": "message_signature" } }
+```json
+{
+  "quoteId": "9d1e7c40-2b6f-4a38-b0d5-71c4e8a2f093",
+  "paymentChannel": "iban",
+  "fromAmount": 250.0,
+  "fromCurrency": "USDC",
+  "toAmount": 229.4,
+  "toCurrency": "EUR",
+  "feeAmount": 1.5,
+  "feeCurrency": "USDC",
+  "rate": 0.9176,
+  "expiresAt": "2026-12-12T10:02:00Z"
+}
 ```
 
-Check `quote` and `intent`, then sign, confirm and poll as for any payout from your account. A client whose holder signs cannot pay from `FDIC_USD`: the call returns `409 payout_not_fundable` with `details.reason = "holder_signature_unsupported"`. The refusals are under `sourceAccount` on [Create an outgoing transfer](/api-reference/transfers/create-an-outgoing-transfer).
+The quote expires within 2 minutes, at `expiresAt`. Submitting after that returns `410 quote_expired`, so quote again.
 
-To move the balance to your wallet, use [Swaps](/developers/swaps).
+| Field | Use |
+| --- | --- |
+| `sourceAccount` | `USDC` (default), `EURC`, `RD`, or the id of a sub account or an external account |
+| `bankAccountId`, `rail` | Choose the virtual account or route when the capabilities list several |
+| `fundingMode` | `balance` (default) or `deposit`. `deposit` is USDC only |
+| `documentIds` | Supporting documents the route asks for |
+| `feeAmount`, `fixedFee`, `flatFee`, `feeCurrency`, `rate` | How the price is built. Read them from the quote |
 
-## When a payout is refused
+A sub account pays the token it holds. An external account pays USDC on Base and funds the payout itself ([From an external account](#from-an-external-account)). See [Create a payout quote](/api-reference/payouts/create-a-payout-quote).
 
-`POST /dapi/v1/payouts` returns these codes. A `400` or `422` comes before booking, so the same key works for the corrected request.
+### Estimate a payout
 
-| `code` | Status | Cause and fix |
+`POST /api/v1/payouts/quote/dry_run` takes `amount` and no contact. It returns `currencyTo`, `amountTo`, `minAmount` and the fee fields as an estimate ([Estimate a payout](/api-reference/payouts/estimate-a-payout)).
+
+## Submit the payout
+
+Send `POST /api/v1/payouts/quote/submit` with the `quoteId`. `paymentReference`, `purpose` and `documentIds` are optional.
+
+<CodeGroup>
+
+```bash cURL
+curl -X POST "$HEVN_API/payouts/quote/submit" \
+  -H "Authorization: Bearer $HEVN_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "quoteId": "'"$QUOTE_ID"'", "paymentReference": "INV-2041" }'
+```
+
+```typescript TypeScript
+const submitted = await hevn.post("/payouts/quote/submit", {
+  quoteId: quote.quoteId,
+  paymentReference: "INV-2041",
+});
+```
+
+</CodeGroup>
+
+```json
+{
+  "status": "pending",
+  "executionContract": { "mode": "deposit_address", "requiresExecution": false, "depositAddress": "0x4B08…", "depositToken": "USDC" }
+}
+```
+
+Submitting books the payout and moves no money. `executionContract.mode` says how it is funded, and `walletFunding` is set only for an external account. See [Submit a payout quote](/api-reference/payouts/submit-a-payout-quote).
+
+## Authorize the payout
+
+| Paying account | Who authorizes | Page |
 | --- | --- | --- |
-| `invalid_request` | 400 | The terms are not accepted, for example an amount below the minimum, a direction that cannot be priced, or account details the method does not accept. The reason is in `message`. |
-| `payout_bank_required` | 422 | A bank contact was sent without `bankId`. Send the virtual account the payout goes through ([Virtual account of a payout](#virtual-account-of-a-payout)). |
-| `payout_bank_mismatch` | 409 | `bankId` was not opened on the account in `sourceAccount`. |
-| `payout_not_fundable` | 409 | With `details.reason = "holder_signature_unsupported"`, pay from `USDC` or `EURC`. Otherwise book again with a new key on a rail that can be funded. |
-| `provider_unavailable` | 503 | The partner bank is unavailable. Retry with the same key. |
-| `account_not_controlled` | 403 | The paying wallet belongs to a client and its holder does not sign through HEVN Connect. See [Authorization](#authorization). |
-| `source_account_unsupported` | 409 | The `acc_…` account cannot pay this payout. An external account pays USDC from Base. A sub account pays its token on a route that is one transfer to a funding address. |
-| `transfer_policy_denied` | 403 | The account's transfer policy refuses this payout. It applies to each paying account, `acc_…` ids included. |
+| Your own main wallet or one of its sub accounts, with a signing key | The signing key | [Sign a payment](#sign-with-a-signing-key) |
+| Your own account with no signing key, or a team account | A person in the HEVN app, through a transfer request | [Approvals](/developers/approvals) |
+| A client linked through HEVN Connect | The holder, in the sign-in window | [Money movement](/connect/money-movement) |
+| An external account | The wallet, which sends the transfer | [From an external account](#from-an-external-account) |
+| Any account with dual approval on | A second owner or admin, then the signing key | [Dual approval](/developers/approvals#dual-approval) |
 
-The other codes, among them `404 contact_not_found`, `409 contact_not_payable` and `422 contact_payment_details_invalid`, are in [Errors](/developers/reference/errors#payouts). To move a booked payout in the sandbox, see [Move a payout](/developers/sandbox#move-a-payout).
+### Sign with a signing key
+
+Pick the intent from `executionContract.mode` ([Intents](/developers/signing#intents)) and pass it to `signAndSubmit` from the [reference client](/developers/reference/client).
+
+```typescript TypeScript
+await signAndSubmit(hevn, signingKey, { quoteId: quote.quoteId, kind: "payout" });
+```
+
+The raw calls are on [Signing](/developers/signing#sign-a-payment). Under dual approval, add `proposalId` to the intent.
+
+## From an external account
+
+An external account holds a wallet you control outside HEVN. Quote with its id as `sourceAccount`, then submit. The response has `walletFunding`.
+
+```json
+{
+  "status": "pending",
+  "walletFunding": {
+    "token": "USDC",
+    "amount": 250.0,
+    "fromAddress": "0x91aC…",
+    "toAddress": "0x4B08…",
+    "expiresAt": "2026-12-19T10:00:00Z"
+  }
+}
+```
+
+<Warning>
+  Send exactly `amount` of `token` from `fromAddress` to `toAddress` before `expiresAt`. A transfer of another amount, from another address or mined later does not fund the payout.
+</Warning>
+
+| Route | Use |
+| --- | --- |
+| `GET /api/v1/payouts/quote/{quote_id}/funding` | Read the funding `status`, `fundedTxHash` and the instruction |
+| `GET /api/v1/payouts/quote/{quote_id}/funding-confirmation` | Download the payment instruction as a PDF |
+| `POST /api/v1/payouts/quote/{quote_id}/cancel` | Stop waiting for the transfer of a bank payout |
+
+Cancel returns `409 already_funded` once the transfer is seen, and `409 funding_closed` after the window or a failed booking. The bank booking stays open until `expiresAt`, so a matching transfer sent after a cancel can still pay out.
+
+See [Get the funding of an externally funded payout](/api-reference/payouts/get-the-funding-of-an-externally-funded-payout) and [Cancel an externally funded payout](/api-reference/payouts/cancel-an-externally-funded-payout).
+
+## Track the payout
+
+Read a payout with `GET /api/v1/transactions/{quote_id}/status` until `status` is final. The route answers a payout to a wallet (`paymentChannel: "onchain"`) and a bank payout (`paymentChannel: "iban"`), and a payin or a move by its `quoteId`.
+
+```typescript TypeScript
+const transfer = await pollUntil(
+  () => hevn.get(`/transactions/${quote.quoteId}/status`),
+  (t) => ["confirmed", "completed", "failed", "refunded", "expired", "canceled"].includes(t.status),
+);
+```
+
+```json
+{ "quoteId": "5c1e9a3b8d7f4a20b6e1c4d9a2f70e38", "paymentChannel": "iban", "status": "processing", "transactionId": null }
+```
+
+`transactionId`, once set, is the ledger row. An unknown quote, or one of another account, returns `404`. See [Get a transfer status by quote id](/api-reference/payouts/get-a-transfer-status-by-quote-id) and [List transactions](/api-reference/transactions/list-transactions). For polling intervals see [Polling](/developers/conventions#polling).
+
+## Statuses
+
+`status` of `GET /api/v1/transactions/{quote_id}/status` depends on `paymentChannel`. For `iban`, a bank payout:
+
+| Status | Meaning | Next |
+| --- | --- | --- |
+| `pending`, `pending_deposit`, `awaiting_funds`, `processing` | In flight | Poll |
+| `rfi` | The partner bank asks for more information | Provide it in the HEVN app |
+| `completed` | Delivered | Done |
+| `failed`, `canceled` | Not delivered | Quote again |
+| `refunded` | Returned to the account | Read the ledger row |
+
+For `onchain`, a payout to a wallet:
+
+| Status | Meaning | Next |
+| --- | --- | --- |
+| `pending`, `incomplete`, `confirming` | In flight | Poll |
+| `confirmed` | Delivered | Done |
+| `failed`, `expired` | Not delivered | Quote again |
+| `refunded` | Returned to the account | Read the ledger row |
+
+The ledger row of a payout has `status` `pending`, `rfi`, `success`, `failed` or `refunded`. The funding `status` of a payout from an external account is separate.
+
+| Status | Meaning | Next |
+| --- | --- | --- |
+| `awaiting` | The transfer is not seen yet | Send it before `expiresAt` |
+| `funded` | The transfer was seen | Track the payout |
+| `cancelled` | You cancelled it | Quote again |
+| `expired` | The window closed unfunded, or the booking failed | Quote again |
+
+Payout errors are in [Errors](/developers/reference/errors#payouts).
 
 <Card title="Next: Swaps" icon="arrow-right" href="/developers/swaps" />

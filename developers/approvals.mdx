@@ -1,0 +1,99 @@
+---
+title: "HEVN API transfer requests and dual approval"
+sidebarTitle: "Approvals"
+description: "File a HEVN transfer request with an API key that has no signing key, track it until a person approves it in the app, and pay under dual approval."
+---
+
+A transfer request asks an owner or admin of the paying account to approve a payment in the HEVN app. File one with `POST /api/v1/transfer_requests` when your API key has no signing key, or acts for an account it cannot sign for.
+
+## When to file one
+
+| Situation | What to do |
+| --- | --- |
+| Your own account, with a signing key | Sign the payment ([Signing](/developers/signing)) |
+| Your own account, with no signing key | File a transfer request |
+| A team account where you hold a seat | File a transfer request |
+| Dual approval is on | File a transfer request, then sign with its id ([Dual approval](#dual-approval)) |
+
+Nothing is sent until a person approves the request in the app. The person who approves it signs the payment there.
+
+## File a request
+
+Send one target: a `contactId` with an `amount`, a `quoteId`, or an `invoiceId`. `Idempotency-Key` is optional. A retry with the same key returns the request already filed.
+
+<CodeGroup>
+
+```bash cURL
+curl -X POST "$HEVN_API/transfer_requests" \
+  -H "Authorization: Bearer $HEVN_API_KEY" \
+  -H "Idempotency-Key: invoice-2041" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "contactId": "6b1e0c55-1f6a-4c1e-9a52-3e8d2f4b7a10",
+    "amount": 250.0,
+    "memo": "Invoice 2041",
+    "paymentReference": "INV-2041"
+  }'
+```
+
+```typescript TypeScript
+const request = await hevn.post(
+  "/transfer_requests",
+  {
+    contactId: "6b1e0c55-1f6a-4c1e-9a52-3e8d2f4b7a10",
+    amount: 250.0,
+    memo: "Invoice 2041",
+    paymentReference: "INV-2041",
+  },
+  { idempotencyKey: "invoice-2041" },
+);
+```
+
+</CodeGroup>
+
+The call returns `202`:
+
+```json
+{
+  "id": "0b7d4f1e-5c2a-4e9b-8d3f-6a1c2e4b9f70",
+  "status": "requested",
+  "contactId": "6b1e0c55-1f6a-4c1e-9a52-3e8d2f4b7a10",
+  "amount": 250.0,
+  "approvalUrl": "https://app.gethevn.com/…"
+}
+```
+
+`accountId` names the paying account when it is not the account the call acts for. See [Request transfer approval](/api-reference/approvals/request-transfer-approval) for every field.
+
+## Track the request
+
+The filing call returns `status: "requested"`. Then read `GET /api/v1/proposals/{proposal_id}` with the `id`. `GET /api/v1/proposals` lists requests with `limit` and `offset`.
+
+| Status | Meaning | Next |
+| --- | --- | --- |
+| `pending` | Waiting for an approver | Poll |
+| `approved` | Approved | Under dual approval, sign with `proposalId`. Otherwise poll |
+| `executing` | The payment is being sent | Poll |
+| `executed` | The payment was sent | Read it in `GET /api/v1/transactions` |
+| `rejected` | An approver declined it | Stop |
+| `failed` | The payment failed | File a new request |
+| `canceled` | Withdrawn | Stop |
+
+### Cancel a request
+
+Withdraw a request before it is approved with `POST /api/v1/proposals/{proposal_id}/actions` and `{"type": "cancel"}`.
+
+## Dual approval
+
+With dual approval on, a payout from the account needs a second owner or admin, also when your signing key pays it.
+
+1. Quote and submit the payout ([Payouts](/developers/payouts)).
+2. File a transfer request with its `quoteId`.
+3. Wait until another owner or admin approves it and `status` is `approved`.
+4. Sign the payout with `proposalId` set to the request's `id` in the intent ([Intents](/developers/signing#intents)).
+
+A payout intent without `proposalId` returns `403`: "Another account admin must approve this transfer request". A swap does not take `proposalId`.
+
+An API key cannot approve or decline a request. That happens in the HEVN app.
+
+<Card title="Next: Conventions" icon="book-open" href="/developers/conventions" />

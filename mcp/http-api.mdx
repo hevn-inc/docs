@@ -1,0 +1,110 @@
+---
+title: "Call HEVN MCP tools over HTTP with an API key"
+sidebarTitle: "Call tools over HTTP"
+description: "Call any HEVN MCP tool as POST /mcp/v1/<tool> with an API key, choose the account with X-Hevn-Account, and read the same error envelope as the REST API."
+---
+
+Each HEVN MCP tool is also an HTTP route. Send `POST https://api.hevn.finance/mcp/v1/<tool>` with the tool's arguments as the JSON body and an [API key](/developers/authentication#api-keys) as the bearer token.
+
+Call `GET /mcp/v1/tools` first to list the tools your key can call. Each tool has a page in the [tool reference](/mcp/tools).
+
+## When to use it
+
+| You build | Use |
+| --- | --- |
+| An agent harness, script or server that wants the assistant's tools as plain HTTP, with no MCP client | `/mcp/v1` |
+| An integration that creates clients, signs payouts or reads the full account API | [`/api/v1`](/api-reference/overview) |
+| An AI tool with a connector or a sign-in window | The MCP server `https://api.hevn.finance/mcp`, see [Connect your assistant](/mcp/setup) |
+
+A tool over HTTP runs the same checks as the same tool over MCP: scopes, shared accounts, team role and feature flags.
+
+## Base URL
+
+The base URL is `https://api.hevn.finance/mcp/v1`.
+
+## Authentication
+
+Send an API key, or an access token issued to an MCP OAuth client, as `Authorization: Bearer <credential>`. For a server integration use an API key. It is the key that calls `/api/v1`, created in the app under **Settings → Developers → API keys**.
+
+The key needs the scopes in the **Access** line of the tool. `user:read` is always on. A request with no valid credential returns `401 unauthenticated` with a `WWW-Authenticate` header.
+
+A `401` is also returned for an expired or revoked key, an address outside the key's allowed IPs, an Admin MCP key and a HEVN app session token. `GET` routes do not renew the key's expiry. A tool call does.
+
+## Choose the account
+
+Most tools act on one account and take `hevnAccountId` in the body. Send the account once as the `X-Hevn-Account` header instead, as a `cl_…` client id or an account UUID.
+
+The header fills `hevnAccountId` when the body has none. The body takes the account UUID. When both are present they must name the same account.
+
+A key opens only the accounts chosen at creation. `accounts_accessible` lists them and ignores the header.
+
+## Call a tool
+
+Post the arguments of the tool as a JSON object. An empty body means no arguments.
+
+```bash
+curl -X POST https://api.hevn.finance/mcp/v1/accounts_accessible \
+  -H "Authorization: Bearer $HEVN_API_KEY"
+```
+
+```json
+{
+  "statusCode": 200,
+  "data": {
+    "accounts": [
+      { "accountId": "0b6f6f0e-5c0e-4d52-9d4e-6f0a2f3c1a11" }
+    ]
+  }
+}
+```
+
+The response is the structured result of the tool, which is the same object an MCP client receives as `structuredContent`. `data` holds the result itself, and each [tool page](/mcp/tools) lists the arguments.
+
+To act on one of the accounts, send its `accountId` in `X-Hevn-Account` on the next call, for example `POST /mcp/v1/accounts_list`.
+
+## Discovery routes
+
+| Route | Returns |
+| --- | --- |
+| `GET /mcp/v1/tools` | The tools the calling key can call, each with `name`, `title`, `description`, `annotations`, `inputSchema`, `outputSchema` and `path` |
+| `GET /mcp/v1/openapi.json` | An OpenAPI 3.1 document for the same list |
+
+Both routes are filtered for the calling key. A key without `user:write` does not see the tools that change data. The tool reference in this tab lists all tools, whatever a key can call.
+
+## Errors
+
+A refusal uses the envelope of the REST API, `{ "error": { "code", "message", "details" } }`. See [Errors](/developers/reference/errors). Each response carries `X-Request-ID`.
+
+`error.message` is the text of the tool, written for an assistant. Branch on `error.code`.
+
+| Status and code | Meaning | Next |
+| --- | --- | --- |
+| `400 invalid_request` | `X-Hevn-Account` is neither a `cl_…` id nor a UUID, or the tool refused for a reason without its own code | Read `error.message` |
+| `400 account_scope_conflict` | The header and `hevnAccountId` differ, or a partner tool received another account | Send one of them, naming your own account for a partner tool |
+| `401 unauthenticated` | The credential is missing, unknown, expired or revoked | Check the key and the caller's address |
+| `403 insufficient_scope` | The key lacks a scope. `details.missingScopes` lists it | Create a key with that scope |
+| `403 forbidden` | The account is not one the key opens, or the tool is not turned on for the account | Check the Access line of the tool |
+| `403 seat_read_only`, `403 seat_role_denied` | The creator's team role does not allow the tool | Ask an owner to change the role |
+| `404 not_found` | No such tool. A removed alias and a trailing slash also return it | Read `GET /mcp/v1/tools` |
+| `405 method_not_allowed` | A tool route received a method other than `POST`, or `/tools` or `/openapi.json` received other than `GET` | Use the method of the route |
+| `409 conflict` | The tool asks for follow-up input that an MCP client has to give | Call it over MCP |
+| `422 validation_failed` | The body is not a JSON object, an argument is unknown or invalid, or `hevnAccountId` is missing. `details.fields[]` lists each one | Fix the fields |
+| `429 rate_limited` | A rate limit is exceeded, here or at the HEVN API behind the tool | Wait `Retry-After` seconds |
+| `500 internal_error` | The tool failed | Contact HEVN with `X-Request-ID` |
+| `502 provider_unavailable`, `503 provider_unavailable` | The HEVN API behind the tool failed or was unreachable | Read the resource back before you retry a change |
+
+## Money
+
+No tool moves money. `payments_create` and the other payment tools file a request that a person approves in the app, and the key cannot approve it.
+
+<Note>
+  To pay with a signing key, use the [REST API](/developers/signing). A signing key does not authenticate on `/mcp/v1`.
+</Note>
+
+## Rate limits
+
+| Limit | Counted per | Over the limit |
+| --- | --- | --- |
+| 120 requests per 60 seconds | Person. One count for their API keys on `/api/v1` and `/mcp/v1` and their OAuth tokens on `/mcp/v1`. Every request counts, including `GET` routes and `404` | `429 rate_limited` with `Retry-After` |
+| 600 requests per 60 seconds | Person. Each request a tool makes to the HEVN API counts | `429 rate_limited` with `Retry-After` |
+| 30 failed authentications per 60 seconds | Client IP address | All `/mcp/v1` requests from that address return `429 rate_limited` until the window ends |

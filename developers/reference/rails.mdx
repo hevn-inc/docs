@@ -4,13 +4,13 @@ sidebarTitle: "Rails and fees"
 description: "Products, payment methods with their currencies and identifiers, chain codes, and where each fee and rate of a payin or payout is returned in a quote."
 ---
 
-A payment method is the bank network a payin or payout uses, named by a value such as `sepa` or `ach`. Read what one client can use with `GET /dapi/v1/banks`, and what one contact can receive with `GET /dapi/v1/contacts/{contactId}/capabilities`.
+A payment method is the bank network a payin or payout uses, named by a value such as `sepa` or `ach`. Read what an account can request with `GET /api/v1/banks/products`, and what one contact can receive with `POST /api/v1/payouts/recipient/capabilities`.
 
 [Virtual accounts](/developers/virtual-accounts) defines product, rail, virtual account and account details.
 
 ## Products
 
-Request a virtual account with `POST /dapi/v1/banks` and one of these products. The payer sends the listed currency over one of the listed methods.
+Request a virtual account with `POST /api/v1/banks` and one of these products. The payer sends the listed currency over one of the listed methods.
 
 | `product` | Methods | Currency |
 | --- | --- | --- |
@@ -25,13 +25,13 @@ Request a virtual account with `POST /dapi/v1/banks` and one of these products. 
 | `au` | `npp` | AUD |
 | `ng` | `nip` | NGN |
 
-`GET /dapi/v1/banks` returns the products one client can request, with `currency` and `method` for each. Use the response in code, not this table.
+`GET /api/v1/banks/products` returns the products one account can request, with `payin`, `payout` and `methods` for each. Use the response in code, not this table.
 
-The `product` enum in the API reference has more codes than this table. A code the client cannot request is absent from its `GET /dapi/v1/banks` response, and `POST /dapi/v1/banks` with it returns `403 rail_not_available`.
+The `product` enum in the API reference has more codes than this table. A product absent from `GET /api/v1/banks/products` cannot be requested by the account.
 
 ## What each method needs
 
-The identifiers are the `requisites.fields` of an active virtual account and the `fields` you send to save a contact.
+The identifiers are the `requisites.fields` of an active virtual account and the `fields` you send to save a contact ([Contacts](/developers/payouts#contacts)).
 
 `+` means each group is required. `or` means one of the alternatives in that group.
 
@@ -102,23 +102,23 @@ Each `requisites` object and each contact has a `holder`. Its `type` is `individ
 
 | Narrowed by | Effect | Returned as |
 | --- | --- | --- |
-| Your integrator agreement ([Going live](/developers/sandbox#what-hevn-must-enable)) | Which products HEVN enables for you | `403 rail_not_available` on `POST /dapi/v1/banks` |
-| The client's residency and legal form | Which of those products the client can request | The product is absent from `GET /dapi/v1/banks` |
-| The account named in `accountId` | Which products can deliver to an external account or a sub account ([Virtual accounts](/developers/virtual-accounts#deliver-to-an-account)) | `409 account_destination_unsupported` on `POST /dapi/v1/banks`, `403 rail_not_available` on `GET /dapi/v1/banks/{product}` |
-| The client's verification state | Whether a requested virtual account can become `active` | `blockers[]` on the record: `kyb_required`, `verification_required`, `terms_required` |
+| Your integrator agreement ([Go live](/developers/sandbox#go-live)) | Which products HEVN enables for you | The product is absent from `GET /api/v1/banks/products` |
+| The account's residency and legal form | Which of those products the account can request | The product is absent from `GET /api/v1/banks/products` |
+| The account named in `accountId` | Which products can deliver to an external account or a sub account ([Virtual accounts](/developers/virtual-accounts#deliver-to-an-account)) | `409 account_destination_unsupported` on `POST /api/v1/banks` |
+| The account's verification state | Whether a requested virtual account can become `active` | `blockers[]` on the record: `kyb`, `verification`, `terms` |
 | Rail status | Whether the rail accepts payments now | `503 provider_unavailable`, or `channel_unavailable` in a contact's `blockers[]` |
 
 ## Chain codes
 
-A chain code names the chain in `crypto.chain` of a wallet [contact](/developers/payouts#save-an-address-as-a-contact) and in `originChainId` of a quoted on-chain [payin](/developers/payins#quote-an-on-chain-transfer).
+A chain code names the network in a wallet [contact](/developers/payouts#contacts) and in `originChainId` of an on-chain [payin](/developers/payins#quote-an-on-chain-payin).
 
-A transfer to `baseSmartWallet` and a quoted on-chain payin need no virtual account and no verification. The client must be `ready`.
+A direct transfer to the wallet and an on-chain payin need no virtual account and no verification.
 
-Read [`GET /dapi/v1/chains`](/api-reference/catalog/list-supported-chains-and-tokens) at startup and do not hardcode the codes below.
+Read [`GET /api/v1/public/chains`](/api-reference/catalog/list-chains-and-tokens) at startup and do not hardcode the codes below.
 
 Chain codes: `eth`, `bsc`, `avax`, `op`, `arb`, `pol`, `sol`, `base`, `gnosis`, `tron`, `xrp`, `zec`, `doge`, `ltc`, `btc`, `cardano`, `bera`, `sui`, `near`, `near_intents`, `xlayer`, `plasma`, `ton`, `stellar`, `monad`, `starknet`, `aptos`, `adi`, `bch`.
 
-A payout to a chain other than Base is [routed](/developers/payouts#a-routed-payout-is-priced).
+A payout to a chain other than Base is routed and priced in its [quote](/developers/payouts#quote-a-payout).
 
 ## Fees
 
@@ -129,7 +129,7 @@ A fee or rate in this API is either declared before a payment exists or quoted o
 | | Declared | Quoted |
 | --- | --- | --- |
 | Meaning | A rate for a product or a contact | The terms of one payment |
-| Returned by | `GET /dapi/v1/banks`, `GET /dapi/v1/banks/{product}/rate`, `GET /dapi/v1/contacts/{contactId}/capabilities`, `POST /dapi/v1/payouts/preview`, `GET /dapi/v1/rates` | `quote` on `POST /dapi/v1/payins` and `POST /dapi/v1/payouts` |
+| Returned by | `GET /api/v1/banks`, `GET /api/v1/banks/deposit-rates`, `POST /api/v1/payouts/recipient/capabilities`, `POST /api/v1/payouts/quote/dry_run`, `GET /api/v1/utils/rates` | `POST /api/v1/payins/quote`, `POST /api/v1/payouts/quote`, `POST /api/v1/moves/quote` |
 | Use | Display before the customer commits | Charge and reconcile |
 | Binding | No. It can change | Yes, until `expiresAt` |
 
@@ -139,39 +139,40 @@ Do not bill from a stored declared rate.
 
 | Field | Returned by | Meaning |
 | --- | --- | --- |
-| `feeBps`, `minimumDeposit` | `GET /dapi/v1/banks` | The payin fee is taken from the converted amount. A payment below `minimumDeposit` is returned to the payer. |
-| `feeBps`, `fixedFee`, `minAmount`, `maxAmount` | `options[]` on `GET /dapi/v1/contacts/{contactId}/capabilities` | Indicative price and amount range for one contact. See [Payouts](/developers/payouts#save-a-contact). |
-| `feeAmount`, `feeCurrency`, `rate` | `quote` on a payin or a payout | The binding terms. See [Payins](/developers/payins) and [Payouts](/developers/payouts). |
-| `expiresAt` | `quote` on a payout, top level of a payin | When the quoted terms stop applying. |
+| `feeBps`, `fixedFee`, `fees` | A record of `GET /api/v1/banks` | The payin fee is taken from the converted amount. `fees.payinBps` and `fees.payoutBps` are HEVN's fee in basis points |
+| `requisites.minimumDeposit` | A record of `GET /api/v1/banks` | A payment below it is returned to the payer |
+| `feeBps`, `fixedFee`, `minAmount`, `maxAmount` | `options[]` of `POST /api/v1/payouts/recipient/capabilities` | Indicative price and amount range for one recipient. See [Payouts](/developers/payouts#check-capabilities) |
+| `feeAmount`, `feeCurrency`, `rate` | A payin, payout or swap quote | The binding terms. See [Payins](/developers/payins), [Payouts](/developers/payouts) and [Swaps](/developers/swaps) |
+| `expiresAt` | A payin, payout or swap quote | When the quoted terms stop applying |
 
-[`POST /dapi/v1/payouts/preview`](/api-reference/transfers/create-an-outgoing-transfer-quote) prices a rail without a contact. A price from capabilities or preview is indicative. `POST /dapi/v1/payouts` repeats the checks and returns the binding quote.
+`POST /api/v1/payouts/quote/dry_run` prices a payout without a contact and returns `currencyTo`, `amountTo`, `minAmount`, `fee`, `fixedFee` and `flatFee` ([Estimate a payout](/developers/payouts#estimate-a-payout)). A price from capabilities or dry run is indicative. The quote returns the binding terms.
 
-To choose which side of a payment absorbs the fee, send `amount` or `amountTo` ([Conventions](/developers/conventions#money)).
+To choose which side of a payment absorbs the fee, send `amount` or `amountTo` ([Conventions](/developers/conventions#formats)). `feeBps` is in basis points, so `100` is 1%.
 
 ### Product rate
 
-[`GET /dapi/v1/banks/{product}/rate`](/api-reference/virtual-accounts/retrieve-the-receiving-conversion-rate) returns the indicative price of a payin on one product.
+[`GET /api/v1/banks/deposit-rates?rail=`](/api-reference/virtual-accounts/get-the-deposit-exchange-rate) returns the indicative price of a payin on one rail. `rail` is the value of a record of `GET /api/v1/banks`.
 
 ```json
 { "currency": "EUR", "rate": "…", "fixedFee": "…", "fixedFeeCurrency": "EUR" }
 ```
 
+`rate` is already net of the conversion margin. A payment lands as `(amount - fixedFee) * rate * (1 - feeBps / 10000)`.
+
 ### Market rate
 
-[`GET /dapi/v1/rates?from=EUR&to=USDC`](/api-reference/catalog/retrieve-a-market-reference-rate) returns the current market rate between two currencies or tokens.
+[`GET /api/v1/utils/rates?from=EUR&to=USDC`](/api-reference/catalog/get-a-market-reference-rate) returns the current market rate between two currencies or tokens. It needs no credential.
 
 ```json
 { "fromCurrency": "EUR", "toCurrency": "USDC", "rate": "1.14776038", "indicative": true }
 ```
 
-A currency HEVN does not price returns `404 not_found`.
-
 ### Not a fee
 
 | Item | Why |
 | --- | --- |
-| Gas | Gas on Base is paid by an ERC-4337 paymaster. A quote has no network fee line, and the client's wallet needs no ETH. A transfer an external account sends is paid for by the customer's wallet. |
-| A move with a sub account | One for one, with no fee ([Swaps](/developers/swaps#sub-account-moves)). |
-| Escrow `feeBps` | Your take rate on `capture` and `charge`, deducted from the captured amount before the seller is paid. The ceiling is fixed when the deal is created. See [Escrow](/developers/escrow#the-matrix). |
+| Gas | Gas on Base is paid by an ERC-4337 paymaster. A quote has no network fee line, and the wallet needs no ETH. A transfer an external account sends is paid for by the holder's wallet. |
+| A move with a sub account | One for one, with no fee ([Swaps](/developers/swaps#moves)). |
+| Escrow `feeBps` | Your take rate on `capture` and `charge`, deducted from the captured amount before the seller is paid. The ceiling is fixed when the deal is created. See [Escrow](/developers/escrow). |
 
 <Card title="Next: Errors" icon="arrow-right" href="/developers/reference/errors" />

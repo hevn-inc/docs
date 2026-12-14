@@ -11,7 +11,7 @@ HEVN is payments software: an app and API over a Base smart wallet that you cont
 
 Connect Claude, ChatGPT, Codex or Cursor to your HEVN account. Ask about balances, invoices and transactions, or prepare payments that you approve in the app. Add the server `https://api.hevn.finance/mcp` and sign in with your HEVN login.
 
-<CardGroup cols={3}>
+<CardGroup cols={2}>
   <Card title="Connect your assistant" icon="plug" href="/mcp/setup">
     Server URL and setup steps for each AI tool.
   </Card>
@@ -20,6 +20,9 @@ Connect Claude, ChatGPT, Codex or Cursor to your HEVN account. Ask about balance
   </Card>
   <Card title="Permissions and access" icon="shield-check" href="/mcp/permissions">
     Permissions, shared accounts, sessions and disconnecting.
+  </Card>
+  <Card title="Tool reference" icon="wrench" href="/mcp/tools">
+    Every tool with the access it needs and its HTTP route.
   </Card>
 </CardGroup>
 
@@ -41,22 +44,19 @@ Connect Claude, ChatGPT, Codex or Cursor to your HEVN account. Ask about balance
 
 <CardGroup cols={3}>
   <Card title="For developers" icon="code" href="/developers/overview">
-    API access, login and signing. Start here before you integrate.
+    API key, signing key and the three integrations. Start here before you integrate.
   </Card>
   <Card title="HEVN Connect" icon="log-in" href="/connect/overview">
     Recommended. Your customers link HEVN accounts and approve payouts in a sign-in window.
   </Card>
-  <Card title="External wallets" icon="wallet" href="/external-wallets/overview">
-    Create clients through the API and deliver money to wallets they hold.
-  </Card>
   <Card title="Sub accounts" icon="layers" href="/sub-accounts/overview">
-    Run many balances inside your own account with the developer key.
+    Run many balances inside your own account with your signing key.
   </Card>
   <Card title="Remote transfers" icon="key-round" href="/general/remote-transfers">
     Let a script send USDC from your account with a capped key.
   </Card>
   <Card title="REST API" icon="book-open" href="/api-reference/overview">
-    The contract of each `/dapi/v1` operation.
+    The contract of each `/api/v1` operation.
   </Card>
 </CardGroup>
 
