@@ -4,7 +4,7 @@ sidebarTitle: "Security model"
 description: "Who can move funds in a HEVN account, how keys and the Base smart wallet work, what HEVN depends on, and how to protect your account and its email."
 ---
 
-Funds in a HEVN account move by a signature from a wallet owner key, which HEVN does not hold. Before you fund an account, enroll wallet MFA and link a second login method.
+Funds in a HEVN account move by a signature from a wallet owner key or from a signing key the holder registered. HEVN holds neither private key. Before you fund an account, enroll wallet MFA and link a second login method.
 
 ## Who can do what
 
@@ -16,7 +16,7 @@ Funds in a HEVN account move by a signature from a wallet owner key, which HEVN 
 | Make a fiat payout | Initiates and funds | Passes the payout details to the partner bank | Pays the beneficiary |
 | Swap cross-chain | Initiates and funds | Requests the quote and returns a one-time address for the route | n/a |
 
-A co-owner signs like the holder. A remote transfer key or teammate with limited access is capped by its [spend permission](#shared-access).
+A co-owner signs like the holder. A remote transfer key or teammate with limited access is capped by its [spend permission](#shared-access). A [signing key](#api-keys) signs payout and swap funding of its owner's wallet.
 
 ## Keys and Privy
 
@@ -29,6 +29,21 @@ After the holder enrolls [wallet MFA](https://docs.privy.io/authentication/user-
 <Frame caption="Passkey prompt for a key operation">
   <img src="/images/mfa-passkey-approve.png" alt="HEVN dialog asking to approve an action with a passkey via face or fingerprint" />
 </Frame>
+
+## API keys
+
+An API key lets a backend call `/api/v1` as the person who created it. The holder creates it under **Settings → Developers → API keys** and chooses what it can do.
+
+| Control | Value |
+| --- | --- |
+| Scopes | `user:read` always, plus any of `user:write`, `user:kyb`, `user:partner` and `user:sandbox` |
+| Accounts | 1 to 50 accounts the key can act for |
+| Seat | The creator's own seat on each account. A key never exceeds what its creator can do there |
+| Allowed IPs | Optional, up to 20 addresses or ranges |
+| Lifetime | Expires after 30 days without use. Up to 20 active keys per person |
+| Money | A key alone moves no money |
+
+A payout or swap needs a signature. For your own wallet that is a signing key, a P-256 key you generate in the app. Its private key never reaches HEVN, and it works from the allowed IP addresses you fix at creation, signs payout and swap funding only, and stops when you remove it. Without a signing key, the API key files a transfer request that an owner or admin approves in the app ([Scopes and roles](/developers/scopes-and-roles), [Signing](/developers/signing)).
 
 ## Smart wallet
 
@@ -76,6 +91,8 @@ A compromised backend can delay or drop this data. A substituted address or acco
 | The HEVN backend is compromised or offline | Invoices, contacts and account details can be read and changed. No wallet operation can be signed. | Sign through Privy or with an exported key. |
 | A remote transfer key leaks, or the backend is compromised while you have one | Spending through the key, up to its onchain allowance for the current period. The owner key is not exposed. | Delete the key in the app, which revokes its spend permission onchain. |
 | The backend shows a false payout or payin address | You could sign a transfer to an attacker. The app rejects an address that fails signature verification. | Verify a large transfer's destination through another channel. |
+| An API key leaks | Reads and writes within its scopes and accounts, from its allowed IPs if set. It cannot move money. | Revoke the key under **Settings → Developers → API keys**. |
+| A signing key and its API key leak together | Payout and swap funding from your own wallet, from the allowed IP addresses and within dual approval if you use it. | Remove the signing key, which stops it at once. |
 | A JWT leaks | Data can be read and metadata edited. The JWT cannot spend. | n/a |
 | Your email is compromised | Without wallet MFA, the attacker can unlock the wallet. With wallet MFA, each key operation also needs your passkey or OTP code. | Enroll wallet MFA. |
 | You lose access to your email | Privy [cannot restore access or change login methods](https://www.privy.io/user-help-center), and HEVN cannot reassign your identity to a new email. | Link a second login method in advance, or add a trusted co-owner. |

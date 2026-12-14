@@ -1,431 +1,225 @@
 ---
 title: "Sub accounts quickstart: open, fund and pay out"
 sidebarTitle: "Quickstart"
-description: "Open a sub account in the sandbox, fund it, pay a contact from it with your developer key and move the rest of its balance to your main wallet."
+description: "Open a sub account in the sandbox, fund it, pay a contact from it with your signing key, read its transactions and move the rest back to your main wallet."
 ---
 
-Open a sub account in the sandbox, fund it, pay a contact from it and move the rest to your main wallet. Start by logging in with `POST /dapi/v1/auth/challenge` and `POST /dapi/v1/auth/token`.
+import Env from "/snippets/env.mdx";
+import SandboxCaps from "/snippets/sandbox-caps.mdx";
+
+Open a sub account in the sandbox, fund it, pay a contact from it and move the rest to your main wallet. Start with `POST /api/v1/user/accounts`.
 
 ## Before you start
 
-1. Sign up at [`https://sandbox.gethevn.com`](https://sandbox.gethevn.com) and create a [developer key](/developers/authentication#developer-key).
-2. Save the private key to `$HEVN_KEY_PEM` with mode `0600`.
-3. Set the environment and install the dependencies.
-
-import Env from "/snippets/env.mdx";
-import Install from "/snippets/install.mdx";
-import SandboxCaps from "/snippets/sandbox-caps.mdx";
+1. Sign up at [`https://sandbox.gethevn.com`](https://sandbox.gethevn.com) and turn on Safe Mode.
+2. Create an API key with `user:read`, `user:write` and `user:sandbox` ([API keys](/developers/authentication#create-a-key)).
+3. Generate a signing key and save the private key to `$HEVN_SIGNING_KEY_PEM` ([Signing keys](/developers/signing#signing-keys)).
+4. Create a contact to pay and keep its `id` as `$CONTACT_ID` ([Contacts](/developers/payouts#contacts)).
 
 <Env />
 
-<Install />
-
 <SandboxCaps />
 
-The Python, Node and Go tabs use the [reference client](/developers/reference/client). `me` is the client bound to your own `cl_…` id, which `/client/accounts` and `/client/balance` require.
+The TypeScript tabs use the [reference client](/developers/reference/client): `hevn` is bound to your own account, and `signingKey` is the loaded signing key.
 
 ## Steps
 
 <Steps>
-  <Step title="Log in">
-    Run the login code in [Sessions](/developers/authentication#sessions). Export `accessToken` as `HEVN_ACCESS_TOKEN` and `userId` as `HEVN_USER_ID`.
-
-    <CodeGroup>
-
-    ```bash cURL
-    export HEVN_ACCESS_TOKEN="eyJ…"   # accessToken from login
-    export HEVN_USER_ID="cl_…"        # userId from login
-    ```
-
-    ```python Python
-    key = Key()
-    hevn = Hevn(Session(key))
-    me = hevn.acting_as(os.environ["HEVN_USER_ID"])
-    ```
-
-    ```javascript Node
-    const key = new Key();
-    const hevn = new Hevn(new Session(key));
-    const me = hevn.actingAs(process.env.HEVN_USER_ID);
-    ```
-
-    ```go Go
-    key, err := hevn.NewKey()
-    api := &hevn.Client{API: os.Getenv("HEVN_API"), HTTP: http.DefaultClient, Session: &hevn.Session{Key: key}}
-    me := api.ActingAs(os.Getenv("HEVN_USER_ID"))
-    ```
-
-    </CodeGroup>
-  </Step>
-
   <Step title="Open a sub account">
-    Call `POST /dapi/v1/client/accounts` with `kind: "sub"` and a label.
+    Call `POST /api/v1/user/accounts` with `kind: "sub"`. The sandbox supports `USDC`.
 
     <CodeGroup>
 
     ```bash cURL
-    curl -s -X POST "$HEVN_API/client/accounts" \
-      -H "Authorization: Bearer $HEVN_ACCESS_TOKEN" \
-      -H "X-Hevn-Account: $HEVN_USER_ID" \
+    curl -s -X POST "$HEVN_API/user/accounts" \
+      -H "Authorization: Bearer $HEVN_API_KEY" \
       -H "Content-Type: application/json" \
-      -d '{"kind":"sub","label":"customer-1042"}'
+      -d '{"kind": "sub", "asset": "USDC", "label": "customer-1042"}'
     ```
 
-    ```python Python
-    sub = me.post("/client/accounts", {"kind": "sub", "label": "customer-1042"})
-    ```
-
-    ```javascript Node
-    const sub = await me.post("/client/accounts", { kind: "sub", label: "customer-1042" });
-    ```
-
-    ```go Go
-    sub, err := me.Post("/client/accounts", hevn.Body{"kind": "sub", "label": "customer-1042"})
-    ```
-
-    </CodeGroup>
-
-    ```json Response 201, Location: /dapi/v1/client/accounts/acc_9f2c…
-    { "accountId": "acc_9f2c…", "kind": "sub", "asset": "USDC", "chain": "base",
-      "address": "0x51c7…", "label": "customer-1042", "balance": "0.0", … }
-    ```
-
-    A repeat with the same label returns `200` and the same sub account ([Label](/sub-accounts/overview#label)). Fields: [Add an account](/api-reference/client-accounts/add-an-account).
-  </Step>
-
-  <Step title="Request its virtual account">
-    Call `POST /dapi/v1/banks` with the product and the `accountId`.
-
-    <CodeGroup>
-
-    ```bash cURL
-    curl -s -X POST "$HEVN_API/banks" \
-      -H "Authorization: Bearer $HEVN_ACCESS_TOKEN" \
-      -H "X-Hevn-Account: $HEVN_USER_ID" \
-      -H "Content-Type: application/json" \
-      -d '{"product":"us","accountId":"acc_9f2c…"}'
-    ```
-
-    ```python Python
-    rail = me.post("/banks", {"product": "us", "accountId": sub["accountId"]})
-    ```
-
-    ```javascript Node
-    const rail = await me.post("/banks", { product: "us", accountId: sub.accountId });
-    ```
-
-    ```go Go
-    rail, err := me.Post("/banks", hevn.Body{"product": "us", "accountId": sub.Str("accountId")})
-    ```
-
-    </CodeGroup>
-
-    ```json Response 201, Location: /dapi/v1/banks/us?accountId=acc_9f2c…
-    { "product": "us", "opened": true, "status": "active", "id": "bnk_88Hq3T",
-      "accountId": "acc_9f2c…", "requisites": { … }, "blockers": [], … }
-    ```
-
-    While `status` is `preparing`, `blockers[]` lists what is pending ([What still blocks it](/developers/virtual-accounts#what-still-blocks-it)). A new sandbox account is unverified, so [verify your own account](/developers/sandbox#verify-your-own-account) to clear the blocker. The sandbox accepts `us` and `swift` for a sub account. Fields: [Request a receiving account for a product](/api-reference/virtual-accounts/request-a-receiving-account-for-a-product).
-  </Step>
-
-  <Step title="Fund the sub account">
-    Call `POST /dapi/v1/sandbox/deposits` with the `accountId` and no `bankId`. The faucet sends the token the sub account holds to its address.
-
-    <CodeGroup>
-
-    ```bash cURL
-    curl -s -X POST "$HEVN_API/sandbox/deposits" \
-      -H "Authorization: Bearer $HEVN_ACCESS_TOKEN" \
-      -H "X-Hevn-Account: $HEVN_USER_ID" \
-      -H "Idempotency-Key: fund-customer-1042" \
-      -H "Content-Type: application/json" \
-      -d '{"amount":"2.00","accountId":"acc_9f2c…"}'
-    ```
-
-    ```python Python
-    credit = me.post("/sandbox/deposits", {"amount": "2.00", "accountId": sub["accountId"]},
-                     idempotency_key="fund-customer-1042")
-    ```
-
-    ```javascript Node
-    const credit = await me.post("/sandbox/deposits",
-      { amount: "2.00", accountId: sub.accountId },
-      { idempotencyKey: "fund-customer-1042" });
-    ```
-
-    ```go Go
-    credit, err := me.Post("/sandbox/deposits",
-    	hevn.Body{"amount": "2.00", "accountId": sub.Str("accountId")},
-    	hevn.IdempotencyKey("fund-customer-1042"))
-    ```
-
-    </CodeGroup>
-
-    ```json Response 200
-    { "depositId": "sbx_cd_1b8e0f7a2c", "status": "settled", "token": "USDC",
-      "amount": "2.000000", "credited": "2.000000", "accountId": "acc_9f2c…",
-      "txHash": "0x08fa…", "transactionId": "txn_9e4…", … }
-    ```
-
-    On `202`, repeat the same request until `status` is `settled`. The faucet returns `409 sandbox_faucet_balance_too_high` while your main wallet and sub accounts together hold `1` USDC or more. To emulate a bank transfer to an `active` virtual account, send `{"amount":"1.00","bankId":"bnk_88Hq3T"}` and omit `accountId`. Fields: [Emulate an incoming deposit](/api-reference/sandbox/emulate-an-incoming-deposit:-an-account-transfer-with-bankid-a-token-transfer-without).
-  </Step>
-
-  <Step title="Read the balance">
-    Call `GET /dapi/v1/client/balance`. The entry with your `accountId` is the sub account.
-
-    <CodeGroup>
-
-    ```bash cURL
-    curl -s "$HEVN_API/client/balance" \
-      -H "Authorization: Bearer $HEVN_ACCESS_TOKEN" \
-      -H "X-Hevn-Account: $HEVN_USER_ID"
-    ```
-
-    ```python Python
-    balance = me.get("/client/balance")
-    held = next(row for row in balance["accounts"] if row.get("accountId") == sub["accountId"])
-    ```
-
-    ```javascript Node
-    const balance = await me.get("/client/balance");
-    const held = balance.accounts.find((row) => row.accountId === sub.accountId);
-    ```
-
-    ```go Go
-    balance, err := me.Get("/client/balance")
-    ```
-
-    </CodeGroup>
-
-    ```json Response 200
-    { "clientId": "cl_9f2c1ab8…", "baseSmartWallet": "0x2f1c…",
-      "accounts": [ { "account": "USDC", "balance": "0.000000", "usdValue": "0.00" },
-                    { "account": "USDC", "accountId": "acc_9f2c…", "balance": "2.000000", "usdValue": "2.00" } ],
-      "totalUsd": "2.00" }
-    ```
-
-    The balance of a sub account is read from the network when the last read is older than a minute. Fields: [Read a client's balances](/api-reference/accounts/read-a-clients-balances).
-  </Step>
-
-  <Step title="Book a payout from it">
-    Save a USDC contact on Base with `POST /dapi/v1/contacts`, then call `POST /dapi/v1/payouts` with the sub account as `sourceAccount`. Use a Base Sepolia address you hold. A wallet contact takes no `bankId`. A bank contact needs the `id` of the sub account's virtual account as `bankId` ([Payouts](/sub-accounts/money-movement#payouts)).
-
-    <CodeGroup>
-
-    ```bash cURL
-    curl -s -X POST "$HEVN_API/contacts" \
-      -H "Authorization: Bearer $HEVN_ACCESS_TOKEN" \
-      -H "X-Hevn-Account: $HEVN_USER_ID" \
-      -H "Content-Type: application/json" \
-      -d '{"name":"Ardenne treasury","crypto":{"chain":"base","token":"USDC","address":"0x7c1d…"}}'
-
-    curl -s -X POST "$HEVN_API/payouts" \
-      -H "Authorization: Bearer $HEVN_ACCESS_TOKEN" \
-      -H "X-Hevn-Account: $HEVN_USER_ID" \
-      -H "Idempotency-Key: redemption-1188" \
-      -H "Content-Type: application/json" \
-      -d '{"contactId":"ct_9a…","amount":"1.00","sourceAccount":"acc_9f2c…",
-           "publicKey":"'"$HEVN_PUBLIC_KEY"'"}'
-    ```
-
-    ```python Python
-    contact = me.post("/contacts", {
-        "name": "Ardenne treasury",
-        "crypto": {"chain": "base", "token": "USDC", "address": "0x7c1d…"},
-    })
-    payout = me.post("/payouts", {
-        "contactId": contact["id"],
-        "amount": "1.00",
-        "sourceAccount": sub["accountId"],
-        "publicKey": key.public_key,
-    }, idempotency_key="redemption-1188")
-    ```
-
-    ```javascript Node
-    const contact = await me.post("/contacts", {
-      name: "Ardenne treasury",
-      crypto: { chain: "base", token: "USDC", address: "0x7c1d…" },
+    ```typescript TypeScript
+    const sub = await hevn.post("/user/accounts", {
+      kind: "sub",
+      asset: "USDC",
+      label: "customer-1042",
     });
-    const payout = await me.post("/payouts", {
-      contactId: contact.id,
-      amount: "1.00",
-      sourceAccount: sub.accountId,
-      publicKey: key.publicKey,
-    }, { idempotencyKey: "redemption-1188" });
-    ```
-
-    ```go Go
-    contact, err := me.Post("/contacts", hevn.Body{
-    	"name":   "Ardenne treasury",
-    	"crypto": hevn.Body{"chain": "base", "token": "USDC", "address": "0x7c1d…"},
-    })
-    payout, err := me.Post("/payouts", hevn.Body{
-    	"contactId":     contact.Str("id"),
-    	"amount":        "1.00",
-    	"sourceAccount": sub.Str("accountId"),
-    	"publicKey":     key.PublicKey,
-    }, hevn.IdempotencyKey("redemption-1188"))
     ```
 
     </CodeGroup>
 
-    ```json Response 201, Location: /dapi/v1/payouts/po_7e1b…
-    { "id": "po_7e1b…", "kind": "onchain", "status": "awaitingSignature",
-      "authorization": "debit",
-      "approval": { "id": "…", "payload": "eyJ…", "expiresAt": "2026-11-13T09:21:10Z" },
-      "debit": { "address": "0x7c1d…", "sourceAddress": "0x51c7…",
-                 "amount": "1.00", "amountAtomic": "1000000", "token": "USDC", "chainId": 84532,
-                 "operation": { "sender": "0x51c7…", "initCode": "0x3fAB…", "callData": "0x34fc…", … } } }
+    ```json
+    { "id": "5b0e8f7c-2d41-4c36-9a1e-7f3b6c0d9e21", "account": "sub/USDC", "assetCode": "USDC",
+      "balance": 0, "chain": "base", "address": "0x51c7…", "label": "customer-1042" }
     ```
 
-    Fields: [Create an outgoing transfer](/api-reference/transfers/create-an-outgoing-transfer).
+    Export `id` as `$SUB_ID`. `409 safe_mode_required` means Safe Mode is off. See [Add an external account or open a sub account](/api-reference/accounts/add-an-external-account-or-open-a-sub-account).
   </Step>
 
-  <Step title="Check, sign and confirm">
-    Compare `debit` with the payout you booked, sign `approval.payload` and call `POST /dapi/v1/payouts/{payoutId}/confirm` within 120 seconds.
+  <Step title="Fund it">
+    Credit the address with `POST /api/v1/sandbox/crypto/deposits` and the sub account as `accountId`. The call needs an `Idempotency-Key`.
 
     <CodeGroup>
 
     ```bash cURL
-    # APPROVAL_PAYLOAD is approval.payload from the previous response.
-    SIGNATURE=$(printf '%s' "$APPROVAL_PAYLOAD" | base64 --decode \
-      | openssl dgst -sha256 -sign "$HEVN_KEY_PEM" | base64 | tr -d '\n')
-
-    curl -s -X POST "$HEVN_API/payouts/po_7e1b…/confirm" \
-      -H "Authorization: Bearer $HEVN_ACCESS_TOKEN" \
-      -H "X-Hevn-Account: $HEVN_USER_ID" \
+    curl -s -X POST "$HEVN_API/sandbox/crypto/deposits" \
+      -H "Authorization: Bearer $HEVN_API_KEY" \
+      -H "Idempotency-Key: fund-sub-001" \
       -H "Content-Type: application/json" \
-      -d '{"signature":"'"$SIGNATURE"'","publicKey":"'"$HEVN_PUBLIC_KEY"'"}'
+      -d '{"amount": "0.50", "token": "USDC", "accountId": "'"$SUB_ID"'"}'
     ```
 
-    ```python Python
-    debit = payout["debit"]
-    assert payout["authorization"] == "debit"
-    assert debit["sourceAddress"].lower() == sub["address"].lower()
-    assert debit["operation"]["sender"] == debit["sourceAddress"]
-    assert debit["address"].lower() == contact["crypto"]["address"].lower()
-    assert (debit["amountAtomic"], debit["token"]) == ("1000000", "USDC")
-
-    signature = key.sign_payload(payout["approval"]["payload"])
-    receipt = me.confirm_until_settled(f"/payouts/{payout['id']}/confirm", signature)
-    ```
-
-    ```javascript Node
-    const { debit } = payout;
-    const same = (a, b) => a.toLowerCase() === b.toLowerCase();
-    if (payout.authorization !== "debit"
-      || !same(debit.sourceAddress, sub.address)
-      || debit.operation.sender !== debit.sourceAddress
-      || !same(debit.address, contact.crypto.address)
-      || debit.amountAtomic !== "1000000" || debit.token !== "USDC") {
-      throw new Error("debit does not match the payout");
-    }
-
-    const signature = key.signPayload(payout.approval.payload);
-    const receipt = await me.confirmUntilSettled(`/payouts/${payout.id}/confirm`, signature);
-    ```
-
-    ```go Go
-    if payout.Str("authorization") != "debit" ||
-    	!strings.EqualFold(payout.Str("debit.sourceAddress"), sub.Str("address")) ||
-    	payout.Str("debit.operation.sender") != payout.Str("debit.sourceAddress") ||
-    	!strings.EqualFold(payout.Str("debit.address"), contact.Str("crypto.address")) ||
-    	payout.Str("debit.amountAtomic") != "1000000" || payout.Str("debit.token") != "USDC" {
-    	log.Fatal("debit does not match the payout")
-    }
-
-    signature, err := key.SignPayload(payout.Str("approval.payload"))
-    receipt, err := me.ConfirmUntilSettled("/payouts/"+payout.Str("id")+"/confirm", signature)
+    ```typescript TypeScript
+    const credit = await hevn.post(
+      "/sandbox/crypto/deposits",
+      { amount: "0.50", token: "USDC", accountId: sub.id },
+      { idempotencyKey: "fund-sub-001" },
+    );
     ```
 
     </CodeGroup>
 
-    ```json Response 200
-    { "id": "po_7e1b…", "kind": "onchain", "status": "settled", "transactionHash": "0x4f1c…" }
+    ```json
+    { "depositId": "…", "status": "completed", "token": "USDC", "amount": "0.500000",
+      "accountId": "5b0e8f7c-2d41-4c36-9a1e-7f3b6c0d9e21" }
     ```
 
-    `debit.sourceAddress` is the address of the sub account, and `debit.operation` is the operation the signature approves ([Payouts](/sub-accounts/money-movement#payouts)). Confirm outcomes are in [Retrying a confirm](/developers/signing#retrying-a-confirm).
+    A `202` and `"status": "processing"` mean the transfer is unconfirmed. Send the same request again. In production, move money in with a [move](/sub-accounts/money-movement#move-money), a [payin](/sub-accounts/money-movement#receive-money) or a virtual account.
   </Step>
 
-  <Step title="Move the rest to your main wallet">
-    Call `POST /dapi/v1/swaps` with the sub account as `sourceAccount` and the account key `USDC` as `destinationAccount`. Sign and confirm with `POST /dapi/v1/swaps/{swapId}/confirm`, then read the swap until it settles.
+  <Step title="Quote the payout">
+    Call `POST /api/v1/payouts/quote` with the sub account as `sourceAccount`, then `POST /api/v1/payouts/quote/submit`.
 
     <CodeGroup>
 
     ```bash cURL
-    curl -s -X POST "$HEVN_API/swaps" \
-      -H "Authorization: Bearer $HEVN_ACCESS_TOKEN" \
-      -H "X-Hevn-Account: $HEVN_USER_ID" \
-      -H "Idempotency-Key: sweep-customer-1042" \
+    QUOTE_ID=$(curl -s -X POST "$HEVN_API/payouts/quote" \
+      -H "Authorization: Bearer $HEVN_API_KEY" \
       -H "Content-Type: application/json" \
-      -d '{"sourceAccount":"acc_9f2c…","destinationAccount":"USDC","amount":"1.00",
-           "publicKey":"'"$HEVN_PUBLIC_KEY"'"}'
+      -d '{"contactId": "'"$CONTACT_ID"'", "amount": 0.25, "sourceAccount": "'"$SUB_ID"'"}' | jq -r .quoteId)
+
+    curl -s -X POST "$HEVN_API/payouts/quote/submit" \
+      -H "Authorization: Bearer $HEVN_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{"quoteId": "'"$QUOTE_ID"'"}'
     ```
 
-    ```python Python
-    move = me.post("/swaps", {
-        "sourceAccount": sub["accountId"],
-        "destinationAccount": "USDC",
-        "amount": "1.00",
-        "publicKey": key.public_key,
-    }, idempotency_key="sweep-customer-1042")
-    assert move["debit"]["sourceAddress"].lower() == sub["address"].lower()
-    assert move["debit"]["address"].lower() == balance["baseSmartWallet"].lower()
-
-    me.post(f"/swaps/{move['id']}/confirm", {"signature": key.sign_payload(move["approval"]["payload"])})
-    done = poll_until(lambda: me.get(f"/swaps/{move['id']}"),
-                      lambda swap: swap["status"] in ("settled", "failed"))
-    ```
-
-    ```javascript Node
-    const move = await me.post("/swaps", {
-      sourceAccount: sub.accountId,
-      destinationAccount: "USDC",
-      amount: "1.00",
-      publicKey: key.publicKey,
-    }, { idempotencyKey: "sweep-customer-1042" });
-    if (!same(move.debit.sourceAddress, sub.address) || !same(move.debit.address, balance.baseSmartWallet)) {
-      throw new Error("debit does not match the move");
-    }
-
-    await me.post(`/swaps/${move.id}/confirm`, { signature: key.signPayload(move.approval.payload) });
-    const done = await pollUntil(() => me.get(`/swaps/${move.id}`),
-      (swap) => swap.status === "settled" || swap.status === "failed");
-    ```
-
-    ```go Go
-    move, err := me.Post("/swaps", hevn.Body{
-    	"sourceAccount":      sub.Str("accountId"),
-    	"destinationAccount": "USDC",
-    	"amount":             "1.00",
-    	"publicKey":          key.PublicKey,
-    }, hevn.IdempotencyKey("sweep-customer-1042"))
-    if !strings.EqualFold(move.Str("debit.sourceAddress"), sub.Str("address")) ||
-    	!strings.EqualFold(move.Str("debit.address"), balance.Str("baseSmartWallet")) {
-    	log.Fatal("debit does not match the move")
-    }
-
-    signature, err := key.SignPayload(move.Str("approval.payload"))
-    _, err = me.Post("/swaps/"+move.Str("id")+"/confirm", hevn.Body{"signature": signature})
-    done, err := hevn.PollUntil(
-    	func() (hevn.Payload, error) { return me.Get("/swaps/" + move.Str("id")) },
-    	func(swap hevn.Payload) bool { return swap.Str("status") == "settled" || swap.Str("status") == "failed" },
-    	2*time.Minute)
+    ```typescript TypeScript
+    const quote = await hevn.post("/payouts/quote", {
+      contactId,
+      amount: 0.25,
+      sourceAccount: sub.id,
+    });
+    const submitted = await hevn.post("/payouts/quote/submit", { quoteId: quote.quoteId });
     ```
 
     </CodeGroup>
 
-    ```json Response 201, Location: /dapi/v1/swaps/swp_9f2c1ab84d
-    { "id": "swp_9f2c1ab84d", "status": "awaitingSignature",
-      "sourceAccount": "acc_9f2c…", "destinationAccount": "USDC",
-      "quote": { "fromAmount": "1.00", "fromCurrency": "USDC", "toAmount": "1.00", "toCurrency": "USDC", … },
-      "authorization": "debit",
-      "approval": { "id": "b1e7…", "payload": "eyJib2R5Ijp7…", "expiresAt": "2026-11-13T09:24:59Z" },
-      "debit": { "address": "0x2f1c…", "sourceAddress": "0x51c7…", "amount": "1.00", "token": "USDC", … } }
+    ```json
+    { "status": "…", "executionContract": { "mode": "deposit_address", "depositAddress": "0x…", "…": "…" } }
     ```
 
-    In cURL, sign `approval.payload` as in the previous step. Fields: [Create a transfer between the client's own accounts](/api-reference/transfers/create-a-transfer-between-the-clients-own-accounts).
+    The quote expires after 2 minutes. A sub account payout returns `deposit_address` or `transaction` in `mode`. See [Create a payout quote](/api-reference/payouts/create-a-payout-quote) and [Submit a payout quote](/api-reference/payouts/submit-a-payout-quote).
+  </Step>
+
+  <Step title="Sign it">
+    Prepare the approval with `POST /api/v1/signing/payload`, sign the decoded `payload` and send it to `POST /api/v1/signing/submit`.
+
+    <CodeGroup>
+
+    ```bash cURL
+    PREPARED=$(curl -s -X POST "$HEVN_API/signing/payload" \
+      -H "Authorization: Bearer $HEVN_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "intent": { "quoteId": "'"$QUOTE_ID"'", "kind": "payout" },
+        "requestExpiry": '"$(( ($(date +%s) + 240) * 1000 ))"',
+        "signingPublicKey": "'"$HEVN_SIGNING_PUBLIC_KEY"'"
+      }')
+    SIGNATURE=$(echo "$PREPARED" | jq -r .payload | base64 -d \
+      | openssl dgst -sha256 -sign "$HEVN_SIGNING_KEY_PEM" | base64 | tr -d '\n')
+
+    curl -s -X POST "$HEVN_API/signing/submit" \
+      -H "Authorization: Bearer $HEVN_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "approvalId": "'"$(echo "$PREPARED" | jq -r .approvalId)"'",
+        "userAuthorizationSignature": "'"$SIGNATURE"'",
+        "signingPublicKey": "'"$HEVN_SIGNING_PUBLIC_KEY"'"
+      }'
+    ```
+
+    ```typescript TypeScript
+    const receipt = await signAndSubmit(hevn, signingKey, { quoteId: quote.quoteId, kind: "payout" });
+    ```
+
+    </CodeGroup>
+
+    ```json
+    { "status": "submitted", "userOperationHash": "0x9c2e…" }
+    ```
+  </Step>
+
+  <Step title="Read the status">
+    Read `GET /api/v1/transactions/{quote_id}/status`. Statuses are in [Payouts](/developers/payouts#statuses).
+
+    <CodeGroup>
+
+    ```bash cURL
+    curl -s "$HEVN_API/transactions/$QUOTE_ID/status" \
+      -H "Authorization: Bearer $HEVN_API_KEY"
+    ```
+
+    ```typescript TypeScript
+    const payout = await hevn.get(`/transactions/${quote.quoteId}/status`);
+    ```
+
+    </CodeGroup>
+  </Step>
+
+  <Step title="Read its transactions">
+    Pass the sub account as `accountId` to `GET /api/v1/transactions`.
+
+    <CodeGroup>
+
+    ```bash cURL
+    curl -s "$HEVN_API/transactions?accountId=$SUB_ID" \
+      -H "Authorization: Bearer $HEVN_API_KEY"
+    ```
+
+    ```typescript TypeScript
+    const { transactions } = await hevn.get("/transactions", { accountId: sub.id });
+    ```
+
+    </CodeGroup>
+  </Step>
+
+  <Step title="Move the rest back">
+    Quote a move with the sub account as `from` and `hevn` as `to`, submit it, and sign it with `kind: "swap"`.
+
+    <CodeGroup>
+
+    ```bash cURL
+    MOVE_ID=$(curl -s -X POST "$HEVN_API/moves/quote" \
+      -H "Authorization: Bearer $HEVN_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{"from": "'"$SUB_ID"'", "to": "hevn", "amount": 0.2}' | jq -r .quoteId)
+
+    curl -s -X POST "$HEVN_API/moves/quote/submit" \
+      -H "Authorization: Bearer $HEVN_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{"quoteId": "'"$MOVE_ID"'"}'
+    ```
+
+    ```typescript TypeScript
+    const move = await hevn.post("/moves/quote", { from: sub.id, to: "hevn", amount: 0.2 });
+    await hevn.post("/moves/quote/submit", { quoteId: move.quoteId });
+    await signAndSubmit(hevn, signingKey, { quoteId: move.quoteId, kind: "swap" });
+    ```
+
+    </CodeGroup>
+
+    For cURL, sign as in the previous signing step with `"kind": "swap"` and `$MOVE_ID`.
   </Step>
 </Steps>
 
-<Card title="Next: Money movement" icon="arrow-right" href="/sub-accounts/money-movement" />
+<Card title="Next: Money movement" icon="arrow-left-right" href="/sub-accounts/money-movement" />

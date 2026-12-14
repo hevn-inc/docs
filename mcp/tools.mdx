@@ -1,0 +1,41 @@
+---
+title: "HEVN MCP tools: access rules, names and HTTP routes"
+sidebarTitle: "Tool reference"
+description: "Each HEVN MCP tool has a page with the scopes and roles it needs, its MCP name, its POST /mcp/v1 route, its arguments and its result."
+---
+
+A tool is one action the HEVN MCP server offers an AI assistant, such as `accounts_list`. Each tool in this tab has a page with the access it needs, its MCP name, its HTTP route, its arguments and its result.
+
+Open a group in the sidebar, or call `GET /mcp/v1/tools` to list the tools a key can call.
+
+## Read a tool page
+
+| Part | What it tells you |
+| --- | --- |
+| Title | The short name of the tool, as an AI tool shows it |
+| **Access** line | The first line of the description. What a key or connection needs to call the tool |
+| Description | The text the assistant receives about the tool |
+| MCP tool line | The name the assistant sends in `tools/call`. It is also the last segment of the route |
+| Route | `POST /mcp/v1/<tool>`. The playground sends a call with your API key |
+| Body and responses | The arguments of the tool, its result and the error envelope |
+
+## Access line
+
+The line lists the scopes, the permission on the account with the team roles that hold it, and any flags.
+
+| Text | Meaning |
+| --- | --- |
+| `scope user:read`, `scopes user:read, user:write` | The permissions the key or connection needs. See [Permissions and access](/mcp/permissions) |
+| `account permission account:manage (Owner, Admin)` | The permission the caller needs on the account, and the team roles that have it |
+| `partners only` | Needs an active partner program membership. The tool acts on the caller's own account |
+| `part of paid tools` | A paid tool. It works where HEVN has turned paid tools on for the account |
+| `needs KYB submission through agents switched on` | Works where HEVN has turned on business verification submission for the account |
+| `files a proposal the user approves in the app` | The tool prepares a request and moves no money. A person approves it in the app |
+
+A call that fails a check returns `403` with the code in [Call tools over HTTP](/mcp/http-api#errors).
+
+## Descriptions
+
+The descriptions are written for the assistant. Some address the assistant or its user, for example to show a value or to ask before a change. Read the Access line and the arguments for the contract.
+
+<Card title="Next: Call tools over HTTP" icon="arrow-right" href="/mcp/http-api" />

@@ -1,214 +1,210 @@
 ---
 title: "Virtual accounts: request one and read its details"
 sidebarTitle: "Virtual accounts"
-description: "Request a virtual account for a client by product, deliver it to an account, then read its status, what still blocks it and its account details."
+description: "Request a virtual account by product with POST /api/v1/banks, deliver it to an account, then read its status, blockers and account details."
 ---
 
-A virtual account is an account that a partner bank opens for a client to receive bank transfers. Request one with `POST /dapi/v1/banks` and a product.
+A virtual account is an account that a partner bank opens for a HEVN account to receive bank transfers. Request one with `POST /api/v1/banks` and a product.
 
 | Term | Meaning |
 | --- | --- |
-| product | The region you request, such as `eu` or `us`. The key of `POST /dapi/v1/banks`. |
-| rail | The bank route HEVN picks for the product. Returned as `rail`, an opaque value. |
-| virtual account | The `bnk_…` record. On a named rail the partner bank opens it in the client's legal name. |
-| account details | What the payer needs: IBAN, account and routing number, or PIX key. Returned as `requisites`. |
+| product | The region you request, such as `eu` or `us`. Listed by `GET /api/v1/banks/products`. The key of `POST /api/v1/banks` |
+| rail | The bank route HEVN picks for the product. Returned as `rail`, an opaque value |
+| virtual account | A record of `GET /api/v1/banks`, named by its `id`. On a named rail the partner bank opens it in the client's legal name |
+| account details | What the payer needs: IBAN, account and routing number, or PIX key. Returned as `requisites` |
 
-The partner bank converts each incoming payment and delivers the settlement token to the client's Base smart wallet, or to the [account](/developers/accounts) named in `accountId`.
+The partner bank converts each incoming payment and delivers the settlement token to the main wallet, or to the account named in `accountId`.
 
-Routes here take `X-Hevn-Account`. Without it they act on your integrator account. See [Acting as a client](/developers/authentication#acting-as-a-client).
+Every route acts on your own account, or on the account in `X-Hevn-Account` ([Acting for an account](/developers/authentication#acting-for-an-account)).
+
+## Products
+
+`GET /api/v1/banks/products` lists the products the account can request. `payin` is true when the product has account details, `payout` when contacts in it can be paid, and `methods` names the payment methods ([Rails](/developers/reference/rails#products)).
+
+<CodeGroup>
+
+```bash cURL
+curl "$HEVN_API/banks/products" \
+  -H "Authorization: Bearer $HEVN_API_KEY"
+```
+
+```typescript TypeScript
+const { products } = await hevn.get("/banks/products");
+```
+
+</CodeGroup>
+
+```json
+{ "products": [
+    { "id": "eu", "payin": true, "payout": true, "methods": ["sepa"] },
+    { "id": "us", "payin": true, "payout": true, "methods": ["ach", "fedwire"] } ] }
+```
+
+Fields are on [List bank account products](/api-reference/virtual-accounts/list-bank-account-products).
 
 ## Request a virtual account
 
-Call `POST /dapi/v1/banks` with one product. Responses and refusals are in [Request a receiving account](/api-reference/virtual-accounts/request-a-receiving-account-for-a-product).
+Call `POST /api/v1/banks` with one product. The call is safe to repeat: a held account comes back as it is, and unmet requirements leave it `requested` with `blockers`.
 
 <CodeGroup>
 
 ```bash cURL
 curl -X POST "$HEVN_API/banks" \
-  -H "Authorization: Bearer $HEVN_ACCESS_TOKEN" \
-  -H "X-Hevn-Account: $HEVN_CLIENT_ID" \
+  -H "Authorization: Bearer $HEVN_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"product":"eu"}'
 ```
 
-```python Python
-client = hevn.acting_as(CLIENT_ID)
-
-bank = client.post("/banks", {"product": "eu"})
-for blocker in bank.get("blockers", []):
-    print(blocker["code"], blocker["message"])
+```typescript TypeScript
+const request = await hevn.post("/banks", { product: "eu" });
+for (const blocker of request.blockers) console.log(blocker.code, blocker.status);
 ```
 
-```javascript Node
-const client = hevn.actingAs(clientId);
+</CodeGroup>
 
-const bank = await client.post("/banks", { product: "eu" });
-for (const blocker of bank.blockers ?? []) console.log(blocker.code, blocker.message);
-```
-
-```go Go
-client := api.ActingAs(clientID)
-
-bank, err := client.Post("/banks", hevn.Body{"product": "eu"})
-for _, blocker := range bank.List("blockers") {
-	fmt.Println(blocker.Str("code"), blocker.Str("message"))
+```json
+{
+  "product": "eu",
+  "bank": { "id": "7d3a…", "status": "requested", "currency": "EUR", "method": "sepa",
+            "requisites": null, "blockers": [ { "code": "kyb", "status": "required" } ] },
+  "blockers": []
 }
 ```
 
-</CodeGroup>
+A product that only pays out has no `bank`. For a personal account it returns `kycUrl` and `kycStatus` of its onboarding instead. Fields and refusals are on [Request a bank account](/api-reference/virtual-accounts/request-a-bank-account).
 
 ## Statuses
 
+`status` is on each record of `GET /api/v1/banks`.
+
 | `status` | Meaning | Next |
 | --- | --- | --- |
-| `preparing` | Waiting on a blocker, under review, or approved with no account details yet. | Clear `blockers[]` and poll `GET /dapi/v1/banks/{product}`. |
-| `active` | Account details are published. The only payable status. | Give the account details to the payer. |
-| `suspended` | Paused by the partner bank. Payments in flight settle. No new payment starts. | Poll. |
-| `closed` | Refused or closed. Terminal. | n/a |
+| `not_started` | Listed in `allOptions`, not requested yet | `POST /api/v1/banks` |
+| `requested` | Requested and waiting on `blockers[]` or on the partner bank | Clear the blockers and poll |
+| `pending_kyc` | Waiting for the holder's verification | Complete it ([Clients and verification](/developers/clients#verification)) |
+| `document_requested` | The partner bank asks for documents | Send them through the verification |
+| `pending` | Under review | Poll |
+| `approved` | Approved. `requisites` can still be empty | Poll |
+| `active` | Account details are published | Give them to the payer |
+| `paused` | Paused by the partner bank | Poll |
+| `frozen` | `requisites` are masked | Write to HEVN support |
+| `closed`, `rejected` | Closed or refused. Terminal | Request again |
+| `hidden` | Left out of `banks`. A record with history is in `closedBanks` | n/a |
 
 In production the partner bank opens the account after a review and sets the timing. The [sandbox](/developers/sandbox) has no review.
 
-## Deliver to an account
+## List virtual accounts
 
-Send `accountId`, the `acc_…` id of an external account or a sub account, to open a virtual account that delivers to that account's address. Without it the virtual account delivers to the Base smart wallet.
+`GET /api/v1/banks` returns three lists, not paged.
 
-<CodeGroup>
-
-```bash cURL
-curl -X POST "$HEVN_API/banks" \
-  -H "Authorization: Bearer $HEVN_ACCESS_TOKEN" \
-  -H "X-Hevn-Account: $HEVN_CLIENT_ID" \
-  -H "Content-Type: application/json" \
-  -d '{"product":"us","accountId":"acc_5Jd8Qw2LmX"}'
-```
-
-```python Python
-bank = client.post("/banks", {"product": "us", "accountId": "acc_5Jd8Qw2LmX"})
-```
-
-```javascript Node
-const bank = await client.post("/banks", { product: "us", accountId: "acc_5Jd8Qw2LmX" });
-```
-
-```go Go
-bank, err := client.Post("/banks", hevn.Body{"product": "us", "accountId": "acc_5Jd8Qw2LmX"})
-```
-
-</CodeGroup>
-
-```json Response 201, Location: /dapi/v1/banks/us?accountId=acc_5Jd8Qw2LmX
-{ "product": "us", "opened": true, "status": "preparing", "accountId": "acc_5Jd8Qw2LmX", "…": "…" }
-```
-
-| Rule | Detail |
+| List | Holds |
 | --- | --- |
-| Key | One virtual account per account and product. A repeat returns `200` with `Idempotency-Replayed: true`. |
-| Read | `GET /dapi/v1/banks/{product}?accountId=acc_…`. Without the query the route reads the main wallet's virtual account. |
-| List | `GET /dapi/v1/banks` returns these records next to the main wallet's. Each has `accountId`. `GET /dapi/v1/banks?accountId=acc_…` returns the virtual accounts opened on that account alone. |
-| Payouts | A payout to a bank contact from the account names one of these virtual accounts in `bankId` ([Payouts](/developers/payouts#virtual-account-of-a-payout)). |
-| Token | The partner bank delivers the token the account holds, on the account's network. |
-| Products | Those with a rail that settles that token on chain to the address. Another product returns `409 account_destination_unsupported` on `POST` and `403 rail_not_available` on `GET`. |
-| Destination | Fixed. A virtual account keeps the address it was opened for. |
-
-The rules of each kind are on [External wallets](/external-wallets/money-movement) and [Sub accounts](/sub-accounts/money-movement).
-
-## List products
-
-Call `GET /dapi/v1/banks` to read each product the client can request, or `GET /dapi/v1/banks/{product}` for one.
+| `banks` | The virtual accounts of the account and of its sub accounts and external accounts, each with `accountId` when it delivers to one |
+| `allOptions` | Every rail the account may request, `not_started` for those it holds nothing on |
+| `closedBanks` | Closed records that still have transactions, kept for reports |
 
 <CodeGroup>
 
 ```bash cURL
 curl "$HEVN_API/banks" \
-  -H "Authorization: Bearer $HEVN_ACCESS_TOKEN" \
-  -H "X-Hevn-Account: $HEVN_CLIENT_ID"
+  -H "Authorization: Bearer $HEVN_API_KEY"
 ```
 
-```python Python
-catalogue = client.get("/banks")
-```
-
-```javascript Node
-const catalogue = await client.get("/banks");
-```
-
-```go Go
-catalogue, err := client.Get("/banks")
+```typescript TypeScript
+const { banks } = await hevn.get("/banks");
+const active = banks.filter((bank) => bank.status === "active");
 ```
 
 </CodeGroup>
 
 ```json
 {
-  "rails": [
-    {
-      "product": "eu",
-      "rail": "sepa-eur-usdc-kappa",
-      "currency": "EUR",
-      "railCurrency": "USDC",
+  "banks": [ {
+    "id": "7d3a1c52-0b8e-4e2d-9f61-3a4b5c6d7e8f",
+    "product": "eu",
+    "rail": "…",
+    "currency": "EUR",
+    "railCurrency": "USDC",
+    "method": "sepa",
+    "status": "active",
+    "supportedAccounts": ["USDC"],
+    "feeBps": 100,
+    "accountId": null,
+    "blockers": [],
+    "requisites": {
       "method": "sepa",
-      "opened": false,
-      "feeBps": 100,
-      "supportedAccounts": ["USDC"]
-    }
-  ]
+      "currency": "EUR",
+      "fields": { "iban": "DE89370400440532013000", "bic": "BANKDEFFXXX" },
+      "holder": { "type": "business", "businessName": "Example Trading Ltd" },
+      "bankName": "Example Bank",
+      "state": "active"
+    } } ],
+  "allOptions": [ … ],
+  "closedBanks": []
 }
 ```
 
-With `accountId`, the `acc_…` id of an external account or a sub account, the list holds the virtual accounts opened on that account. Each record has `opened: true`, products not requested on the account are left out, and an account with none returns an empty `rails`. An unknown id returns `404 account_not_found`.
-
-Fields are in [List virtual accounts](/api-reference/virtual-accounts/list-virtual-accounts-and-available-payment-methods). Products are listed in the [rail reference](/developers/reference/rails#products), and fees in [Fees](/developers/reference/rails#fees).
-
-## What still blocks it
-
-```json
-{
-  "status": "preparing",
-  "…": "…",
-  "blockers": [
-    {
-      "code": "kyb_required",
-      "field": "kyb",
-      "message": "The client's business verification has to be completed before this account can open."
-    }
-  ]
-}
-```
-
-| `code` | Cleared by |
-| --- | --- |
-| `kyb_required` | A business client's KYB application reaching `approved`. See [Write the document](/developers/clients#write-the-document). |
-| `verification_required` | A linked individual verifying their identity in a [`verify` session](/connect/sign-in-with-hevn#verify-an-individual). |
-| `terms_required` | The client accepting the partner bank's terms at `url`. |
-
-`url` is absent on `verification_required` for a linked individual.
+Fields are on [List bank accounts](/api-reference/virtual-accounts/list-bank-accounts). Fees are in [Fees](/developers/reference/rails#fees).
 
 ## Account details
 
-```json
-{
-  "product": "eu",
-  "opened": true,
-  "status": "active",
-  "id": "bnk_88Hq3T",
-  "destinationAccount": "USDC",
-  "minimumDeposit": "1.00",
-  "…": "…",
-  "requisites": {
-    "fields": { "iban": "DE89370400440532013000", "bic": "BANKDEFFXXX" },
-    "holder": { "type": "business", "businessName": "Northwind Trading Ltd" },
-    "bankName": "Example Bank",
-    "state": "active"
-  }
-}
-```
-
-`fields` has the identifiers the method uses, listed per method in the [rail reference](/developers/reference/rails). `ContactPaymentAccountView` on a [contact](/developers/payouts#save-a-contact) has the same `fields`, `holder` and `bankName` as `RailRequisitesView` here.
-
-Give the payer `fields`, the `holder` name, `bankName` and any `paymentReference`. Field rules are in [Retrieve one virtual account](/api-reference/virtual-accounts/retrieve-one-virtual-account).
+`requisites.fields` holds the identifiers the method uses, listed per method in [Rails](/developers/reference/rails#what-each-method-needs). Give the payer `fields`, the `holder` name, `bankName` and `paymentReference` when it is set.
 
 <Warning>
-  When `paymentReference` is set, a payment without it cannot be attributed to the client.
+  When `paymentReference` is set, a payment without it cannot be attributed to the account.
 </Warning>
+
+## Blockers
+
+`blockers[]` lists what stands between a requested account and its account details.
+
+| `code` | `status` | Cleared by |
+| --- | --- | --- |
+| `kyb` | `required`, `reviewing`, `new_request` | The business verification reaching `approved` ([Clients and verification](/developers/clients#verification)) |
+| `verification` | `required`, `reviewing`, `new_request` | An individual verifying identity. Without a `url`, call `POST /api/v1/kyc`, then request the product again |
+| `terms` | n/a | The holder accepting the partner bank's terms at `termsUrl` in the HEVN app |
+
+## Deliver to an account
+
+Send `accountId`, the id of a sub account or an external account, to open a virtual account that delivers to that account's address. Without it the account details deliver to the main wallet.
+
+<CodeGroup>
+
+```bash cURL
+curl -X POST "$HEVN_API/banks" \
+  -H "Authorization: Bearer $HEVN_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"product":"us","accountId":"'"$HEVN_SUB_ACCOUNT"'"}'
+```
+
+```typescript TypeScript
+const request = await hevn.post("/banks", { product: "us", accountId: subAccount.id });
+```
+
+</CodeGroup>
+
+| Rule | Detail |
+| --- | --- |
+| Products | Those that settle on chain to the account's network. Another product returns `409 account_destination_unsupported` |
+| Token | The token the account holds. A sub account holding `RD` gets `RD` account details |
+| Payouts | A payout from the account to a bank contact names a virtual account opened on it in `bankAccountId` ([Payouts](/developers/payouts)) |
+| Archive | Archiving an external account closes its virtual accounts ([Accounts](/developers/accounts#archive)) |
+
+## Requests
+
+`GET /api/v1/banks/requests` returns one `{product, status}` per product requested. `status` is the onboarding status of the partner bank that pays the product, or null when no single partner bank does. The response is not cached.
+
+| `status` | Meaning | Next |
+| --- | --- | --- |
+| `not_started`, `requested`, `incorporating`, `pending` | Onboarding has not finished | Poll |
+| `under_review`, `rfi`, `document_requested` | The review needs information | Answer it in the verification |
+| `approved` | Onboarding is complete | Read `GET /api/v1/banks` |
+| `rejected` | Refused. Terminal | n/a |
+
+## Rates and institutions
+
+`GET /api/v1/banks/deposit-rates?rail=` takes the `rail` of a record as read from `GET /api/v1/banks`. It returns `currency`, `rate` and `fixedFee` with `fixedFeeCurrency`. `rate` is null when the rail cannot be quoted yet.
+
+`GET /api/v1/banks/institutions?method=&country=` lists the banks a local payout method reaches. The `id` of an institution is the `financialInstitutionId` of a contact ([Payouts](/developers/payouts#contacts)). Methods whose identifiers route on their own, such as IBAN, return an empty list.
 
 <Card title="Next: Payins" icon="arrow-right" href="/developers/payins" />

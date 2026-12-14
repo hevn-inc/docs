@@ -1,232 +1,106 @@
 ---
-title: "HEVN API authentication: developer key and sessions"
+title: "HEVN API authentication: API keys and accounts"
 sidebarTitle: "Authentication"
-description: "Create a developer key with an IP allowlist, log in for a session, refresh the access token, rotate the key, and act for a client with X-Hevn-Account."
+description: "Create a HEVN API key in the app, send it as a bearer token, choose the account each call acts for with X-Hevn-Account, and rotate or revoke the key."
 ---
 
-import LoginSnippet from "/snippets/login.mdx";
+An API key is the credential your backend sends on every `/api/v1` call, as `Authorization: Bearer <key>`. Create one in the HEVN app, then call `GET /api/v1/user` to check it.
 
-The developer key is a P-256 keypair. It logs your backend in to `/dapi/v1` and signs payments from your integrator account. Create it in the HEVN app, then log in with `POST /dapi/v1/auth/challenge` and `POST /dapi/v1/auth/token`.
+## API keys
 
-## Developer key
+A key acts as the person who created it, limited to the scopes and accounts chosen at creation. HEVN checks the creator's team seat on every call, so a key can do at most what that seat allows ([Scopes and roles](/developers/scopes-and-roles)).
 
-### Create it in the app
+### Create a key
 
-`/dapi/v1` has no route that creates a key.
+1. Sign in to the HEVN app and open **Settings → Developers → API keys**.
+2. Click **Create key**.
+3. Enter a name: lowercase letters, numbers and hyphens, up to 40 characters.
+4. Choose the permissions and the accounts the key may act for, 1 to 50.
+5. Optionally list the IP addresses the key may be used from.
+6. Create the key and copy it. The app shows it once.
 
-1. Sign in to [`https://sandbox.gethevn.com`](https://sandbox.gethevn.com), or [`https://app.gethevn.com`](https://app.gethevn.com) for production. Go to **Settings → Partner program → Developer keys**.
-2. Enter [the IP allowlist](#the-ip-allowlist). It cannot be changed after creation.
-3. Save the private key. The browser generates the keypair and shows the private half once, and HEVN stores the public half. Write the private half to a file with mode `0600` on the machine that uses it.
+| Permission in the app | Scope | Opens |
+| --- | --- | --- |
+| Read | `user:read` | Every read. Always on |
+| Write (No Money Movement) | `user:write` | Quotes, contacts, virtual account requests, transfer requests and other changes |
+| Account Setup | `user:kyb` | KYB writes and submission, KYB document files, identity checks |
+| Client companies | `user:partner` | `/api/v1/partner/clients` and `/api/v1/connect/sessions`. Offered to client partners only |
+| Sandbox | `user:sandbox` | `/api/v1/sandbox/*`. Offered in the sandbox only |
+| Pay for paid tools | `user:pay` | Paid MCP tools. It opens no `/api/v1` route |
 
-The app adds the public half to your account's signer in the same action. An account holds up to five keys. One key covers all your clients, linked or created.
+The same key calls the MCP tools as HTTP routes at `/mcp/v1`, with the same scopes ([Call tools over HTTP](/mcp/http-api)).
 
-### Key format
+A key with `user:write` prepares payments. Money leaves the account only with a [signing key](/developers/signing) signature or an [approved transfer request](/developers/approvals).
 
-The curve is P-256, also called `secp256r1` or `prime256v1`. The app shows the key's `dk_…` id and its fingerprint, `sha256:<hex of sha256(DER)>`. The public key is sent as base64 of the DER SubjectPublicKeyInfo, at most 4096 characters. The wire formats of the key and the signature are in [Signature format](/developers/signing#signature-format) and on [Start a developer-key login](/api-reference/auth/start-a-developer-key-login-and-receive-the-payload-to-sign).
+### Allowed IPs
 
-### The IP allowlist
+The optional list takes up to 20 IPv4 or IPv6 addresses or CIDR ranges. An empty list allows any address. A call from an address outside the list returns `401 unauthenticated`, the same answer as an unknown key.
 
-| Rule | Detail |
+### Send the key
+
+<CodeGroup>
+
+```bash cURL
+curl "$HEVN_API/user" \
+  -H "Authorization: Bearer $HEVN_API_KEY"
+```
+
+```typescript TypeScript
+const response = await fetch(`${process.env.HEVN_API}/user`, {
+  headers: { authorization: `Bearer ${process.env.HEVN_API_KEY}` },
+});
+const user = await response.json();
+```
+
+</CodeGroup>
+
+`HEVN_API` is the base URL with `/api/v1`, for example `https://sandbox-api.hevn.finance/api/v1` ([Base URLs](/developers/overview#base-urls)). The full client is in [HTTP client](/developers/reference/client).
+
+### Lifetime
+
+| Rule | Value |
 | --- | --- |
-| Entries | The source addresses the key may be used from: 1 to 64 IPv4 addresses, IPv6 addresses or CIDR networks |
-| Storage | Canonicalised, with duplicates dropped. `203.0.113.10` is stored as `203.0.113.10/32`. |
-| Changes | Not possible. No route edits the list. A new egress range needs a new key. |
-| Checked on | Each request, including `POST /dapi/v1/auth/refresh`, and again before HEVN co-signs a confirm |
-| Address outside the list, or unknown to HEVN | `403`, on reads and on payments |
-
-Include the addresses an autoscaler adds. Your edge must remove caller-supplied `X-Forwarded-For`, `X-Real-IP` and `CF-Connecting-IP` headers. Otherwise the caller controls the address that is checked.
-
-### Load the key
-
-Read the key from the file named in `HEVN_KEY_PEM`. The loader is in [HTTP client](/developers/reference/client). A `200` from `POST /dapi/v1/auth/challenge` shows that the key exists and the allowlist covers the host.
-
-### What a session from the key may do
-
-A session from any of your keys can call any `/dapi/v1` route. A key has no scopes.
-
-The key signs for your integrator wallet and for your [sub accounts](/sub-accounts/overview). It does not sign for a client's wallet or for an external account. See [Who can spend](/developers/overview#who-can-spend).
-
-<Warning>
-  The key has no amount limit. It can spend the full balance of your integrator wallet and of each sub account. See [What this means for your product](/developers/overview#what-this-means-for-your-product).
-</Warning>
-
-## Sessions
-
-A session is an access token and a refresh token issued to your developer key.
-
-### Log in
-
-Sign this proof string with your developer key:
-
-```
-hevn-developer-key-login:{email}:{nonce}:{requestExpiry}
-```
-
-Send it to `POST /dapi/v1/auth/challenge`. The field rules are on [Start a developer-key login](/api-reference/auth/start-a-developer-key-login-and-receive-the-payload-to-sign).
-
-```json
-{
-  "email": "integrator@example.com",
-  "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE…",
-  "nonce": 481923756104,
-  "requestExpiry": 1773679531000,
-  "signature": "MEUCIQDk3f8Zc0xq2w1Yv7pB9nH4mJ6sR2tL5uD8aE0cQ1oXgAIg…"
-}
-```
-
-```json Response
-{ "challengeId": "9f2c1ab8-4d7e-4f1f-a3c6-5b0e7d9a2c41", "payload": "eyJib2R5Ijp…", "expiresAt": "2026-09-17T10:06:10Z" }
-```
-
-Base64-decode `payload`, sign the bytes as in [Signing](/developers/signing#signature-format), and call `POST /dapi/v1/auth/token`:
-
-```json
-{ "challengeId": "9f2c1ab8-4d7e-4f1f-a3c6-5b0e7d9a2c41", "signature": "MEQCIF3q…" }
-```
-
-```json Response
-{ "accessToken": "eyJ…", "refreshToken": "eyJ…", "expiresIn": 3600, "userId": "cl_9f2c1ab84d7e4f1fa3c65b0e7d9a2c41" }
-```
-
-`userId` is the `cl_…` id of your integrator account. Use it wherever a client id is accepted. The challenge refusals and the one-call login form are on [Exchange a signed login challenge](/api-reference/auth/exchange-a-signed-login-challenge-for-a-session).
-
-<LoginSnippet />
+| Expiry | 30 days after the last accepted call. A call renews it, at most once an hour |
+| Active keys per person | 20. The 21st returns `409 conflict` |
+| Revocation | Immediate. Click **Revoke** next to the key in the app |
+| Team seat removed | Every key of that person that names the account is revoked |
 
 ### When a key is refused
 
-At login, `401 invalid_credentials` covers any problem with the email, the key, the allowlist, the signer or the signature. It does not name the check that failed.
-
-Refusals after login are in [Errors](/developers/reference/errors):
-
-- `403 forbidden` (key deleted, address outside the allowlist, or `details.reason = "developerSessionRequired"`) is under [Developer keys](/developers/reference/errors#developer-keys).
-- `403 key_not_registered`, `409 signer_not_attached` and `400 signature_invalid` are under [Authentication and signing](/developers/reference/errors#authentication-and-signing).
-- `403 account_not_controlled` is under [Acting as a client](/developers/reference/errors#acting-as-a-client).
-
-### Tokens
-
-The access token audience is `platform`, and the refresh token audience is `platform-refresh`. Lifetimes and token fields are on [Exchange a signed login challenge](/api-reference/auth/exchange-a-signed-login-challenge-for-a-session).
-
-Both tokens have a `developer_key_id` claim that names the key behind the session. `/dapi/v1` refuses other bearers.
-
-- No bearer returns `401 unauthenticated`.
-- An app token, a refresh token on another route, or a token with no key behind it returns `403 forbidden`. `details.reason` is `developerSessionRequired`.
-
-`/api/v1`, the app's API, refuses a platform token.
-
-Refresh with the refresh token as the bearer and an empty body:
-
-<CodeGroup>
-
-```bash cURL
-curl -X POST "$HEVN_API/auth/refresh" \
-  -H "Authorization: Bearer $HEVN_REFRESH_TOKEN" \
-  -H "Content-Type: application/json" -d '{}'
-```
-
-```python Python
-minted = httpx.post(f"{os.environ['HEVN_API']}/auth/refresh", json={},
-                    headers={"Authorization": f"Bearer {refresh_token}"})
-minted.raise_for_status()
-access_token = minted.json()["accessToken"]
-```
-
-```javascript Node
-const minted = await fetch(`${process.env.HEVN_API}/auth/refresh`, {
-  method: "POST",
-  headers: { authorization: `Bearer ${refreshToken}`, "content-type": "application/json" },
-  body: "{}",
-});
-if (!minted.ok) throw new Error(`refresh ${minted.status}`);
-const { accessToken } = await minted.json();
-```
-
-```go Go
-var minted hevn.Tokens
-err := hevn.PostJSON(os.Getenv("HEVN_API")+"/auth/refresh", map[string]any{},
-	&minted, hevn.Bearer(refreshToken))
-accessToken := minted.AccessToken
-```
-
-</CodeGroup>
-
-```json Response
-{ "accessToken": "eyJ…", "expiresIn": 3600, "userId": "cl_9f2c…" }
-```
-
-Log in once per process and store the refresh token as a secret. Refresh about a minute before the access token expires. `Session` in [HTTP client](/developers/reference/client) does this.
-
-### Session scope
-
-Production refuses a sandbox token, and the reverse. Log in on each host with a key created in that environment's app. See [rate limits](/developers/conventions#rate-limits).
-
-## Acting as a client
-
-Send `X-Hevn-Account: cl_…` with your access token to act for a client. One token covers all your clients: those linked through [HEVN Connect](/connect/overview) and those created with `POST /dapi/v1/clients` for [external wallets](/external-wallets/overview).
-
-The header selects whose data a call reads and writes. It does not let the developer key sign for that client's wallet.
-
-<CodeGroup>
-
-```bash cURL
-curl "$HEVN_API/transactions?limit=20" \
-  -H "Authorization: Bearer $HEVN_ACCESS_TOKEN" \
-  -H "X-Hevn-Account: cl_7YQ2Kf3mN8"
-```
-
-```python Python
-rows = hevn.acting_as("cl_7YQ2Kf3mN8").get("/transactions", {"limit": 20})
-```
-
-```javascript Node
-const rows = await hevn.actingAs("cl_7YQ2Kf3mN8").get("/transactions", { limit: 20 });
-```
-
-```go Go
-rows, err := api.ActingAs("cl_7YQ2Kf3mN8").Get("/transactions", hevn.Query{"limit": "20"})
-```
-
-</CodeGroup>
-
-No path has a `{clientId}` parameter.
-
-Your own `cl_…` id, the `userId` from `POST /dapi/v1/auth/token`, selects your integrator account. Send it on the routes that require the header, for example to open a sub account with `POST /dapi/v1/client/accounts`.
-
-| Routes | Header | Behaviour |
+| Status and code | Meaning | Next |
 | --- | --- | --- |
-| `/banks*`, `/payins*`, `/payouts*`, `/swaps*`, `/contacts*`, `/transactions*`, `/documents*`, `/sandbox/*` | Optional | Without it the call acts on your integrator account. |
-| `GET /client`, `PATCH /client`, `GET /client/balance`, `GET /client/kyb`, `PUT /client/kyb`, `POST /client/kyb/complete`, `/client/accounts*` | Required | For your integrator account, send your `cl_…`. |
-| `POST /clients`, `POST /clients/link`, `GET /clients`, `POST /connect/sessions` | Refused | These act on your integrator account. |
-| `/escrow*` | Refused | A deal names `senderClientId` and `receiverClientId` in the body. You are the operator. |
-| `/auth/*`, `GET /chains`, `GET /rates` | Ignored | n/a |
+| `401 unauthenticated` | The key is unknown, expired or revoked, or the address is outside its allowed IPs | Check the key and the caller's address |
+| `403 route_not_public` | The route is not part of the public API | Use a route from the [REST API](/api-reference/overview) |
+| `403 app_session_required` | The route is for the HEVN app only, for example key management | Do it in the app |
+| `403 insufficient_scope` | The key lacks a scope. `details.missingScopes` lists it | Create a key with that scope |
+| `403 seat_role_denied`, `403 seat_read_only` | The creator's team seat does not allow the action | Ask an owner to change the seat's role |
 
-| Status | `code` | Cause |
-| --- | --- | --- |
-| 400 | `account_header_invalid` | The value is not a `cl_…` client id. |
-| 400 | `account_scope_conflict` | The header, or a token scoped to another account, reached a route that refuses it. `details.reason` is `selfScopedRoute`. |
-| 422 | `validation_failed` | The header is missing on a `/client*` route. `details.fields` names it. |
-| 404 | `account_not_found` | The id is unknown or is not one of your clients. |
-| 403 | `account_not_controlled` | A call that needs your developer key to sign for a client: a payout confirm, a swap, a sub account. `details.clientId` names the client. See [Who can spend](/developers/overview#who-can-spend). |
-| 403 | `account_forbidden` | The client is yours, but your integrator standing or the link to the client is not current. |
-| 403 | `account_read_only` | The credential in `details.credential` may read this client and not write to it. |
+## Acting for an account
 
-For an access token that acts for one client, send its `userId` to [`POST /dapi/v1/auth/refresh`](/api-reference/auth/exchange-a-refresh-token-for-a-session-optionally-acting-for-an-account).
+`X-Hevn-Account` names the account a call acts for. It takes a client id, `cl_…`, or an account UUID.
+
+| The header names | Allowed when |
+| --- | --- |
+| Your own account | It is in the key's accounts |
+| A team account where you hold a seat | It is in the key's accounts |
+| A client of your partner account | The key has `user:partner` and the client is a current client. It need not be in the key's accounts |
+
+Without the header, the key acts for your own account if the key lists it, else for the one account it lists. A key that lists several other accounts returns `400 invalid_request` until you name one.
+
+| Status and code | Meaning |
+| --- | --- |
+| `400 invalid_request` | The header is not a `cl_…` id or a UUID, or no account was named |
+| `403 forbidden` | The account is not shared with this key, or your seat on it is gone |
+| `400 account_scope_conflict` | A route of your own partner account received a header that names another account |
+
+Your server chooses the account for each request. Keep the `cl_…` id in your own session, and do not take it from a request body or a query string.
 
 ## Rotate a key
 
-Both keys work while both exist.
+1. Create a new key with the same permissions and accounts.
+2. Deploy it to your backend.
+3. Revoke the old key in the app.
 
-<Steps>
-  <Step title="Create the second key">
-    Create it in the app, with an allowlist that covers the hosts that will use it.
-  </Step>
-  <Step title="Switch your servers">
-    Deploy the new key file. Payments now send the new `publicKey`. An approval is bound to your signer, so one prepared before the switch can be confirmed with either key.
-  </Step>
-  <Step title="Delete the old key">
-    Delete it in the app. The next login or payment that uses it is refused.
-  </Step>
-</Steps>
+A leaked key can read the accounts it lists, prepare payments, file transfer requests and, with `user:partner`, create clients. Without a signing key it cannot move money. Revoke it at once.
 
-Deleting a key ends its sessions. The next call with an access token from that key returns `403`, and so does `POST /dapi/v1/auth/refresh`. Delete the key when a token leaks, too. Test rotation in the sandbox.
-
-<Card title="Next: Signing" icon="pen-tool" href="/developers/signing" />
+<Card title="Next: Scopes and roles" icon="shield" href="/developers/scopes-and-roles" />

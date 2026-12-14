@@ -1,5 +1,5 @@
 ---
-title: "Remote transfers: send USDC with a capped API key"
+title: "Remote transfers: USDC with a remote transfer key"
 sidebarTitle: "Remote transfers"
 description: "Let a program send USDC from your HEVN account with a remote transfer key capped by an onchain spend permission, and manage its limit and revocation."
 ---
@@ -25,7 +25,7 @@ A key has no scopes. It can call every remote transfer route.
 
 ## Create a key
 
-1. Open **Settings → Remote Transfers** in [the app](https://app.gethevn.com) and click **Create remote transfer key**.
+1. Open **Settings → Developers** in [the app](https://app.gethevn.com) and click **Create key** in the Remote transfers block.
 2. Enter a name and a spending limit (an amount and a period).
 3. Confirm. HEVN issues the key, and your wallet signs a spend permission for the key's spender wallet with the limit you set.
 4. Copy the key. HEVN cannot show it again.
@@ -50,10 +50,10 @@ Remote transfer routes take a remote transfer key in `X-Api-Key` and return came
 
 ```bash
 export HEVN_RT="https://api.hevn.finance/api/v1/remote_spend_limit"
-export HEVN_RT_KEY="rsl_…"   # from Settings → Remote Transfers, shown once
+export HEVN_RT_KEY="rsl_…"   # from Settings → Developers, shown once
 ```
 
-The prefix `/api/v1/mcp` serves the same routes and is deprecated.
+Only `POST /api/v1/mcp/transfer_to_user` also exists under the `/api/v1/mcp` prefix. A remote transfer key is not accepted on other `/api/v1` routes, and an [API key](/developers/authentication#api-keys) is not accepted here.
 
 ## Get balance
 
@@ -76,7 +76,7 @@ curl "$HEVN_RT/get_balance" -H "X-Api-Key: $HEVN_RT_KEY"
 
 ## Resolve address
 
-`GET /resolve_address?email=` returns the Base smart wallet address for an email address.
+`GET /resolve_address?email=` returns the Base smart wallet address of an existing HEVN account for an email address.
 
 ```bash
 curl "$HEVN_RT/resolve_address?email=vendor@example.com" -H "X-Api-Key: $HEVN_RT_KEY"
@@ -86,7 +86,7 @@ curl "$HEVN_RT/resolve_address?email=vendor@example.com" -H "X-Api-Key: $HEVN_RT
 { "email": "vendor@example.com", "address": "0x9b2C…44De" }
 ```
 
-If the email has no HEVN account, HEVN creates one and records its wallet address, which the email's owner controls. See [deterministic addresses](/general/what-is-hevn#deterministic-addresses).
+If the email has no HEVN wallet, the route returns `404 No HEVN wallet for this email` and creates nothing. It has its own limit of 120 requests per hour per key, in addition to the limit under [Limits](#limits).
 
 ## Transfer
 
@@ -141,9 +141,13 @@ curl -X POST "$HEVN_RT/transfer" \
 | 400 | `Invoice has no contractor email` | The invoice has no contractor to pay |
 | 400 | `Quote has no deposit address` | The quote is not ready to fund |
 | 400 | `Quote is funded with <token>, not USDC` | The quote expects another token |
+| 400 | `Invoice amount must be positive` | The invoice amount converts to zero or less |
+| 400 | `Unable to resolve transfer amount or recipient` | The request names no payable recipient or amount |
 | 403 | `Invoice does not belong to this account` | You are not the invoice's client |
 | 404 | `Contact not found`, `Invoice not found`, `Quote not found` | The id does not exist or is not yours |
+| 409 | `This payout is already funded.` | The quote already has a transaction. Do not retry |
 | 409 | `This payout can no longer be funded. Request a new quote.` | The quote expired or changed state |
+| 503 | `Invoices in <currency> cannot be priced for payment right now` | The invoice currency has no USDC price at the moment. Retry later |
 
 ## Transfer to email
 
@@ -279,7 +283,7 @@ curl -X DELETE "https://api.hevn.finance/api/v1/remote_spend_limit/api_key/$KEY_
 | Spend permission allowance | `SpendPermissionManager`, onchain | `400 Insufficient spend allowance: …` | Wait for the period to reset, or raise the limit in the app |
 | `maxSpend`, optional | HEVN, as a lifetime total per key | `403 Spend limit exceeded for this API key` | Create a new key |
 | IP allowlist, optional | HEVN, on each request | `403 IP not allowed` | Call from an address on the key's IP allowlist |
-| Rate limit | HEVN, 500 requests per hour per key across `/transfer`, `/transfer_to_user` and `/resolve_address` | `429 Too many requests. Try again later.` | Wait `Retry-After` seconds |
+| Rate limit | HEVN, 500 requests per hour per key across `/transfer`, `/transfer_to_user` and `/resolve_address`. `/resolve_address` also has 120 per hour | `429 Too many requests. Try again later.` | Wait `Retry-After` seconds |
 
 Set `maxSpend` and the IP allowlist (`ipRestriction`) with [`POST /api_key`](#key-routes).
 
@@ -298,7 +302,7 @@ Route-specific errors are listed under [Transfer](#transfer), and limit refusals
 | 400 | `Smart wallet not found` | The account has no smart wallet |
 | 400 | `API key has no spender wallet. …`, `API key spender wallet does not match the key. …` | The key predates spender wallets. Create a new key |
 | 400 | `Transfer failed: …` | The user operation was rejected. Retry with the same reference (`invoiceId`, `quoteId` or `Idempotency-Key`) |
-| 401 | `Invalid API key` | The key is wrong or was deleted |
+| 401 | `Invalid API key` | The remote transfer key is wrong or was deleted. The text says "API key" and refers to the remote transfer key |
 | 403 | `No active spend permission for this API key. …` | Set a spending limit for the key in the app |
 | 409 | `This transfer was already sent: …` | The payment id was used. Do not retry |
 | 422 | A list of validation errors | A required field, header or `X-Api-Key` is missing, or a value has the wrong type |

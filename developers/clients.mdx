@@ -1,484 +1,323 @@
 ---
 title: "Clients and KYB verification in the HEVN API"
 sidebarTitle: "Clients and verification"
-description: "Read and update a client, then write, submit and track the KYB document of a business client, including missing paths, complex ownership and RFIs."
+description: "Become a client partner, create a client with POST /api/v1/partner/clients, then write, submit and track its KYB or identity check through the API."
 ---
 
-A client is a customer's account that your integrator account acts for, one per customer. Read it with `GET /dapi/v1/client`, then verify a business client with `PUT /dapi/v1/client/kyb`.
+A client is a HEVN account that a client partner creates or links, one per customer. Create one with `POST /api/v1/partner/clients`, then send its `cl_…` id in `X-Hevn-Account` on each call that acts for it ([Acting for an account](/developers/authentication#acting-for-an-account)).
 
-| Integration kind | How the client is created | Returns |
-| --- | --- | --- |
-| [HEVN Connect](/connect/overview) | The customer signs in, then you call `POST /dapi/v1/clients/link` with the code ([Sign in with HEVN](/connect/sign-in-with-hevn)) | `200` with the client, usually `ready` |
-| [External wallets](/external-wallets/overview) | You call `POST /dapi/v1/clients` with the company's `name` and `email` | `202` with the client in `provisioning` and a `pollUrl` |
+## Partner program
 
-Both routes return the `cl_…` id. Send it as `X-Hevn-Account` to read the client with `GET /dapi/v1/client`.
+A partner profile has one of two roles. HEVN sets the role after it reviews the application.
 
-```json POST /dapi/v1/clients/link 200
-{
-  "id": "cl_7YQ2Kf3mN8",
-  "status": "ready",
-  "email": "ops@northwind.example",
-  "baseSmartWallet": "0x2f1c9a3b7e5d41c8a06f2d9b4e7c15839af0d6b2",
-  "kybStatus": "notStarted",
-  "createdAt": "2026-09-17T10:04:11Z",
-  "pollUrl": "/dapi/v1/client"
-}
-```
+| Role | What it allows |
+| --- | --- |
+| `referral` | Referral code and link, referred companies, rewards. No clients, no HEVN Connect, no `user:partner` key |
+| `control` (client partner) | Everything in `referral`, plus creating clients, a seat on each, HEVN Connect and accountant access to an existing client |
 
-The fields are described on [Connect an existing account](/api-reference/accounts/connect-an-existing-account) and [Create a client](/api-reference/accounts/create-a-client). A field with no value is omitted. A client created with `POST /dapi/v1/clients` has no wallet at HEVN, so it has no `baseSmartWallet`.
+Apply in the HEVN app: open **Partner Program**, choose **Apply now** and describe your business under "Become a HEVN partner". An approved profile shows its role as "Referral partner" or "Client partner".
 
-A linked individual has no KYB progress. Poll `verifiedAt` after they [verify their identity](/connect/sign-in-with-hevn#verify-an-individual). `POST /dapi/v1/clients` creates companies.
+An API key needs the `user:partner` scope for the client routes and `POST /api/v1/connect/sessions`. Only an active client partner can create a key with it, otherwise `422 partner_scope_not_grantable` ([API keys](/developers/authentication#api-keys), [Key scopes](/developers/scopes-and-roles#key-scopes)). A paused partner profile is refused on every `/api/v1/partner/*` route.
 
-Which routes take `X-Hevn-Account` is covered in [Acting as a client](/developers/authentication#acting-as-a-client). For who signs a client's payouts, see [Who can spend](/developers/overview#who-can-spend).
+## Create a client
 
-## Statuses
+Call `POST /api/v1/partner/clients` with the key of the client partner and no `X-Hevn-Account`. `Idempotency-Key` is optional ([Idempotency-Key](/developers/conventions#idempotency-key)).
 
-| `status` | Meaning | Next |
-| --- | --- | --- |
-| `provisioning` | A creation request is open, or the client has no deployed Base smart wallet and no active external account yet. | Poll `GET /dapi/v1/client`. For a created client, register an [external account](/external-wallets/external-accounts). |
-| `ready` | The account and its KYB subject exist, and the client has a deployed Base smart wallet or an active external account. | [Write the KYB document](#write-the-document). |
-| `failed` | The client was not created. `failure` has `code`, `message` and `retriable: false`. | Read `failure.code`: `provisioning_failed`, `request_rejected` or `request_canceled`. |
-
-A linked client is usually `ready` when you exchange the code. HEVN reviews a `POST /dapi/v1/clients` request unless your integrator agreement waives the review, so a created client can stay `provisioning` for longer. Until its account exists, routes that take the new id, other than `GET /dapi/v1/client`, return `404 account_not_found`. `GET /dapi/v1/client` returns the client in each status, and an unknown id returns `404 client_not_found`. `poll_until` is defined in [HTTP client](/developers/reference/client).
+| Field | Notes |
+| --- | --- |
+| `name` | Company legal name, or the full name of an individual |
+| `email` | Must not belong to another HEVN account. The holder signs in with it |
+| `phone` | Optional, E.164. A virtual account for a company needs a phone number |
+| `accountType` | `business` (default) or `personal` |
+| `website` | Optional |
 
 <CodeGroup>
 
 ```bash cURL
-curl "$HEVN_API/client" \
-  -H "Authorization: Bearer $HEVN_ACCESS_TOKEN" \
-  -H "X-Hevn-Account: cl_7YQ2Kf3mN8"
+curl -X POST "$HEVN_API/partner/clients" \
+  -H "Authorization: Bearer $HEVN_API_KEY" \
+  -H "Idempotency-Key: customer-4411" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Acme Trading Ltd",
+    "email": "finance@acme.example",
+    "phone": "+442071838750",
+    "accountType": "business"
+  }'
 ```
 
-```python Python
-client = hevn.acting_as(client_id)
-ready = poll_until(
-    lambda: client.get("/client"),
-    lambda c: c["status"] != "provisioning",
-)
-```
-
-```javascript Node
-const client = hevn.actingAs(clientId);
-const ready = await pollUntil(
-  () => client.get("/client"),
-  (c) => c.status !== "provisioning",
+```typescript TypeScript
+const client = await hevn.post(
+  "/partner/clients",
+  {
+    name: "Acme Trading Ltd",
+    email: "finance@acme.example",
+    phone: "+442071838750",
+    accountType: "business",
+  },
+  { idempotencyKey: "customer-4411" },
 );
 ```
 
-```go Go
-client := api.ActingAs(clientID)
-ready, err := hevn.PollUntil(func() (hevn.Payload, error) {
-	return client.Get("/client")
-}, func(c hevn.Payload) bool { return c.Str("status") != "provisioning" }, 2*time.Minute)
-```
-
 </CodeGroup>
 
-## List clients
-
-`GET /dapi/v1/clients` lists your clients: the accounts linked to you, the clients you created and the creation requests still open. Use it to recover a lost id. Filters are on [List clients](/api-reference/accounts/list-clients), and paging follows [Pagination](/developers/conventions#pagination).
-
-<CodeGroup>
-
-```bash cURL
-curl "$HEVN_API/clients?status=ready" \
-  -H "Authorization: Bearer $HEVN_ACCESS_TOKEN"
-```
-
-```python Python
-mine = hevn.get("/clients", {"status": "ready"})["items"]
-```
-
-```javascript Node
-const { items: mine } = await hevn.get("/clients", { status: "ready" });
-```
-
-```go Go
-page, err := api.Get("/clients", hevn.Query{"status": "ready"})
-mine := page.List("items")
-```
-
-</CodeGroup>
-
-## Update phone and address
-
-`PATCH /dapi/v1/client` writes the phone and the postal address. The fields are on [Update a client profile](/api-reference/accounts/update-a-client-profile).
-
-<CodeGroup>
-
-```bash cURL
-curl -X PATCH "$HEVN_API/client" \
-  -H "Authorization: Bearer $HEVN_ACCESS_TOKEN" \
-  -H "X-Hevn-Account: cl_7YQ2Kf3mN8" \
-  -H "Content-Type: application/json" \
-  -d '{"phone":"+13125550142"}'
-```
-
-```python Python
-patched = hevn.acting_as(client_id).patch("/client", {"phone": "+13125550142"})
-```
-
-```javascript Node
-const patched = await hevn.actingAs(clientId).patch("/client", { phone: "+13125550142" });
-```
-
-```go Go
-patched, err := api.ActingAs(clientID).Patch("/client", hevn.Body{"phone": "+13125550142"})
-```
-
-</CodeGroup>
-
-Changing a locked field returns `409 profile_locked` with `details.fields`.
-
-### Phone numbers
-
-A company's virtual account requires a phone number. Either phone satisfies the check: `company.phone` in the KYB document, or the account phone written with `PATCH /dapi/v1/client`.
-
-## Write the document
-
-A business client is verified from one KYB document that you write, submit for review and correct on request. Write it with `PUT /dapi/v1/client/kyb` until the response returns `ready: true`. Then call `POST /dapi/v1/client/kyb/complete`.
-
-The KYB and document routes are client-scoped, so send `X-Hevn-Account`. The flow is the same for a linked business and for a created company. An individual client verifies in the [sign-in window](/connect/sign-in-with-hevn#verify-an-individual).
-
-The document has the sections `company`, `people[]` and `documents[]`. Field types, enum values and slot names are on [Provide applicant information](/api-reference/verification/provide-applicant-information).
-
-<Steps>
-
-<Step title="Write the company">
-
-The example has the required fields. `company.legalName` must be unique across HEVN. A US `taxId` in a format other than `XX-XXXXXXX` counts as missing.
-
-Also send the optional fields you hold, such as `identityDocuments`, `operatingCountries`, `highRiskActivities`, `hasPep`, `isRegulated` and the per-method volume split. Optional fields are not listed in `missing[]`, but a reviewer often asks for them in an RFI.
+The call returns `202`:
 
 ```json
 {
-  "company": {
-    "legalName": "Northwind Trading Ltd",
-    "country": "US",
-    "taxId": "88-1234567",
-    "phone": "+13125550142",
-    "email": "compliance@northwind.example",
-    "address": {
-      "streetAddress": "401 N Michigan Ave",
-      "city": "Chicago",
-      "state": "US-IL",
-      "zip": "60601",
-      "country": "US"
+  "id": "cl_9f2c1ab84d7e4f1fa3c65b0e7d9a2c41",
+  "status": "provisioning",
+  "name": "Acme Trading Ltd",
+  "email": "finance@acme.example",
+  "kybStatus": "notStarted",
+  "createdAt": "2026-12-12T09:14:03Z",
+  "pollUrl": "/api/v1/partner/clients/cl_9f2c1ab84d7e4f1fa3c65b0e7d9a2c41"
+}
+```
+
+See [Create a client](/api-reference/partners-and-connect/create-a-client) for all fields.
+
+The call creates the profile and a wallet record with no address. The client is `ready` once its Base smart wallet exists, which happens when the holder signs in to HEVN with `email`. Poll `GET /api/v1/partner/clients/{clientId}` until `status` is `ready` or `failed`.
+
+<CodeGroup>
+
+```bash cURL
+curl "$HEVN_API/partner/clients/cl_9f2c1ab84d7e4f1fa3c65b0e7d9a2c41" \
+  -H "Authorization: Bearer $HEVN_API_KEY"
+```
+
+```typescript TypeScript
+const ready = await pollUntil(
+  () => hevn.get(`/partner/clients/${client.id}`),
+  (current) => current.status !== "provisioning",
+);
+```
+
+</CodeGroup>
+
+`GET /api/v1/partner/clients` lists your clients, linked accounts included, newest first. It takes `limit`, `cursor`, `email` (exact match) and `status` ([Pagination](/developers/conventions#pagination)). See [List clients](/api-reference/partners-and-connect/list-clients).
+
+| Response | Cause | Next |
+| --- | --- | --- |
+| `403 client_creation_not_enabled` | The profile is not an active client partner | Ask HEVN for the role |
+| `409 conflict` | The email or company name is taken, or a request for that email is open | Use another value |
+| `429 client_creation_rate_limited` | 5 creations in a rolling hour | Wait `Retry-After` seconds |
+| `409 idempotency_key_reused` | The key was used with a different body | Use a new key |
+| `400 account_scope_conflict` | The call sent `X-Hevn-Account` | Remove the header |
+
+### Your seat
+
+The create call gives your partner account a seat with the role `affiliate_write` on the client. The holder keeps the wallet, and HEVN holds no key to it.
+
+| Through the API | Not through the API |
+| --- | --- |
+| Profile name, address and country with `PUT /api/v1/user/kyc` | Payouts, swaps, contacts and accounts |
+| KYB and the identity check | Reading a filed KYB document |
+| Virtual account requests with `POST /api/v1/banks` | Signing for the client: `403 account_not_controlled` |
+| Balances and transactions | |
+
+The holder moves the money in the HEVN app. To approve payouts through your own product, link the account with [HEVN Connect](/connect/overview).
+
+## Verification
+
+A client verifies before a bank rail opens. A business submits a KYB application, an individual passes an identity check.
+
+Send `X-Hevn-Account` with the client's id on each call below. Keys need `user:kyb` for the writes and for reading a document ([Key scopes](/developers/scopes-and-roles#key-scopes)). Field names, enums and document slots are on the REST API pages.
+
+| Step | Call |
+| --- | --- |
+| Read the questionnaire | `GET /api/v1/kyb` |
+| Write it | `PATCH /api/v1/kyb` |
+| Upload a document | `POST /api/v1/kyb/documents` |
+| Submit | `POST /api/v1/kyb/applications` |
+| Track | `GET /api/v1/kyb/applications` |
+
+### Write the questionnaire
+
+`PATCH /api/v1/kyb` is one atomic write. Sections apply in this order: `company`, `entities[]`, `relationships[]`, `documents[]`, `remove`. An omitted section or field stays as it is.
+
+Each list holds at most 50 items. An unknown key returns `422`. A refused item is named in `details.path` and nothing is written.
+
+An entity takes a UUID that you choose. An unknown id creates the entity, a known one updates it. A relationship links an owner (`sourceEntityId`) to the company or to a company that owns it (`targetEntityId`), with `ownershipPercentage` and the flags `hasControl`, `isDirector` and `isSigner`.
+
+<CodeGroup>
+
+```bash cURL
+curl -X PATCH "$HEVN_API/kyb" \
+  -H "Authorization: Bearer $HEVN_API_KEY" \
+  -H "X-Hevn-Account: $HEVN_ACCOUNT" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "company": {
+      "legalName": "Acme Trading Ltd",
+      "country": "GB",
+      "registrationNumber": "12345678",
+      "address": { "streetAddress": "1 Example Street", "city": "London", "zip": "EC1A 1AA", "country": "GB" }
     },
-    "entityType": "llc",
-    "expectedMonthlyVolumeUsd": "250000",
-    "businessDescription": "Wholesale and retail distribution of industrial fasteners.",
-    "businessType": "retail",
-    "sourceOfFunds": "business_revenue",
-    "purposeOfFunds": "vendor_payments",
-    "flowOfFunds": "Customers pay us by wire; we pay suppliers in EUR."
-  }
-}
+    "entities": [
+      { "id": "7c2a9d1e-4b6f-4f0a-9d3e-2b1c8a5e6f40", "firstName": "Jane", "lastName": "Doe", "country": "GB", "dateOfBirth": "1985-04-12" }
+    ],
+    "relationships": [
+      { "sourceEntityId": "7c2a9d1e-4b6f-4f0a-9d3e-2b1c8a5e6f40", "ownershipPercentage": 100, "hasControl": true, "isDirector": true, "isSigner": true }
+    ]
+  }'
 ```
 
-<CodeGroup>
-
-```bash cURL
-curl -X PUT "$HEVN_API/client/kyb" \
-  -H "Authorization: Bearer $HEVN_ACCESS_TOKEN" \
-  -H "X-Hevn-Account: $HEVN_CLIENT_ID" \
-  -H "Content-Type: application/json" \
-  --data @document.json
-```
-
-```python Python
-client = hevn.acting_as(CLIENT_ID)
-readiness = client.put("/client/kyb", document)
-```
-
-```javascript Node
-const client = hevn.actingAs(clientId);
-const readiness = await client.put("/client/kyb", document);
-```
-
-```go Go
-client := api.ActingAs(clientID)
-readiness, err := client.Put("/client/kyb", document)
-```
-
-</CodeGroup>
-
-```json Response 200
-{
-  "ready": false,
-  "missing": ["people", "documents.certificate_of_incorporation", "…"],
-  "people": []
-}
-```
-
-`ready: false` means the write succeeded. Read each `missing[]` entry as described in [Missing paths](#missing-paths).
-
-</Step>
-
-<Step title="Add the people">
-
-`people[]` lists the client's owners, directors and signers. Give each person a stable `key` and at least one role: `ownershipPercentage`, `hasControl`, `isDirector` or `isSigner`.
-
-```json
-{
-  "people": [
-    {
-      "key": "jane",
-      "firstName": "Jane",
-      "lastName": "Doe",
-      "dateOfBirth": "1984-02-11",
-      "email": "jane@northwind.example",
-      "phone": "+13125550188",
-      "address": {
-        "streetAddress": "1120 W Fulton Market",
-        "city": "Chicago",
-        "state": "US-IL",
-        "zip": "60607",
-        "country": "US"
-      },
-      "taxIdCountry": "US",
-      "taxId": "123-45-6789",
-      "ownershipPercentage": "100",
-      "hasControl": true,
-      "isDirector": true,
-      "isSigner": true
-    }
-  ]
-}
-```
-
-```json Response 200
-{
-  "ready": false,
-  "missing": ["people[0].documents.proof_of_address", "…"],
-  "people": [{ "key": "jane", "id": "7f1e6b2c-90a4-4d31-9b5e-2c08d7a41f63" }]
-}
-```
-
-Sending `people` replaces the roster you created, so a person you omit is removed. `"people": []` removes them all. For a holding company in the chain, see [Complex ownership](#complex-ownership).
-
-</Step>
-
-<Step title="Upload the files">
-
-Upload each file with `POST /dapi/v1/documents`, base64-encoded in `content`, with the target slot in `slot`.
-
-<CodeGroup>
-
-```bash cURL
-curl -X POST "$HEVN_API/documents" \
-  -H "Authorization: Bearer $HEVN_ACCESS_TOKEN" \
-  -H "X-Hevn-Account: $HEVN_CLIENT_ID" \
-  -H "Content-Type: application/json" \
-  -d "{\"slot\":\"certificate_of_incorporation\",\"fileName\":\"incorporation.pdf\",
-       \"content\":\"$(base64 < incorporation.pdf | tr -d '\n')\"}"
-```
-
-```python Python
-import base64, pathlib
-
-upload = client.post("/documents", {
-    "slot": "certificate_of_incorporation",
-    "fileName": "incorporation.pdf",
-    "content": base64.b64encode(pathlib.Path("incorporation.pdf").read_bytes()).decode(),
-})
-```
-
-```javascript Node
-const upload = await client.post("/documents", {
-  slot: "certificate_of_incorporation",
-  fileName: "incorporation.pdf",
-  content: readFileSync("incorporation.pdf").toString("base64"),
+```typescript TypeScript
+const questionnaire = await hevn.actingFor(client.id).patch("/kyb", {
+  company: {
+    legalName: "Acme Trading Ltd",
+    country: "GB",
+    registrationNumber: "12345678",
+    address: { streetAddress: "1 Example Street", city: "London", zip: "EC1A 1AA", country: "GB" },
+  },
+  entities: [
+    { id: "7c2a9d1e-4b6f-4f0a-9d3e-2b1c8a5e6f40", firstName: "Jane", lastName: "Doe", country: "GB", dateOfBirth: "1985-04-12" },
+  ],
+  relationships: [
+    { sourceEntityId: "7c2a9d1e-4b6f-4f0a-9d3e-2b1c8a5e6f40", ownershipPercentage: 100, hasControl: true, isDirector: true, isSigner: true },
+  ],
 });
 ```
 
-```go Go
-file, err := os.ReadFile("incorporation.pdf")
-upload, err := client.Post("/documents", hevn.Body{
-	"slot":     "certificate_of_incorporation",
-	"fileName": "incorporation.pdf",
-	"content":  base64.StdEncoding.EncodeToString(file),
-})
-```
-
 </CodeGroup>
 
-Responses and limits are on [Upload a document](/api-reference/documents/upload-a-document). File each returned `id` into a slot on the next `PUT`. Company files go in the top-level `documents[]` and a person's files in that person's `documents[]`.
+The response is the questionnaire as `GET /api/v1/kyb` returns it:
 
 ```json
 {
-  "documents": [{ "slot": "certificate_of_incorporation", "uploadId": "doc_1a7Kd2" }],
-  "people": [
-    { "key": "jane", "documents": [{ "slot": "proof_of_address", "uploadId": "doc_5b3Qm9" }] }
-  ]
+  "rootEntityId": "d41e8f02-7a1b-4c53-8e9a-0f6b2c7d3a15",
+  "kybStatus": "not_started",
+  "isReadyForSubmission": false,
+  "missingFields": ["company.taxId", "documents.certificate_of_incorporation"],
+  "requiredDocuments": ["certificate_of_incorporation", "proof_of_address"],
+  "application": null,
+  …
 }
 ```
 
-An unknown slot returns `422 document_type_unsupported` with `details.field`. An `uploadId` of another client returns `404 document_not_found` with `details.uploadId`.
+`missingFields`, `requiredDocuments` and `requiredShareholderDocuments` tell you what submission still waits for. They depend on the company's jurisdiction. See [Update the KYB questionnaire](/api-reference/verification/update-the-kyb-questionnaire).
 
-Required slots:
+### Upload documents
 
-| Slot | Required when | Content |
-| --- | --- | --- |
-| `certificate_of_incorporation` | Always | Registrar's proof that the company exists. |
-| `articles_of_association` | Always | Articles of association, bylaws, operating agreement or an equivalent governance document. |
-| `corporate_structure` | Always | Ownership chart, down to natural persons. |
-| `proof_of_address` | Always | Recent document showing the registered address. |
-| `source_of_funds` | Always | Evidence for the `sourceOfFunds` value. |
-| `tax_identification_document` | `company.country` is `US` | IRS letter that assigned the EIN. |
-| `vat_registration` | `company.country` is `AE` | FTA VAT/TRN registration certificate. |
-| `regulatory_license` | `company.isRegulated` is `true` | The licence the company holds from its regulator. |
-| `proof_of_address` in `people[].documents` | For each person | Recent document showing where the person lives. |
-
-A reviewer can request any other slot in an RFI.
-
-</Step>
-
-<Step title="Complete the submission">
-
-Call `POST /dapi/v1/client/kyb/complete` with no body. It is the only call that starts a review.
+`POST /api/v1/kyb/documents` takes the `entityId` that owns the file, the `slot` (the document type), the file as `base64` and an optional `name`. It stores the file and files it into that slot of the entity.
 
 <CodeGroup>
 
 ```bash cURL
-curl -X POST "$HEVN_API/client/kyb/complete" \
-  -H "Authorization: Bearer $HEVN_ACCESS_TOKEN" \
-  -H "X-Hevn-Account: $HEVN_CLIENT_ID"
-```
-
-```python Python
-application = client.post("/client/kyb/complete")
-```
-
-```javascript Node
-const application = await client.post("/client/kyb/complete");
-```
-
-```go Go
-application, err := client.Post("/client/kyb/complete", nil)
-```
-
-</CodeGroup>
-
-```json Response 201
-{
-  "applicationId": "kyb_9F4tRb",
-  "status": "pending",
-  "attemptNo": 1,
-  "pollUrl": "/dapi/v1/client/kyb"
-}
-```
-
-Replays and refusals are on [Complete the verification submission](/api-reference/verification/complete-the-verification-submission).
-
-</Step>
-
-</Steps>
-
-### Missing paths
-
-Each `missing[]` entry is a path into the document. Set the value at that path and write again.
-
-| Path | Meaning |
-| --- | --- |
-| `company.flowOfFunds` | A company field is empty. |
-| `company.address.zip` | A required address field is empty. |
-| `people` | The roster is empty. Add at least one person. |
-| `people[0].taxIdCountry` | A field on the first person is empty. |
-| `people[0].documents.proof_of_address` | That person's slot is empty. |
-| `documents.certificate_of_incorporation` | A company slot is empty. |
-| `graph.entities.<uuid>.phone` | A field is empty on an entity reached through a holding company. See [Complex ownership](#complex-ownership). |
-
-The index in `people[0]` is the position in `document.people[]` of `GET /dapi/v1/client/kyb`. It can differ from the order you sent.
-
-### Complex ownership
-
-The flat document describes one company held by people. Set `company.hasIntermediateEntityOwnership` to `true` when a holding company stands in the chain.
-
-Write such a chain through HEVN's entity-graph routes. They are outside this API and available on request.
-
-A flat write leaves entities added through those routes in place. A write that would remove one returns `409 kyb_roster_conflict` with `details.entityIds`.
-
-## Track the application
-
-`GET /dapi/v1/client/kyb` returns readiness, the application if one is filed, and the stored document. Poll it as described in [polling](/developers/conventions#status-codes).
-
-```json
-{
-  "ready": true,
-  "missing": [],
-  "status": "rfi",
-  "application": {
-    "id": "kyb_9F4tRb",
-    "attemptNo": 1,
-    "status": "rfi",
-    "comment": "The proof of address for Jane Doe is older than three months.",
-    "submittedAt": "2026-09-17T10:31:04Z"
-  },
-  "document": {
-    "company": { "legalName": "Northwind Trading Ltd", "country": "US", "…": "…" },
-    "people": [{ "key": "jane", "id": "7f1e6b2c-…", "…": "…" }],
-    "documents": [{ "slot": "certificate_of_incorporation", "uploadId": "doc_1a7Kd2" }]
-  }
-}
-```
-
-| `status` | Meaning | Next |
-| --- | --- | --- |
-| `notStarted` | No application is filed. | Complete the document, then the submission. |
-| `pending` | The application is filed and under review. | Poll. Timing is set by the reviewer. |
-| `approved` | The application was accepted. | [Request virtual accounts](/developers/virtual-accounts). |
-| `rfi` | The reviewer asked for something. | [Answer the RFI](#answer-an-rfi). |
-| `rejected` | The application was refused. | Read `application.comment`. Complete again only after you change the document. |
-
-In the sandbox, set the status with [`POST /dapi/v1/sandbox/kyb/status`](/developers/sandbox#decide-a-kyb-application).
-
-## Answer an RFI
-
-1. Read `application.comment`.
-2. Correct the document with `PUT /dapi/v1/client/kyb`. To replace a file, file a new upload into the same slot. To correct a person, send that person's `key` and the new value.
-3. Call `POST /dapi/v1/client/kyb/complete` again. `attemptNo` increments, `kybStatus` returns to `pending`, and the next review replaces `comment`.
-
-When the reviewer could not read a value on a file, `comment` names the file and the value. Upload a legible copy, or write the value onto the upload.
-
-### Fill a document's fields by hand
-
-Call `PUT /dapi/v1/documents/{documentId}/content` with the upload id from the `document` block of `GET /dapi/v1/client/kyb`. Company uploads are in `documents[]` and a person's are in `people[].documents[]`.
-
-<CodeGroup>
-
-```bash cURL
-curl -X PUT "$HEVN_API/documents/doc_1a7Kd2/content" \
-  -H "Authorization: Bearer $HEVN_ACCESS_TOKEN" \
-  -H "X-Hevn-Account: $HEVN_CLIENT_ID" \
+curl -X POST "$HEVN_API/kyb/documents" \
+  -H "Authorization: Bearer $HEVN_API_KEY" \
+  -H "X-Hevn-Account: $HEVN_ACCOUNT" \
   -H "Content-Type: application/json" \
-  -d '{"fields":{"entity_name":"Northwind Trading Ltd","registration_number":"7712043",
-       "jurisdiction":"US","incorporation_date":"2019-04-02"}}'
+  -d "{
+    \"entityId\": \"d41e8f02-7a1b-4c53-8e9a-0f6b2c7d3a15\",
+    \"slot\": \"certificate_of_incorporation\",
+    \"base64\": \"$(base64 -w0 certificate.pdf)\",
+    \"name\": \"certificate.pdf\"
+  }"
 ```
 
-```python Python
-filled = client.put("/documents/doc_1a7Kd2/content", {"fields": {
-    "entity_name": "Northwind Trading Ltd", "registration_number": "7712043",
-    "jurisdiction": "US", "incorporation_date": "2019-04-02",
-}})
-```
+```typescript TypeScript
+import { readFileSync } from "node:fs";
 
-```javascript Node
-const filled = await client.put("/documents/doc_1a7Kd2/content", { fields: {
-  entity_name: "Northwind Trading Ltd", registration_number: "7712043",
-  jurisdiction: "US", incorporation_date: "2019-04-02",
-} });
-```
-
-```go Go
-filled, err := client.Put("/documents/doc_1a7Kd2/content", hevn.Body{"fields": hevn.Body{
-	"entity_name": "Northwind Trading Ltd", "registration_number": "7712043",
-	"jurisdiction": "US", "incorporation_date": "2019-04-02",
-}})
+const document = await hevn.actingFor(client.id).post("/kyb/documents", {
+  entityId: questionnaire.rootEntityId,
+  slot: "certificate_of_incorporation",
+  base64: readFileSync("certificate.pdf").toString("base64"),
+  name: "certificate.pdf",
+});
 ```
 
 </CodeGroup>
 
-Key format and refusals are on [Fill the typed fields read off a document](/api-reference/documents/fill-the-typed-fields-read-off-a-document).
+The call returns `201` with the document and its `id`. A file that is too large returns `413`, and invalid base64 returns `400`. See [Upload a KYB document](/api-reference/verification/upload-a-kyb-document).
 
-<Card title="Next: Virtual accounts" icon="arrow-right" href="/developers/virtual-accounts" />
+To file a document that is already uploaded, or to move it to another slot, list it in `documents[]` of `PATCH /api/v1/kyb` with `entityId`, `documentId` and `slot`. Unfile it with `remove.documents`. The file is kept.
+
+`GET /api/v1/kyb/documents/{document_id}` returns a document with a fresh download link. Extracted contents appear in the KYB reads only when the key holds `user:kyb` and the seat holds `document:kyb:read`.
+
+### Submit
+
+When `isReadyForSubmission` is `true`, call `POST /api/v1/kyb/applications` with no body.
+
+<CodeGroup>
+
+```bash cURL
+curl -X POST "$HEVN_API/kyb/applications" \
+  -H "Authorization: Bearer $HEVN_API_KEY" \
+  -H "X-Hevn-Account: $HEVN_ACCOUNT"
+```
+
+```typescript TypeScript
+const submitted = await hevn.actingFor(client.id).post("/kyb/applications");
+```
+
+</CodeGroup>
+
+```json
+{
+  "kyc_status": "pending",
+  "application_id": "5b8e2a47-0c1d-4e6f-93a2-7d4f1b9c0e38",
+  "application_status": "pending",
+  "attempt_no": 1
+}
+```
+
+This response uses snake_case keys. See [Submit the KYB questionnaire](/api-reference/verification/submit-the-kyb-questionnaire).
+
+The call checks required fields, company and shareholder documents, identity document numbers and the ownership rules. A failed check returns `400` with a message that lists the gaps.
+
+| Case | Result |
+| --- | --- |
+| Same data as the live application | The live application is returned |
+| Changed data | A new attempt, and a pending one becomes `superseded` |
+| An application is pending and the data filed since changed | `409` |
+| A document is still being read | `409`. Retry in a few seconds |
+
+### Track the application
+
+`GET /api/v1/kyb/applications` lists the applications newest first with `status`, `attemptNo`, the reviewer's `comment`, `submittedAt` and `decidedAt`. On `rfi`, answer the `comment` with `PATCH /api/v1/kyb` and `POST /api/v1/kyb/documents`, then submit again.
+
+These reads show where the review stands:
+
+- `GET /api/v1/kyb/ubo-verifications` returns each owner's identity check with a fresh verification link. The links are secrets, so send each only to its owner.
+- `GET /api/v1/kyb/rail-applications` lists the account's rail applications with their `status`.
+
+### Verify an individual
+
+An individual client passes an identity check instead of KYB. Call `POST /api/v1/kyc` with `X-Hevn-Account` and an optional `delivery` of `link` (default) or `sdk`. The response holds `status` and the `url` or `token` the person opens.
+
+`GET /api/v1/kyc` returns `status` and `verifiedAt`. A business client gets `409`, because it verifies through KYB. For a linked individual, a [`verify` session](/connect/sign-in-with-hevn#verify) runs the check in the sign-in window.
+
+Read `verifiedAt` on `GET /api/v1/partner/clients/{clientId}`. It holds the identity result for a person and the KYB result for a business.
+
+## Statuses
+
+Client `status`:
+
+| Status | Meaning | Next |
+| --- | --- | --- |
+| `provisioning` | The profile exists and the wallet does not | Poll |
+| `ready` | The Base smart wallet exists | Act for the client |
+| `failed` | `failure.code` says why | Read the code below |
+
+`failure.code` on a `failed` client:
+
+| Code | Meaning | Next |
+| --- | --- | --- |
+| `provisioning_failed` | HEVN could not finish setup | Contact HEVN |
+| `request_rejected` | The request was declined | Stop |
+| `request_canceled` | The request was withdrawn | Create it again |
+
+`kybStatus` on a client, and `status` of a KYB application:
+
+| Status | Meaning | Next |
+| --- | --- | --- |
+| `notStarted` | No application, or the last one is `superseded` | Write and submit |
+| `pending` | Under review | Poll |
+| `approved` | Approved | Request virtual accounts |
+| `rfi` | HEVN asks for more | Read `comment`, change the data, submit again |
+| `rejected` | Declined | Read `comment` |
+| `superseded` | A newer submission replaced it | Read the newer one |
+
+<Card title="Next: Virtual accounts" icon="landmark" href="/developers/virtual-accounts" />

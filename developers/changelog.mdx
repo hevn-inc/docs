@@ -1,38 +1,99 @@
 ---
 title: "HEVN API changelog and breaking change migrations"
 sidebarTitle: "Changelog"
-description: "Dated changes to the HEVN /dapi/v1 API, newest first, with the code change and migration steps for each entry that is marked as a breaking change."
+description: "Dated changes to the HEVN API, newest first, with the code change and the migration steps for each entry that is marked as a breaking change."
 ---
 
-Changes to `/dapi/v1`, newest first. An entry marked Breaking requires a code change and lists the migration.
+Changes to the HEVN API, newest first. An entry marked Breaking requires a code change and lists the migration. Entries before 2026-12-12 describe the removed `/dapi/v1` API.
+
+<Update label="2026-12-12" description="One API at /api/v1 · API keys · signing keys · /dapi/v1 removed">
+  Breaking: `/dapi/v1` is removed. Every call goes to `/api/v1` with an API key.
+
+  - Authentication: create an API key in the HEVN app under Settings → Developers → API keys and send it as `Authorization: Bearer <key>`. The developer-key login (`/auth/challenge`, `/auth/token`, `/auth/refresh`) is removed ([Authentication](/developers/authentication)).
+  - The developer key is now the signing key. It signs payouts and swaps of your own account through `POST /api/v1/signing/payload` and `POST /api/v1/signing/submit`, and never authenticates. Signing keys have no scopes ([Signing](/developers/signing)).
+  - An API key has scopes and acts within its creator's team seat. Any route outside the REST API tab returns `403 route_not_public` ([Scopes and roles](/developers/scopes-and-roles)).
+  - An API key without a signing key files a transfer request that a person approves in the app ([Approvals](/developers/approvals)).
+  - Ids are UUIDs and `quoteId` strings. Clients keep `cl_…`. `po_`, `pi_`, `swp_`, `ct_`, `bnk_` and `acc_` ids are gone.
+  - Partner roles are `referral` and `control`. Client creation is not reviewed. Clients created through the API get a HEVN wallet that only the holder controls. The External wallets integration and `authorization: "wallet"` are removed. A payout from an external account remains ([Payouts](/developers/payouts#from-an-external-account)).
+  - Partner escrow operation is removed: `POST /escrow` as an operator and the escrow action routes. On an existing deal you can still void or refund in the app.
+  - KYB is one questionnaire at `/api/v1/kyb`, written with one atomic `PATCH` ([Clients and verification](/developers/clients#verification)).
+  - Money routes: payouts are at `/api/v1/payouts/*`, payins at `/api/v1/payins/*` and swaps and moves at `/api/v1/moves/*`. Bodies are unchanged.
+  - `GET /api/v1/transactions/{quote_id}/status` replaces `GET /api/v1/balance/transaction/status/{quote_id}` and also reads a bank payout, a payin and a move ([Payouts](/developers/payouts#track-the-payout)).
+  - `GET /api/v1/balance` is removed. `GET /api/v1/user/accounts?include=wallets` returns the wallet rows, `evmAddress` and `privyAddress`, and needs `balance:read` ([Balances and transactions](/developers/balances-and-transactions#balance)).
+  - A `sign` session of HEVN Connect takes the bare `quoteId` as `payoutId`. The `po_…` form is still accepted ([Sign](/connect/sign-in-with-hevn#sign)).
+  - Errors keep the envelope `{ "error": { "code", "message", "details" } }`. A `422 validation_failed` lists `details.fields[]` ([Errors](/developers/reference/errors)).
+  - The Node SDK `@hevn/dapi-sdk` and its terminal app target `/dapi/v1` and are being updated.
+  - Every HEVN MCP tool is also an HTTP route, `POST /mcp/v1/<tool>`, with the same API key. The MCP tab has a page for each tool ([Call tools over HTTP](/mcp/http-api)).
+
+  | `/dapi/v1` | `/api/v1` |
+  | --- | --- |
+  | `POST /auth/challenge`, `POST /auth/token`, `POST /auth/refresh` | Removed. Send an API key |
+  | `POST /clients` | `POST /api/v1/partner/clients` |
+  | `POST /clients/link` | `POST /api/v1/partner/clients/link` |
+  | `GET /clients` | `GET /api/v1/partner/clients` |
+  | `GET /client` | `GET /api/v1/partner/clients/{clientId}`, or `GET /api/v1/user` with `X-Hevn-Account` |
+  | `PATCH /client` | `PUT /api/v1/user/kyc` |
+  | `POST /connect/sessions` | `POST /api/v1/connect/sessions` |
+  | `GET`, `POST /client/accounts`, `GET`, `DELETE /client/accounts/{accountId}` | `/api/v1/user/accounts`, `/api/v1/user/accounts/{account_id}` |
+  | `GET /client/balance` | `GET /api/v1/user/accounts?include=wallets` |
+  | `GET /client/kyb`, `PUT /client/kyb` | `GET /api/v1/kyb`, `PATCH /api/v1/kyb` |
+  | `POST /client/kyb/complete` | `POST /api/v1/kyb/applications` |
+  | `POST /documents` | `POST /api/v1/kyb/documents` |
+  | `PUT /documents/{documentId}/content` | Removed |
+  | `GET /banks`, `POST /banks` | `GET /api/v1/banks`, `POST /api/v1/banks` |
+  | `GET /banks/{product}` | `GET /api/v1/banks/products` |
+  | `GET /banks/{product}/rate` | `GET /api/v1/banks/deposit-rates?rail=` |
+  | `POST /payins` | `POST /api/v1/payins/quote` |
+  | `POST /payins/{payinId}/instructions` | `POST /api/v1/payins/quote/submit` |
+  | `GET /payins/{payinId}` | `GET /api/v1/payins/{quote_id}/status` |
+  | `POST /contacts`, `GET /contacts` | `POST /api/v1/user/contacts`, `GET /api/v1/user/contacts` |
+  | `GET`, `PATCH`, `DELETE /contacts/{contactId}` | `/api/v1/user/contacts/{contact_id}` |
+  | `GET /contacts/{contactId}/capabilities` | `POST /api/v1/payouts/recipient/capabilities` |
+  | `POST /payouts/preview` | `POST /api/v1/payouts/quote/dry_run` |
+  | `POST /payouts` | `POST /api/v1/payouts/quote`, then `POST /api/v1/payouts/quote/submit` |
+  | `POST /payouts/{payoutId}/confirm` | `POST /api/v1/signing/payload`, then `POST /api/v1/signing/submit` |
+  | `GET /payouts/{payoutId}` | `GET /api/v1/transactions/{quote_id}/status` |
+  | `POST /swaps/preview`, `POST /swaps` | `POST /api/v1/moves/quote`, then `POST /api/v1/moves/quote/submit` |
+  | `POST /swaps/{swapId}/confirm` | `POST /api/v1/signing/payload`, then `POST /api/v1/signing/submit` |
+  | `GET /swaps/{swapId}` | `GET /api/v1/transactions/{quote_id}/status` |
+  | `GET /transactions`, `GET /transactions/export`, `POST /transactions/sync` | Same paths under `/api/v1` |
+  | `GET /transactions/{transactionId}` | `GET /api/v1/transactions/{transaction_id}/details` |
+  | `GET /transactions/summary` | Removed. Sum `GET /api/v1/transactions` |
+  | `POST /escrow`, `POST /escrow/{escrowId}/actions`, `POST /escrow/{escrowId}/actions/{idempotencyKey}/confirm` | Removed |
+  | `GET /escrow`, `GET /escrow/{escrowId}`, `POST /escrow/{escrowId}/sync` | `GET /api/v1/escrow`, `GET /api/v1/escrow/{escrow_id}`, `POST /api/v1/escrow/{escrow_id}/sync` |
+  | `GET /chains`, `GET /rates` | `GET /api/v1/public/chains`, `GET /api/v1/utils/rates` |
+  | `/sandbox/*` | `/api/v1/sandbox/*`, with an API key that has `user:sandbox` |
+
+  To migrate: create an API key and, to pay from your own account, a signing key. Replace the login with the bearer key, move each call to its `/api/v1` route, and store `quoteId` where you stored a payout, payin or swap id.
+</Update>
 
 <Update label="2026-11-14" description="Bank payouts name their virtual account · swap replays · sandbox limits">
   Breaking: a payout to a bank contact requires `bankId`.
 
-  - `POST /dapi/v1/payouts` to a bank contact takes `bankId` for each `sourceAccount` except `FDIC_USD`. HEVN no longer picks a virtual account by the contact's currency. Without it the call returns `422 payout_bank_required`. A virtual account opened on another account returns `409 payout_bank_mismatch` ([Payouts](/developers/payouts#virtual-account-of-a-payout)).
-  - `GET /dapi/v1/banks` takes `accountId` and returns the virtual accounts opened on that external account or sub account ([Virtual accounts](/developers/virtual-accounts#list-products)).
-  - A retry of `POST /dapi/v1/swaps` with the same `Idempotency-Key`, for a swap that no longer awaits its signature, returns the swap as it stands with no `authorization` or `approval` ([Swaps](/developers/swaps#retries)). A second confirm returns `409 swap_not_confirmable`, so read `pollUrl` after `submitted`.
+  - `POST /dapi/v1/payouts` to a bank contact takes `bankId` for each `sourceAccount` except `FDIC_USD`. HEVN no longer picks a virtual account by the contact's currency. Without it the call returns `422 payout_bank_required`. A virtual account opened on another account returns `409 payout_bank_mismatch` ([Payouts](/developers/payouts)).
+  - `GET /dapi/v1/banks` takes `accountId` and returns the virtual accounts opened on that external account or sub account ([Virtual accounts](/developers/virtual-accounts)).
+  - A retry of `POST /dapi/v1/swaps` with the same `Idempotency-Key`, for a swap that no longer awaits its signature, returns the swap as it stands with no `authorization` or `approval` ([Swaps](/developers/swaps)). A second confirm returns `409 swap_not_confirmable`, so read `pollUrl` after `submitted`.
   - A swap reads as `submitted` once its funding transaction is recorded.
-  - Error bodies contain no network address. A transport failure returns `503 user_operation_unavailable` with `details.reason: "network_unavailable"` ([Errors](/developers/reference/errors#funding-a-payment)).
+  - Error bodies contain no network address. A transport failure returns `503 user_operation_unavailable` with `details.reason: "network_unavailable"` ([Errors](/developers/reference/errors)).
   - Sandbox: `approved` on `POST /dapi/v1/sandbox/kyb/status` also opens the client's requested virtual accounts. The faucet counts the main wallet and its sub accounts together. A faucet `Idempotency-Key` reused with another amount, token or destination is refused. An account opens at most 20 sub accounts, then `409 sandbox_account_limit_exceeded` ([Sandbox](/developers/sandbox#limits)).
-  - Documentation: the table of required KYB slots is corrected. `articles_of_association` is required and `director_structure` is not ([Clients](/developers/clients#write-the-document)).
-  - The SDK repository has a [terminal app](/developers/terminal-app) for your own account.
+  - Documentation: the table of required KYB slots is corrected. `articles_of_association` is required and `director_structure` is not ([Clients](/developers/clients)).
+  - The SDK repository has a terminal app for your own account.
 
   To migrate: read `options[].bankId` from the contact's capabilities for a payout from the main wallet, or an `active` virtual account from `GET /dapi/v1/banks?accountId=acc_…` for a payout from an `acc_…` account, and send it as `bankId`.
 </Update>
 
 <Update label="2026-11-13" description="Client creation, accounts, sub accounts · documentation tabs">
-  - `POST /dapi/v1/clients` creates a company client with no wallet at HEVN and returns `202` with the client in `provisioning`. HEVN enables it per integrator ([External wallets](/external-wallets/overview), [Clients](/developers/clients#statuses)).
+  - `POST /dapi/v1/clients` creates a company client with no wallet at HEVN and returns `202` with the client in `provisioning`. HEVN enables it per integrator (External wallets, [Clients](/developers/clients#statuses)).
   - New resource `/dapi/v1/client/accounts`: `POST`, `GET`, `GET /{accountId}` and `DELETE /{accountId}`. It holds external accounts and sub accounts, both named by an `acc_…` id ([Accounts](/developers/accounts)).
-  - New `authorization` value `wallet`: a payout from an external account returns `transfer`, and the customer's wallet funds it ([Authorization values](/developers/signing#authorization-values)).
+  - New `authorization` value `wallet`: a payout from an external account returns `transfer`, and the customer's wallet funds it ([Authorization values](/developers/signing)).
   - Sub accounts: `POST /dapi/v1/client/accounts` with `kind: "sub"` opens a further wallet of your own account, in `USDC` or `RD` ([Sub accounts](/sub-accounts/overview)).
   - `sourceAccount` on `POST /dapi/v1/payouts`, `sourceAccount` and `destinationAccount` on `POST /dapi/v1/swaps`, and `destinationAccount` on `POST /dapi/v1/payins` take an `acc_…` id. `POST /dapi/v1/payins` takes `refundAddress`.
   - `POST /dapi/v1/banks` and `GET /dapi/v1/banks/{product}` take `accountId` ([Virtual accounts](/developers/virtual-accounts#deliver-to-an-account)).
   - `accountId` is returned on virtual accounts, payins, balance rows and transactions. `GET /dapi/v1/transactions`, `/summary` and `/export` take an `accountId` filter. A move is two rows of `type: "move"` ([Balances and transactions](/developers/balances-and-transactions)).
-  - `debit` has `sourceAddress` and `operation`, the user operation the approval signs ([Debit contents](/developers/signing#debit-contents)).
-  - Sandbox: `POST /dapi/v1/sandbox/deposits` takes `accountId`, and the credit and payout responses return it ([Sandbox](/developers/sandbox#accounts)).
+  - `debit` has `sourceAddress` and `operation`, the user operation the approval signs ([Debit contents](/developers/signing)).
+  - Sandbox: `POST /dapi/v1/sandbox/deposits` takes `accountId`, and the credit and payout responses return it ([Sandbox](/developers/sandbox)).
   - New [error codes](/developers/reference/errors#accounts): `account_address_taken`, `account_address_refused`, `account_not_spendable`, `account_destination_unsupported`, `source_account_unsupported`, `account_funding_invalid`, `account_spend_forbidden`, `refund_address_required`, `safe_mode_required` and `account_archive_unsupported`.
-  - The documentation is split into tabs: For developers, [HEVN Connect](/connect/overview), [External wallets](/external-wallets/overview) and [Sub Accounts](/sub-accounts/overview). Pages under `/whitelabel/` redirect to `/developers/` or `/connect/`.
+  - The documentation is split into tabs: For developers, [HEVN Connect](/connect/overview), External wallets and [Sub Accounts](/sub-accounts/overview). Pages under `/whitelabel/` redirect to `/developers/` or `/connect/`.
 </Update>
 
 <Update label="2026-11-12" description="Error codes and enums">
@@ -48,7 +109,7 @@ Changes to `/dapi/v1`, newest first. An entry marked Breaking requires a code ch
 </Update>
 
 <Update label="2026-11-06" description="Regulated companies">
-  - The KYB document takes `company.regulatoryLicenseType`, `company.regulatorCountry`, `company.verifiesCustomerIdentity` and `company.hasTransactionMonitoring`. They can be required when `isRegulated` is `true` ([KYB fields](/developers/clients#write-the-document)).
+  - The KYB document takes `company.regulatoryLicenseType`, `company.regulatorCountry`, `company.verifiesCustomerIdentity` and `company.hasTransactionMonitoring`. They can be required when `isRegulated` is `true` ([KYB fields](/developers/clients)).
 </Update>
 
 <Update label="2026-11-04" description="FDIC_EUR account">
@@ -61,7 +122,7 @@ Changes to `/dapi/v1`, newest first. An entry marked Breaking requires a code ch
 
   - `POST /dapi/v1/banks` takes `{"product": "eu"}` instead of `{"rail": "…"}`. Products: `eu`, `us`, `uk`, `swift`, `uae`, `br`, `mx`, `co`, `au`, `ng`. HEVN picks the rail ([Rails](/developers/reference/rails#products)).
   - `GET /dapi/v1/banks/{rail}` and `GET /dapi/v1/banks/{rail}/rate` are now `GET /dapi/v1/banks/{product}` and `GET /dapi/v1/banks/{product}/rate`.
-  - `GET /dapi/v1/banks/{rail}/requirements` is removed. A request with something missing creates the record as `preparing` with `blockers[]`: `kyb_required`, `verification_required` or `terms_required` ([Virtual accounts](/developers/virtual-accounts#what-still-blocks-it)).
+  - `GET /dapi/v1/banks/{rail}/requirements` is removed. A request with something missing creates the record as `preparing` with `blockers[]`: `kyb_required`, `verification_required` or `terms_required` ([Virtual accounts](/developers/virtual-accounts)).
   - Each record has `product`. `rail` is still returned, is informational and can change while the record is `preparing`. Do not store it or send it.
   - A phone number on the account no longer blocks a virtual account.
 
@@ -69,7 +130,7 @@ Changes to `/dapi/v1`, newest first. An entry marked Breaking requires a code ch
 
   Identity verification for linked individuals:
 
-  - `POST /dapi/v1/connect/sessions` takes `action: "verify"` with a `clientId`. The holder verifies their identity in the sign-in window ([Sign in with HEVN](/connect/sign-in-with-hevn#verify-an-individual)).
+  - `POST /dapi/v1/connect/sessions` takes `action: "verify"` with a `clientId`. The holder verifies their identity in the sign-in window ([Sign in with HEVN](/connect/sign-in-with-hevn)).
   - The client record has `verifiedAt`, the time a business passed KYB or an individual verified their identity ([Clients](/developers/clients)).
   - In the sandbox, `POST /dapi/v1/sandbox/kyb/status` with `approved` also verifies an individual client.
 </Update>
@@ -88,7 +149,7 @@ Changes to `/dapi/v1`, newest first. An entry marked Breaking requires a code ch
   - A payout booked for a linked client returns `authorization: "client"`, and the holder approves it in a `sign` session.
   - Developer key scopes are removed.
 
-  To migrate: replace client creation with the sign-in flow, store the `cl_…` from `POST /dapi/v1/clients/link` on your server, and route each client payout through a `sign` session ([HEVN Connect](/connect/money-movement#approve-the-payout)).
+  To migrate: replace client creation with the sign-in flow, store the `cl_…` from `POST /dapi/v1/clients/link` on your server, and route each client payout through a `sign` session ([HEVN Connect](/connect/money-movement)).
 </Update>
 
 <Update label="2026-10-20" description="Payout quotes name their source">
@@ -98,7 +159,7 @@ Changes to `/dapi/v1`, newest first. An entry marked Breaking requires a code ch
 
 <Update label="2026-10-19" description="Sandbox limits and KYB decisions">
   - Sandbox limits: 5 clients per integrator, at most `1` per payout, escrow and payin credit, and a faucet that sends at most `5` to a wallet holding less than `1`. New refusals `sandbox_client_limit_reached`, `sandbox_amount_limit_exceeded` and `sandbox_faucet_balance_too_high` ([Limits](/developers/sandbox#limits)).
-  - In the sandbox you decide a completed KYB submission with `POST /dapi/v1/sandbox/kyb/status`: `approved`, `rfi` or `rejected` ([Sandbox](/developers/sandbox#decide-a-kyb-application)).
+  - In the sandbox you decide a completed KYB submission with `POST /dapi/v1/sandbox/kyb/status`: `approved`, `rfi` or `rejected` ([Sandbox](/developers/sandbox)).
   - Chain errors `bundler_*` and `user_operation_*` return `503` instead of `502`. `simulation_failed`, `bundler_unavailable` and `user_operation_unavailable` include `details.reason`.
   - Unreadable values in a KYB document are reported in an RFI comment. Answer with `PUT /dapi/v1/documents/{documentId}/content`. `document_fields_missing` is removed, and completion returns only `kyb_incomplete`.
   - Two clients may share a phone number.

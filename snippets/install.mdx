@@ -1,19 +1,19 @@
 <CodeGroup>
 
+```bash TypeScript
+# Node 20 or newer. HTTP and signing use global fetch and node:crypto.
+node --version
+npm init --yes && npm install --save-dev typescript tsx @types/node
+```
+
 ```bash Python
 python -m venv .venv && source .venv/bin/activate
 pip install cryptography httpx
 ```
 
-```bash Node
-# Node 20 or newer. Signing and HTTP use node:crypto and global fetch.
-node --version
-npm init --yes
-```
-
 ```bash Go
 go mod init example.com/hevn
-# Signing and HTTP use the standard library only: crypto/ecdsa, encoding/pem, net/http.
+# HTTP and signing use the standard library only: net/http, crypto/ecdsa, encoding/pem.
 ```
 
 </CodeGroup>
