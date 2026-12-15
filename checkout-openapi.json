@@ -13,70 +13,6 @@
       }
     },
     "schemas": {
-      "CheckoutAccountFeatures": {
-        "properties": {
-          "checkout": {
-            "title": "Checkout",
-            "type": "boolean"
-          },
-          "x402_proxy": {
-            "title": "X402 Proxy",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "checkout",
-          "x402_proxy"
-        ],
-        "title": "CheckoutAccountFeatures",
-        "type": "object"
-      },
-      "CheckoutAccountObject": {
-        "properties": {
-          "default": {
-            "title": "Default",
-            "type": "boolean"
-          },
-          "features": {
-            "$ref": "#/components/schemas/CheckoutAccountFeatures"
-          },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "object": {
-            "const": "account",
-            "default": "account",
-            "title": "Object",
-            "type": "string"
-          },
-          "type": {
-            "$ref": "#/components/schemas/CheckoutAccountType"
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "type",
-          "default",
-          "features"
-        ],
-        "title": "CheckoutAccountObject",
-        "type": "object"
-      },
-      "CheckoutAccountType": {
-        "enum": [
-          "individual",
-          "business"
-        ],
-        "title": "CheckoutAccountType",
-        "type": "string"
-      },
       "CheckoutApiStatus": {
         "enum": [
           "open",
@@ -418,38 +354,6 @@
         ],
         "title": "CheckoutIntentStatus",
         "type": "string"
-      },
-      "CheckoutList_CheckoutAccountObject_": {
-        "properties": {
-          "data": {
-            "items": {
-              "$ref": "#/components/schemas/CheckoutAccountObject"
-            },
-            "title": "Data",
-            "type": "array"
-          },
-          "has_more": {
-            "title": "Has More",
-            "type": "boolean"
-          },
-          "object": {
-            "const": "list",
-            "default": "list",
-            "title": "Object",
-            "type": "string"
-          },
-          "url": {
-            "title": "Url",
-            "type": "string"
-          }
-        },
-        "required": [
-          "data",
-          "has_more",
-          "url"
-        ],
-        "title": "CheckoutList[CheckoutAccountObject]",
-        "type": "object"
       },
       "CheckoutList_CheckoutEventObject_": {
         "properties": {
@@ -1699,104 +1603,12 @@
     }
   },
   "info": {
-    "description": "Manage checkout products, sessions and webhook events from your backend. Every operation needs an API key with the `checkout` scope; a key without it gets 403 `insufficient_scope`. A key created with only this scope reaches nothing outside `/v1/checkout`. A key that acts for several accounts names one in the `Hevn-Account` header; `GET /v1/checkout/accounts` lists the accounts a key can use and the one it uses without the header.",
+    "description": "Manage checkout products, sessions and webhook events from your backend. Every operation needs an API key with the `checkout` scope; a key without it gets 403 `insufficient_scope`. A key created with only this scope reaches nothing outside `/v1/checkout` but `GET /api/v1/developers/key`, which describes the key and lists the accounts it acts for. A key that acts for several accounts names one in the `Hevn-Account` header.",
     "title": "HEVN Checkout API",
     "version": "0.1.2"
   },
   "openapi": "3.1.0",
   "paths": {
-    "/v1/checkout/accounts": {
-      "get": {
-        "description": "Requires an API key with the `checkout` scope.\n\nThe accounts an API key may act for, or the spaces an app session can open, each with its `id` (the value for the `Hevn-Account` header), `name`, `type` and which checkout features it has (`checkout` for payment links, `x402_proxy` for x402 products). `default` marks the account used when `Hevn-Account` is left out; a key that holds several accounts, none of them its owner's own, has no default. Accounts the key's owner can no longer reach are left out. `Hevn-Account` is ignored here.",
-        "operationId": "list_accounts_v1_checkout_accounts_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CheckoutList_CheckoutAccountObject_"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
-                }
-              }
-            },
-            "description": "Invalid request"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
-                }
-              }
-            },
-            "description": "Missing or invalid credentials"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
-                }
-              }
-            },
-            "description": "The credential lacks the needed scope or role"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
-                }
-              }
-            },
-            "description": "No such object"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
-                }
-              }
-            },
-            "description": "The object's state does not allow this request"
-          },
-          "429": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
-                }
-              }
-            },
-            "description": "Too many requests"
-          },
-          "503": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CheckoutErrorEnvelope"
-                }
-              }
-            },
-            "description": "A dependency of this request is not available"
-          }
-        },
-        "summary": "List the accounts this caller can use",
-        "tags": [
-          "Checkout"
-        ]
-      }
-    },
     "/v1/checkout/events": {
       "get": {
         "description": "Requires an API key with the `checkout` scope.\n\nEvents of every product of the kinds the account may use, newest first, paged with `starting_after`/`ending_before`. Filter with `type`, `checkout_session` or `product` (a product of this account; another account's or a deleted product answers 404).",

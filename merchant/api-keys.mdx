@@ -1,14 +1,14 @@
 ---
 title: "Checkout API keys, scope, rate limits, errors"
 sidebarTitle: "API keys"
-description: "Create a checkout-only API key, list its account ids for Hevn-Account, restrict it to your server IPs, and read the checkout rate limits and errors."
+description: "Create a checkout-only API key, read its account ids for Hevn-Account, restrict it to your server IPs, and read the checkout rate limits and errors."
 ---
 
 Every `/v1/checkout` call needs an API key with the `checkout` scope, sent as `Authorization: Bearer <key>`. Create the key in the HEVN app under **Settings → Developers**.
 
 ## Checkout-only keys
 
-A key whose only scope is `checkout` reaches every `/v1/checkout` route and nothing else. It cannot call `/api/v1` or the MCP server, and cannot read balances or move money.
+A key whose only scope is `checkout` reaches every `/v1/checkout` route and `GET /api/v1/developers/key`, which describes the key. It cannot call the rest of `/api/v1` or the MCP server, and cannot read balances or move money.
 
 Use a checkout-only key on the server that creates sessions and confirms payments. Give each server its own key so you can revoke one alone.
 
@@ -18,7 +18,7 @@ Keys issued earlier with `checkout:read` or `checkout:write` keep working. New k
 
 ## Create a key
 
-1. Open **Settings → Developers**, then API keys, and click Create key. In **Settings → Checkout**, the Integration tab has a Create API key button that opens the same form with Checkout already selected.
+1. Open **Settings → Developers**, then API keys, and click Create key. In **Settings → Checkout**, the Integration tab has a Create API key button that opens the same form with Checkout already selected. An AI agent on HEVN MCP gives you a link to that form.
 2. Enter a Name: lowercase letters, digits and hyphens, up to 40 characters.
 3. In Permissions, keep Checkout as the only permission. Read is required for any other combination.
 4. In Accounts, choose the accounts the key can act for (1 to 50).
@@ -39,12 +39,12 @@ A key acts as you, within your team role on each account. A role that cannot cha
 
 ## Find account ids
 
-Call `GET /v1/checkout/accounts` with the key. It lists the accounts the key can act for, in the order you chose them.
+Call `GET https://api.hevn.finance/api/v1/developers/key` with the key. It returns the key's name, scopes and expiry, and the accounts it can act for in the order you chose them. The response is camelCase, unlike `/v1/checkout`.
 
 <CodeGroup>
 
 ```bash cURL
-curl https://api.hevn.finance/v1/checkout/accounts \
+curl https://api.hevn.finance/api/v1/developers/key \
   -H "Authorization: Bearer $HEVN_API_KEY"
 ```
 
@@ -53,46 +53,51 @@ import os
 import requests
 
 accounts = requests.get(
-    "https://api.hevn.finance/v1/checkout/accounts",
+    "https://api.hevn.finance/api/v1/developers/key",
     headers={"Authorization": f"Bearer {os.environ['HEVN_API_KEY']}"},
     timeout=30,
-).json()["data"]
+).json()["accounts"]
 ```
 
 ```javascript Node
-const accounts = await fetch("https://api.hevn.finance/v1/checkout/accounts", {
+const accounts = await fetch("https://api.hevn.finance/api/v1/developers/key", {
   headers: { Authorization: `Bearer ${process.env.HEVN_API_KEY}` },
-}).then((response) => response.json()).then((list) => list.data);
+}).then((response) => response.json()).then((key) => key.accounts);
 ```
 
 </CodeGroup>
 
 ```json Response
 {
-  "object": "list",
-  "data": [
+  "id": "0b7e4c1a-2d3f-4a5b-8c6d-7e8f9a0b1c2d",
+  "name": "shop-server",
+  "scopes": ["checkout"],
+  "ipWhitelist": ["203.0.113.24"],
+  "createdAt": "2026-12-01T10:00:00Z",
+  "expiresAt": "2027-01-14T09:30:00Z",
+  "lastUsedAt": "2026-12-15T09:30:00Z",
+  "accounts": [
     {
       "id": "6f1c2b3a-4d5e-4f60-8a9b-0c1d2e3f4a5b",
-      "object": "account",
+      "clientId": "cl_…",
       "name": "Example Shop",
       "type": "business",
       "default": true,
-      "features": { "checkout": true, "x402_proxy": false }
+      "access": "granted"
     }
   ],
-  "has_more": false,
-  "url": "/v1/checkout/accounts"
+  "partnerAccess": false,
+  "hasMoreAccounts": false
 }
 ```
 
 | Field | Meaning |
 | --- | --- |
-| `id` | The value for `Hevn-Account` |
-| `type` | `individual` or `business` |
-| `default` | `true` on the account a call without `Hevn-Account` acts for. No account has it when the key holds several and not your own |
-| `features` | Whether the account has the `checkout` and `x402_proxy` features. See [Turn it on](/merchant/overview#turn-it-on) |
+| `accounts[].id` | The value for `Hevn-Account` |
+| `accounts[].type` | `individual` or `business` |
+| `accounts[].default` | `true` on the account a call without `Hevn-Account` acts for. No account has it when the key holds several and not your own |
 
-The route ignores `Hevn-Account` and works with the features off. An account you can no longer reach, for example after your team seat is removed, is left out. Fields are on [List the accounts this caller can use](/merchant/reference/checkout/list-the-accounts-this-caller-can-use).
+The route ignores the account header. An account you can no longer reach, for example after your team seat is removed, is left out. Fields are on [Describe the API key making the call](/api-reference/developers/describe-the-api-key-making-the-call).
 
 ## Lifetime and revoke
 

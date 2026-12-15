@@ -34,6 +34,20 @@ The line lists the scopes, the permission on the account with the team roles tha
 
 A call that fails a check returns `403` with the code in [Call tools over HTTP](/mcp/http-api#errors).
 
+## Merchant tools
+
+The Checkout group lets an AI coding agent set up selling for an account with the `checkout` or `x402_proxy` feature, as in [Integrate in one prompt](/merchant/overview#integrate-in-one-prompt). They are listed only when a shared account has one of those features.
+
+| Task | Tools |
+| --- | --- |
+| Write the payment handling into the seller's app | `checkout_get_integration_guide` |
+| Create and manage payment link and MCP Paywall products | `checkout_products_create`, `checkout_products_list`, `checkout_products_get`, `checkout_products_update`, `checkout_products_delete` |
+| Check an MCP server and find its unpriced tools | `checkout_products_check_mcp`, `checkout_products_sync_tools` |
+| Open, read and expire checkout sessions | `checkout_sessions_create`, `checkout_sessions_list`, `checkout_sessions_get`, `checkout_sessions_expire` |
+| Read and resend webhook events | `checkout_events_list`, `checkout_events_resend` |
+
+The tools issue no API key and return no webhook signing secret. A product returns `api_key_url`, the app form that creates a key with Checkout selected, and `app_url`, the product page where New signing secret creates the secret. The seller puts both values in the app's environment.
+
 ## Descriptions
 
 The descriptions are written for the assistant. Some address the assistant or its user, for example to show a value or to ask before a change. Read the Access line and the arguments for the contract.

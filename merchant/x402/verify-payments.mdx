@@ -4,7 +4,7 @@ sidebarTitle: "Verify paid calls"
 description: "Find each paid tool call as a checkout session with payment_method x402, read its status and tx hash with a checkout key, get webhooks, and check it on chain."
 ---
 
-Each paid tool call is a checkout session with `payment_method: "x402"`. List them with `GET /v1/checkout/sessions?payment_method=x402` and a key that has the `checkout` scope.
+Each paid tool call is a checkout session with `payment_method: "x402"`. List them with `GET https://api.hevn.finance/v1/checkout/sessions?payment_method=x402` and `Authorization: Bearer <key>`, a key with the `checkout` scope. A call is paid when its session has `status: "complete"` and `payment_status: "paid"`.
 
 ## Paid calls
 

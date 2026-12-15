@@ -4,7 +4,13 @@ sidebarTitle: "Overview"
 description: "Put your MCP server behind a HEVN URL, set a USD price per tool, and receive USDC on Base in your main wallet for each successful paid tool call."
 ---
 
-The x402 MCP Paywall puts your own MCP server behind a public HEVN URL and charges a price per tool call. Create it in the app under **MCP Paywall**, or with `POST /v1/checkout/products` and `kind: "x402_mcp"`.
+import X402OnePrompt from "/snippets/x402-one-prompt.mdx";
+
+The x402 MCP Paywall puts your own MCP server behind a public HEVN URL and charges a price per tool call. An AI coding agent connected to HEVN MCP can set it up from one prompt, or you create it in the app under **MCP Paywall** or with `POST /v1/checkout/products` and `kind: "x402_mcp"`.
+
+<X402OnePrompt />
+
+## Integrate by hand
 
 Agents pay with the [x402](https://www.x402.org) protocol, version 2, in USDC on Base. Each payment goes to your main wallet through the Coinbase CDP facilitator. The buyer needs no HEVN account.
 

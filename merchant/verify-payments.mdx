@@ -4,7 +4,7 @@ sidebarTitle: "Verify payments"
 description: "Confirm a checkout payment on your server with a checkout-only key: read the session by id, check status, amount, product and reference, then fulfil once."
 ---
 
-Your backend confirms a payment by reading the session with `GET /v1/checkout/sessions/{session_id}` and checking its fields. Use a key with only the `checkout` scope, as described in [API keys](/merchant/api-keys).
+Your backend confirms a payment by reading the session with `GET https://api.hevn.finance/v1/checkout/sessions/{session_id}` and checking its fields. Send `Authorization: Bearer <key>` with a key that has only the `checkout` scope, as described in [API keys](/merchant/api-keys).
 
 ## What to trust
 

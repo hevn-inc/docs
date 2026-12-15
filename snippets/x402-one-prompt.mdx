@@ -1,0 +1,18 @@
+## Integrate in one prompt
+
+Connect HEVN MCP (`https://api.hevn.finance/mcp`) to your AI coding agent, such as Claude Code, Cursor or Codex, as in [Connect your assistant](/mcp/setup). Allow write access, share the account that sells, then paste this prompt in your MCP server's repository:
+
+```text Prompt
+Using HEVN MCP, put my MCP server behind the HEVN x402 MCP Paywall.
+1. My server runs at <https://mcp.example.com/mcp> (Streamable HTTP).
+2. Require a bearer token on every request: read it from UPSTREAM_TOKEN and refuse calls without it.
+   Generate the token, write it to my local .env (not committed) and tell me to deploy with it.
+3. When I say it is deployed, check the server with HEVN MCP and list its tools.
+4. Price these tools in USD per call: <tool name>: <price>, <tool name>: <price>. Leave the rest unpriced.
+5. Create the paywall with slug <my-tools> and the token as a bearer credential,
+   then give me its public URL and pricing page.
+```
+
+The agent checks your server, creates the `x402_mcp` product with HEVN MCP and writes the token check. By hand, you deploy the server with `UPSTREAM_TOKEN` set. The paywall needs no HEVN API key. To read paid calls from your own code later, create a checkout key as in [API keys](/merchant/api-keys).
+
+The merchant tools are listed when the `x402_proxy` feature is on for a shared account, as in [Turn it on](/merchant/overview#turn-it-on). Each tool has a page under [Merchant tools](/mcp/tools#merchant-tools).

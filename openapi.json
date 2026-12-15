@@ -589,6 +589,64 @@
         }
       }
     },
+    "/api/v1/developers/key": {
+      "get": {
+        "tags": [
+          "Developers"
+        ],
+        "summary": "Describe the API key making the call",
+        "description": "**Access:** any API key, whatever its scopes; acts for no account, so `X-Hevn-Account` is ignored.\n\nThe key's name, scopes, expiry and the accounts it can act for right now; the one a call without `X-Hevn-Account` acts for is marked `default`. A checkout-only key may call it too. An app session gets 403 `api_key_required`. Never returns the key itself.",
+        "operationId": "describe_api_key_api_v1_developers_key_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiKeyIntrospection"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error: `error.code` says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformErrorResponse"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server or provider error: `error.details.requestId` names the request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "hevnApiKey": []
+          }
+        ],
+        "x-hevn-access": {
+          "apiKeyScopes": [],
+          "permissions": [],
+          "roles": [
+            "owner",
+            "admin",
+            "operator",
+            "accountant",
+            "readonly"
+          ]
+        }
+      }
+    },
     "/api/v1/escrow": {
       "get": {
         "tags": [
@@ -8402,8 +8460,8 @@
           "integration:write",
           "partner:read",
           "partner:write",
-          "merchant:read",
-          "merchant:write"
+          "checkout:read",
+          "checkout:write"
         ],
         "title": "AccountScope"
       },
@@ -8551,6 +8609,153 @@
         ],
         "title": "AlignSettlementPayload",
         "description": "Canonical Align destination selected at quote time."
+      },
+      "ApiKeyAccount": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id",
+            "description": "Account id; send it, or clientId, in X-Hevn-Account on /api, and it alone in Hevn-Account on /v1/checkout"
+          },
+          "clientId": {
+            "type": "string",
+            "title": "Clientid",
+            "description": "The same account as a client id (cl_...), accepted by X-Hevn-Account on /api"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "type": {
+            "$ref": "#/components/schemas/ApiKeyAccountType"
+          },
+          "default": {
+            "type": "boolean",
+            "title": "Default",
+            "description": "The account a call without the account header (X-Hevn-Account, or Hevn-Account on /v1/checkout) acts for"
+          },
+          "access": {
+            "$ref": "#/components/schemas/ApiKeyAccountAccess",
+            "description": "granted: shared with the key when it was created; partner: a client company the key reaches through the user:partner scope on /api (not on /v1/checkout)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "clientId",
+          "name",
+          "type",
+          "default",
+          "access"
+        ],
+        "title": "ApiKeyAccount"
+      },
+      "ApiKeyAccountAccess": {
+        "type": "string",
+        "enum": [
+          "granted",
+          "partner"
+        ],
+        "title": "ApiKeyAccountAccess"
+      },
+      "ApiKeyAccountType": {
+        "type": "string",
+        "enum": [
+          "individual",
+          "business"
+        ],
+        "title": "ApiKeyAccountType"
+      },
+      "ApiKeyIntrospection": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id",
+            "description": "Key id, as in the API keys list"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "scopes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Scopes"
+          },
+          "ipWhitelist": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ipwhitelist"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Createdat"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expiresat",
+            "description": "Every admitted call slides it to 30 days from now, at most once an hour"
+          },
+          "lastUsedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lastusedat"
+          },
+          "accounts": {
+            "items": {
+              "$ref": "#/components/schemas/ApiKeyAccount"
+            },
+            "type": "array",
+            "title": "Accounts",
+            "description": "Accounts this key can act for right now: the shared ones it can still reach, in the key's order, then the partner client companies (on /api only)"
+          },
+          "partnerAccess": {
+            "type": "boolean",
+            "title": "Partneraccess",
+            "description": "The key holds user:partner and its owner may add clients directly, so it reaches the partner routes and every client company of the partner"
+          },
+          "hasMoreAccounts": {
+            "type": "boolean",
+            "title": "Hasmoreaccounts",
+            "description": "Only the first partner client companies are listed; GET /api/v1/partner/clients pages through all of them"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "scopes",
+          "ipWhitelist",
+          "createdAt",
+          "expiresAt",
+          "lastUsedAt",
+          "accounts",
+          "partnerAccess",
+          "hasMoreAccounts"
+        ],
+        "title": "ApiKeyIntrospection"
       },
       "BalanceAccount": {
         "type": "string",
@@ -9886,6 +10091,14 @@
           "tokens"
         ],
         "title": "ChainConfigResponse"
+      },
+      "CheckoutProductKind": {
+        "type": "string",
+        "enum": [
+          "payment_link",
+          "x402_mcp"
+        ],
+        "title": "CheckoutProductKind"
       },
       "ClientCreateRequest": {
         "properties": {
@@ -19284,6 +19497,14 @@
         ],
         "title": "Page[ClientResponse]"
       },
+      "PaidFrom": {
+        "type": "string",
+        "enum": [
+          "promo",
+          "agentic_account"
+        ],
+        "title": "PaidFrom"
+      },
       "PartnerRole": {
         "type": "string",
         "enum": [
@@ -26519,6 +26740,55 @@
         ],
         "title": "TransactionCardDetail"
       },
+      "TransactionCheckout": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/CheckoutProductKind",
+            "description": "x402_mcp: an MCP Paywall sale paid over x402; payment_link: a Checkout sale."
+          },
+          "product": {
+            "$ref": "#/components/schemas/TransactionCheckoutProduct"
+          },
+          "item": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item",
+            "description": "The MCP tool the payment was for; null for a payment link."
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "product",
+          "item"
+        ],
+        "title": "TransactionCheckout"
+      },
+      "TransactionCheckoutProduct": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "The Checkout product (prod_…): an MCP Paywall link or a payment link."
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "TransactionCheckoutProduct"
+      },
       "TransactionContactDetail": {
         "properties": {
           "id": {
@@ -26743,6 +27013,18 @@
               }
             ],
             "title": "Explorerurl"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name",
+            "description": "Title of a paid tool call row (\"Paid tool · {provider} {endpoint}\", the list item's `name`), fixed by the call: editing the note (`description`) never renames it. Absent on other rows."
           },
           "description": {
             "anyOf": [
@@ -26997,6 +27279,28 @@
               }
             ],
             "description": "The payout funding this row belongs to, for a payout paid from an external account."
+          },
+          "checkout": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TransactionCheckout"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What this payment bought: the Checkout product or MCP Paywall tool it settled."
+          },
+          "paidToolPayer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaidFrom"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Set on a paid tool call (one row per completed call, the call price): `promo` = paid from the user's free credit, no money of the user moved, and summaries, statements and exports leave it out; `agentic_account` = paid from the Agentic Account and counted like any spend."
           }
         },
         "type": "object",
@@ -28595,6 +28899,28 @@
               }
             ],
             "description": "The payout funding this row belongs to, for a payout paid from an external account."
+          },
+          "checkout": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TransactionCheckout"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What this payment bought: the Checkout product or MCP Paywall tool it settled."
+          },
+          "paidToolPayer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaidFrom"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Set on a paid tool call (one row per completed call, the call price): `promo` = paid from the user's free credit, no money of the user moved, and summaries, statements and exports leave it out; `agentic_account` = paid from the Agentic Account and counted like any spend."
           }
         },
         "type": "object",
@@ -30636,7 +30962,7 @@
       "hevnApiKey": {
         "type": "http",
         "scheme": "bearer",
-        "description": "HEVN API key (Settings → Agent Controls → API keys). Send `Authorization: Bearer <key>`. Key scopes: `user:read`: read access to HEVN account data; `user:write`: permission to prepare payments and make other account changes; `user:kyb`: access to business verification; `user:partner`: permission to create and manage partner client companies through the API; `user:sandbox`: permission to run sandbox simulations through the API."
+        "description": "HEVN API key (Settings → Developers → API keys). Send `Authorization: Bearer <key>`. Key scopes: `user:read`: read access to HEVN account data; `user:write`: permission to prepare payments and make other account changes; `user:kyb`: access to business verification; `user:partner`: permission to create and manage partner client companies through the API; `user:sandbox`: permission to run sandbox simulations through the API."
       }
     },
     "parameters": {
@@ -30696,6 +31022,9 @@
     },
     {
       "name": "Catalog"
+    },
+    {
+      "name": "Developers"
     }
   ],
   "security": [
