@@ -12,9 +12,11 @@ The x402 MCP Paywall puts your own MCP server behind a public HEVN URL and charg
 
 ## Integrate by hand
 
-Agents pay with the [x402](https://www.x402.org) protocol, version 2, in USDC on Base. Each payment goes to your main wallet through the Coinbase CDP facilitator. The buyer needs no HEVN account.
+Create the paywall in the app or through the API, as in [Set up the paywall](/merchant/x402/setup).
 
 ## How it works
+
+Agents pay with the [x402](https://www.x402.org) protocol, version 2, in USDC on Base. Each payment goes to your main wallet through the Coinbase CDP facilitator. The buyer needs no HEVN account.
 
 Your server speaks MCP over Streamable HTTP at an `https` URL. HEVN serves it at `https://x402.hevn.finance/<slug>` and sends each request on with the credential you set, so agents never see your server URL or credential.
 
