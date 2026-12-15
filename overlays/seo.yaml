@@ -9,6 +9,16 @@ info:
   version: 1.0.0
 extends: ../openapi.json
 actions:
+  - target: "$.paths['/api/v1/developers/key'].get"
+    update:
+      x-mint:
+        metadata:
+          title: "Describe the API key making the call in HEVN"
+          sidebarTitle: "Describe the API key"
+          description: "Read the name, scopes and expiry of the API key you call with, and the account ids it can act for. A checkout-only key can call it to find its accounts."
+        content: ""
+  - target: "$.paths['/api/v1/developers/key'].get['x-mint'].content"
+    copy: "$.paths['/api/v1/developers/key'].get.description"
   - target: "$.paths['/api/v1/payins/capabilities'].post"
     update:
       x-mint:

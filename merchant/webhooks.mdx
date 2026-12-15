@@ -6,6 +6,8 @@ description: "Checkout events, the payload, delivery and retries, and code that 
 
 A webhook is an HTTPS `POST` that HEVN sends to a product's `webhook_url` when one of its sessions changes. Set `webhook_url` on the product with `POST /v1/checkout/products` or `POST /v1/checkout/products/{product_id}`.
 
+The API is `https://api.hevn.finance/v1/checkout`, called with `Authorization: Bearer <key>` and a `checkout` key. A webhook tells you when to check. Fulfil after `GET /v1/checkout/sessions/{session_id}` returns `payment_status: "paid"`.
+
 ## Events
 
 | `type` | When | `data.object` |
@@ -59,7 +61,9 @@ Every payment link event is also kept when the product has no `webhook_url`. Rea
 
 ## Signing secret
 
-Each product has its own secret, `whsec_…`. The API returns it once in `webhook_secret` when you first set `webhook_url`, and the app shows it once. A later change of `webhook_url` keeps the secret.
+Each product has its own secret, `whsec_…`, read by your server from `HEVN_WEBHOOK_SECRET`. The API returns it once in `webhook_secret` when you first set `webhook_url`, and the app shows it once. A later change of `webhook_url` keeps the secret.
+
+HEVN MCP tools return no secret. For a product an AI agent created, open the product page in the app (Settings → Checkout, then the product) and pick New signing secret in its menu. The app shows the new secret once.
 
 Rotate it with `POST /v1/checkout/products/{product_id}` and `rotate_webhook_secret=true`. The response holds the new secret once, and the old one stops signing at once. Deliveries that fail while you deploy the new secret are retried.
 

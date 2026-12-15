@@ -6,6 +6,8 @@ description: "Prices in cents, fixed or buyer-chosen amounts, payment link URLs,
 
 A product is what you sell, and a checkout session is one attempt by one buyer to pay for it. Create a product with `POST /v1/checkout/products`, then a session per order with `POST /v1/checkout/sessions`.
 
+Calls go to `https://api.hevn.finance/v1/checkout` with `Authorization: Bearer <key>`, a key with the `checkout` scope. A session is paid when `GET /v1/checkout/sessions/{session_id}` returns `payment_status: "paid"`, as in [Verify payments](/merchant/verify-payments).
+
 In the HEVN app the same products are under **Settings → Checkout**, with Products, Links, Payments and Integration tabs.
 
 ## Prices

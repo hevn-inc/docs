@@ -4,9 +4,15 @@ sidebarTitle: "Set up the paywall"
 description: "Wrap your MCP server in the app or through the API: check the server, price its tools, set the credential HEVN sends, then pause, update or delete the link."
 ---
 
-An `x402_mcp` product holds your server URL, the credential HEVN sends to it and a price per tool. Check your server with `POST /v1/checkout/products/check`, then create the product with `POST /v1/checkout/products`.
+import X402OnePrompt from "/snippets/x402-one-prompt.mdx";
 
-Your server must speak MCP over Streamable HTTP at an `https` URL on port 443 or 8443, on a host that resolves to public addresses.
+An `x402_mcp` product holds your server URL, the credential HEVN sends to it and a price per tool. Paste the prompt below into an AI coding agent connected to HEVN MCP, or check your server with `POST /v1/checkout/products/check` and create the product with `POST /v1/checkout/products`.
+
+<X402OnePrompt />
+
+## Or integrate by hand
+
+The API is `https://api.hevn.finance/v1/checkout`. Every call sends `Authorization: Bearer $HEVN_API_KEY`, a key with the `checkout` scope. Your server must speak MCP over Streamable HTTP at an `https` URL on port 443 or 8443, on a host that resolves to public addresses.
 
 ## In the app
 

@@ -4,9 +4,17 @@ sidebarTitle: "Overview"
 description: "Sell with payment links and checkout sessions paid in crypto, or charge per MCP tool call with x402. Money arrives as USDC on Base in your main wallet."
 ---
 
-The Merchant API takes payments into your HEVN account: a buyer pays in crypto, and you receive USDC on Base in your main wallet. Start with an API key that has the `checkout` scope, then call `POST /v1/checkout/products`.
+import MerchantOnePrompt from "/snippets/merchant-one-prompt.mdx";
 
-Your HEVN account is a profile plus a Base smart wallet. The main wallet is that Base smart wallet.
+The Merchant API takes payments into your HEVN account: a buyer pays in crypto, and you receive USDC on Base in your main wallet. An AI coding agent connected to HEVN MCP can set it up from one prompt, or you call `POST /v1/checkout/products` with a checkout API key.
+
+<MerchantOnePrompt />
+
+## Integrate by hand
+
+Calls go to `https://api.hevn.finance/v1/checkout` with `Authorization: Bearer <key>`, a key with the `checkout` scope. A payment is confirmed when `GET /v1/checkout/sessions/{session_id}` returns `payment_status: "paid"`. Your HEVN account is a profile plus a Base smart wallet, and the main wallet is that Base smart wallet.
+
+Follow the [Quickstart](/merchant/quickstart) for a first payment.
 
 ## Product kinds
 

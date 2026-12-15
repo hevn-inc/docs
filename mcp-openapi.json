@@ -2717,6 +2717,1056 @@
         }
       }
     },
+    "/mcp/v1/checkout_events_list": {
+      "post": {
+        "tags": [
+          "Checkout"
+        ],
+        "summary": "List checkout events",
+        "description": "**Access:** scope `user:read`; account permission `checkout:read` (Owner, Admin, Operator, Accountant, Read-only, Partner).\n\nList checkout events (session completed or expired, payment succeeded or failed), newest first, with each webhook delivery's attempts, last response status and error. Filter by type, checkout_session or product.\n\nMCP tool: `checkout_events_list` in `tools/call`.",
+        "operationId": "checkout_events_list",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/HevnAccount"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/checkout_events_list.input"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "description": "List checkout events",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/checkout_events_list.output"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "mcpKey": [
+              "user:read"
+            ]
+          }
+        ],
+        "x-hevn-tool": {
+          "mcpTool": "checkout_events_list",
+          "scopes": [
+            "user:read"
+          ],
+          "readOnly": true,
+          "permissions": [
+            "checkout:read"
+          ],
+          "roles": [
+            "owner",
+            "admin",
+            "operator",
+            "accountant",
+            "readonly",
+            "affiliate"
+          ],
+          "partner": false,
+          "kybFlag": false,
+          "paid": false,
+          "filesProposal": false
+        }
+      }
+    },
+    "/mcp/v1/checkout_events_resend": {
+      "post": {
+        "tags": [
+          "Checkout"
+        ],
+        "summary": "Resend checkout event",
+        "description": "**Access:** scopes `user:read`, `user:write`; account permission `checkout:write` (Owner, Admin, Operator, Accountant).\n\nSend one event from checkout_events_list again to its product's current webhook_url, signed with the current secret, and return the delivery attempt. Use it after the seller fixed their endpoint.\n\nMCP tool: `checkout_events_resend` in `tools/call`.",
+        "operationId": "checkout_events_resend",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/HevnAccount"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/checkout_events_resend.input"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "description": "Resend checkout event",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/checkout_events_resend.output"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "mcpKey": [
+              "user:read",
+              "user:write"
+            ]
+          }
+        ],
+        "x-hevn-tool": {
+          "mcpTool": "checkout_events_resend",
+          "scopes": [
+            "user:read",
+            "user:write"
+          ],
+          "readOnly": false,
+          "permissions": [
+            "checkout:write"
+          ],
+          "roles": [
+            "owner",
+            "admin",
+            "operator",
+            "accountant"
+          ],
+          "partner": false,
+          "kybFlag": false,
+          "paid": false,
+          "filesProposal": false
+        }
+      }
+    },
+    "/mcp/v1/checkout_get_integration_guide": {
+      "post": {
+        "tags": [
+          "Checkout"
+        ],
+        "summary": "Get checkout integration guide",
+        "description": "**Access:** scope `user:read`; account permission `checkout:read` (Owner, Admin, Operator, Accountant, Read-only, Partner).\n\nGet the short guide for writing payment handling into the seller's app: the API key and webhook signing secret the user creates in the HEVN app (links and environment variable names), creating a session on the server, sending the buyer to its url, checking the Hevn-Signature of webhooks, confirming payment by reading the session, and the MCP Paywall URL and server credential. Pass kind for one part only. Changes nothing.\n\nMCP tool: `checkout_get_integration_guide` in `tools/call`.",
+        "operationId": "checkout_get_integration_guide",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/HevnAccount"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/checkout_get_integration_guide.input"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "description": "Get checkout integration guide",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/checkout_get_integration_guide.output"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "mcpKey": [
+              "user:read"
+            ]
+          }
+        ],
+        "x-hevn-tool": {
+          "mcpTool": "checkout_get_integration_guide",
+          "scopes": [
+            "user:read"
+          ],
+          "readOnly": true,
+          "permissions": [
+            "checkout:read"
+          ],
+          "roles": [
+            "owner",
+            "admin",
+            "operator",
+            "accountant",
+            "readonly",
+            "affiliate"
+          ],
+          "partner": false,
+          "kybFlag": false,
+          "paid": false,
+          "filesProposal": false
+        }
+      }
+    },
+    "/mcp/v1/checkout_products_check_mcp": {
+      "post": {
+        "tags": [
+          "Checkout"
+        ],
+        "summary": "Check server for paywall",
+        "description": "**Access:** scopes `user:read`, `user:write`; account permission `checkout:write` (Owner, Admin, Operator, Accountant).\n\nCheck the seller's MCP server before creating an x402_mcp product: HEVN connects with the given credentials and returns the server's domain and tools, so the user can price each tool. Stores nothing and never shows the credentials. Needs write access.\n\nMCP tool: `checkout_products_check_mcp` in `tools/call`.",
+        "operationId": "checkout_products_check_mcp",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/HevnAccount"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/checkout_products_check_mcp.input"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "description": "Check server for paywall",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/checkout_products_check_mcp.output"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "mcpKey": [
+              "user:read",
+              "user:write"
+            ]
+          }
+        ],
+        "x-hevn-tool": {
+          "mcpTool": "checkout_products_check_mcp",
+          "scopes": [
+            "user:read",
+            "user:write"
+          ],
+          "readOnly": false,
+          "permissions": [
+            "checkout:write"
+          ],
+          "roles": [
+            "owner",
+            "admin",
+            "operator",
+            "accountant"
+          ],
+          "partner": false,
+          "kybFlag": false,
+          "paid": false,
+          "filesProposal": false
+        }
+      }
+    },
+    "/mcp/v1/checkout_products_create": {
+      "post": {
+        "tags": [
+          "Checkout"
+        ],
+        "summary": "Create checkout product",
+        "description": "**Access:** scopes `user:read`, `user:write`; account permission `checkout:write` (Owner, Admin, Operator, Accountant).\n\nCreate a checkout product so the user can sell. payment_link: a name and a price in US cents (unit_amount, or unit_amount_decimal for fractions of a cent; without a price the buyer picks an amount within min_amount and max_amount), optional success_url and cancel_url ({CHECKOUT_SESSION_ID} becomes the session id) and webhook_url. x402_mcp: puts the seller's MCP server behind the MCP Paywall; check it first with checkout_products_check_mcp, then pass slug, upstream_url, upstream_credentials and variants (method is the tool name, price in cents). Only usd. The webhook signing secret is never shown here: follow next_step and give the user app_url and api_key_url. Then checkout_get_integration_guide has the code for the seller's app.\n\nMCP tool: `checkout_products_create` in `tools/call`.",
+        "operationId": "checkout_products_create",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/HevnAccount"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/checkout_products_create.input"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "description": "Create checkout product",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/checkout_products_create.output"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "mcpKey": [
+              "user:read",
+              "user:write"
+            ]
+          }
+        ],
+        "x-hevn-tool": {
+          "mcpTool": "checkout_products_create",
+          "scopes": [
+            "user:read",
+            "user:write"
+          ],
+          "readOnly": false,
+          "permissions": [
+            "checkout:write"
+          ],
+          "roles": [
+            "owner",
+            "admin",
+            "operator",
+            "accountant"
+          ],
+          "partner": false,
+          "kybFlag": false,
+          "paid": false,
+          "filesProposal": false
+        }
+      }
+    },
+    "/mcp/v1/checkout_products_delete": {
+      "post": {
+        "tags": [
+          "Checkout"
+        ],
+        "summary": "Delete checkout product",
+        "description": "**Access:** scopes `user:read`, `user:write`; account permission `checkout:write` (Owner, Admin, Operator, Accountant).\n\nDelete a checkout product for good: its pay page or paywall URL stops working at once and its slug is never reused; its sessions stay readable. This cannot be undone.\n\nMCP tool: `checkout_products_delete` in `tools/call`.",
+        "operationId": "checkout_products_delete",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/HevnAccount"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/checkout_products_delete.input"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "description": "Delete checkout product",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/checkout_products_delete.output"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "mcpKey": [
+              "user:read",
+              "user:write"
+            ]
+          }
+        ],
+        "x-hevn-tool": {
+          "mcpTool": "checkout_products_delete",
+          "scopes": [
+            "user:read",
+            "user:write"
+          ],
+          "readOnly": false,
+          "permissions": [
+            "checkout:write"
+          ],
+          "roles": [
+            "owner",
+            "admin",
+            "operator",
+            "accountant"
+          ],
+          "partner": false,
+          "kybFlag": false,
+          "paid": false,
+          "filesProposal": false
+        }
+      }
+    },
+    "/mcp/v1/checkout_products_get": {
+      "post": {
+        "tags": [
+          "Checkout"
+        ],
+        "summary": "Show checkout product",
+        "description": "**Access:** scope `user:read`; account permission `checkout:read` (Owner, Admin, Operator, Accountant, Read-only, Partner).\n\nShow one checkout product: price, pay page (payment_link_url) or paywall URL (x402_url), webhook_url, masked server credentials, app_url (its page in the HEVN app) and api_key_url.\n\nMCP tool: `checkout_products_get` in `tools/call`.",
+        "operationId": "checkout_products_get",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/HevnAccount"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/checkout_products_get.input"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "description": "Show checkout product",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/checkout_products_get.output"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "mcpKey": [
+              "user:read"
+            ]
+          }
+        ],
+        "x-hevn-tool": {
+          "mcpTool": "checkout_products_get",
+          "scopes": [
+            "user:read"
+          ],
+          "readOnly": true,
+          "permissions": [
+            "checkout:read"
+          ],
+          "roles": [
+            "owner",
+            "admin",
+            "operator",
+            "accountant",
+            "readonly",
+            "affiliate"
+          ],
+          "partner": false,
+          "kybFlag": false,
+          "paid": false,
+          "filesProposal": false
+        }
+      }
+    },
+    "/mcp/v1/checkout_products_list": {
+      "post": {
+        "tags": [
+          "Checkout"
+        ],
+        "summary": "List checkout products",
+        "description": "**Access:** scope `user:read`; account permission `checkout:read` (Owner, Admin, Operator, Accountant, Read-only, Partner).\n\nList the account's checkout products for selling (payment links and MCP Paywall links), newest first, each with its pay page (payment_link_url) or paywall URL (x402_url) and app_url, its page in the HEVN app.\n\nMCP tool: `checkout_products_list` in `tools/call`.",
+        "operationId": "checkout_products_list",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/HevnAccount"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/checkout_products_list.input"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "description": "List checkout products",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/checkout_products_list.output"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "mcpKey": [
+              "user:read"
+            ]
+          }
+        ],
+        "x-hevn-tool": {
+          "mcpTool": "checkout_products_list",
+          "scopes": [
+            "user:read"
+          ],
+          "readOnly": true,
+          "permissions": [
+            "checkout:read"
+          ],
+          "roles": [
+            "owner",
+            "admin",
+            "operator",
+            "accountant",
+            "readonly",
+            "affiliate"
+          ],
+          "partner": false,
+          "kybFlag": false,
+          "paid": false,
+          "filesProposal": false
+        }
+      }
+    },
+    "/mcp/v1/checkout_products_sync_tools": {
+      "post": {
+        "tags": [
+          "Checkout"
+        ],
+        "summary": "Find unpriced paywall tools",
+        "description": "**Access:** scopes `user:read`, `user:write`; account permission `checkout:write` (Owner, Admin, Operator, Accountant).\n\nList the tools of an x402_mcp product's server that have no price yet; buyers do not see them until they are priced with checkout_products_update variants. Changes nothing. Needs write access.\n\nMCP tool: `checkout_products_sync_tools` in `tools/call`.",
+        "operationId": "checkout_products_sync_tools",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/HevnAccount"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/checkout_products_sync_tools.input"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "description": "Find unpriced paywall tools",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/checkout_products_sync_tools.output"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "mcpKey": [
+              "user:read",
+              "user:write"
+            ]
+          }
+        ],
+        "x-hevn-tool": {
+          "mcpTool": "checkout_products_sync_tools",
+          "scopes": [
+            "user:read",
+            "user:write"
+          ],
+          "readOnly": false,
+          "permissions": [
+            "checkout:write"
+          ],
+          "roles": [
+            "owner",
+            "admin",
+            "operator",
+            "accountant"
+          ],
+          "partner": false,
+          "kybFlag": false,
+          "paid": false,
+          "filesProposal": false
+        }
+      }
+    },
+    "/mcp/v1/checkout_products_update": {
+      "post": {
+        "tags": [
+          "Checkout"
+        ],
+        "summary": "Update checkout product",
+        "description": "**Access:** scopes `user:read`, `user:write`; account permission `checkout:write` (Owner, Admin, Operator, Accountant).\n\nChange a checkout product from checkout_products_list: omitted fields stay, null clears an optional one. For x402_mcp, variants and upstream_credentials replace the whole list (keep a stored credential with keep: true), and a new upstream_url or credential list checks the server again. A new signing secret is never made here: the user takes it at app_url.\n\nMCP tool: `checkout_products_update` in `tools/call`.",
+        "operationId": "checkout_products_update",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/HevnAccount"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/checkout_products_update.input"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "description": "Update checkout product",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/checkout_products_update.output"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "mcpKey": [
+              "user:read",
+              "user:write"
+            ]
+          }
+        ],
+        "x-hevn-tool": {
+          "mcpTool": "checkout_products_update",
+          "scopes": [
+            "user:read",
+            "user:write"
+          ],
+          "readOnly": false,
+          "permissions": [
+            "checkout:write"
+          ],
+          "roles": [
+            "owner",
+            "admin",
+            "operator",
+            "accountant"
+          ],
+          "partner": false,
+          "kybFlag": false,
+          "paid": false,
+          "filesProposal": false
+        }
+      }
+    },
+    "/mcp/v1/checkout_sessions_create": {
+      "post": {
+        "tags": [
+          "Checkout"
+        ],
+        "summary": "Create checkout session",
+        "description": "**Access:** scopes `user:read`, `user:write`; account permission `checkout:write` (Owner, Admin, Operator, Accountant).\n\nOpen a checkout session for a payment_link product from checkout_products_list and return the pay page url for the buyer; it expires after 24 hours unless expires_at is earlier. Pass amount (US cents) only for a product without a price. Reuse idempotency_key when you retry. The seller's own server normally creates sessions with its API key; use this for a test or a one-off sale.\n\nMCP tool: `checkout_sessions_create` in `tools/call`.",
+        "operationId": "checkout_sessions_create",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/HevnAccount"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/checkout_sessions_create.input"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "description": "Create checkout session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/checkout_sessions_create.output"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "mcpKey": [
+              "user:read",
+              "user:write"
+            ]
+          }
+        ],
+        "x-hevn-tool": {
+          "mcpTool": "checkout_sessions_create",
+          "scopes": [
+            "user:read",
+            "user:write"
+          ],
+          "readOnly": false,
+          "permissions": [
+            "checkout:write"
+          ],
+          "roles": [
+            "owner",
+            "admin",
+            "operator",
+            "accountant"
+          ],
+          "partner": false,
+          "kybFlag": false,
+          "paid": false,
+          "filesProposal": false
+        }
+      }
+    },
+    "/mcp/v1/checkout_sessions_expire": {
+      "post": {
+        "tags": [
+          "Checkout"
+        ],
+        "summary": "Expire checkout session",
+        "description": "**Access:** scopes `user:read`, `user:write`; account permission `checkout:write` (Owner, Admin, Operator, Accountant).\n\nClose an open checkout session that has no payment in flight, so it can no longer be paid; the product's webhook_url gets checkout.session.expired. This cannot be undone.\n\nMCP tool: `checkout_sessions_expire` in `tools/call`.",
+        "operationId": "checkout_sessions_expire",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/HevnAccount"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/checkout_sessions_expire.input"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "description": "Expire checkout session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/checkout_sessions_expire.output"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "mcpKey": [
+              "user:read",
+              "user:write"
+            ]
+          }
+        ],
+        "x-hevn-tool": {
+          "mcpTool": "checkout_sessions_expire",
+          "scopes": [
+            "user:read",
+            "user:write"
+          ],
+          "readOnly": false,
+          "permissions": [
+            "checkout:write"
+          ],
+          "roles": [
+            "owner",
+            "admin",
+            "operator",
+            "accountant"
+          ],
+          "partner": false,
+          "kybFlag": false,
+          "paid": false,
+          "filesProposal": false
+        }
+      }
+    },
+    "/mcp/v1/checkout_sessions_get": {
+      "post": {
+        "tags": [
+          "Checkout"
+        ],
+        "summary": "Show checkout session",
+        "description": "**Access:** scope `user:read`; account permission `checkout:read` (Owner, Admin, Operator, Accountant, Read-only, Partner).\n\nShow one checkout session: status, payment_status (paid only when the full amount arrived), amount_total and amount_received in US cents, client_reference_id, the pay page url while it is open, and app_url, its product's page in the HEVN app.\n\nMCP tool: `checkout_sessions_get` in `tools/call`.",
+        "operationId": "checkout_sessions_get",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/HevnAccount"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/checkout_sessions_get.input"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "description": "Show checkout session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/checkout_sessions_get.output"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "mcpKey": [
+              "user:read"
+            ]
+          }
+        ],
+        "x-hevn-tool": {
+          "mcpTool": "checkout_sessions_get",
+          "scopes": [
+            "user:read"
+          ],
+          "readOnly": true,
+          "permissions": [
+            "checkout:read"
+          ],
+          "roles": [
+            "owner",
+            "admin",
+            "operator",
+            "accountant",
+            "readonly",
+            "affiliate"
+          ],
+          "partner": false,
+          "kybFlag": false,
+          "paid": false,
+          "filesProposal": false
+        }
+      }
+    },
+    "/mcp/v1/checkout_sessions_list": {
+      "post": {
+        "tags": [
+          "Checkout"
+        ],
+        "summary": "List checkout sessions",
+        "description": "**Access:** scope `user:read`; account permission `checkout:read` (Owner, Admin, Operator, Accountant, Read-only, Partner).\n\nList checkout sessions, newest first, optionally of one product or by status and payment_status; q searches customer_email, client_reference_id and the start of the transaction id. Each paid MCP Paywall call is a session too, with mcp_method set.\n\nMCP tool: `checkout_sessions_list` in `tools/call`.",
+        "operationId": "checkout_sessions_list",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/HevnAccount"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/checkout_sessions_list.input"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "description": "List checkout sessions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/checkout_sessions_list.output"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "mcpKey": [
+              "user:read"
+            ]
+          }
+        ],
+        "x-hevn-tool": {
+          "mcpTool": "checkout_sessions_list",
+          "scopes": [
+            "user:read"
+          ],
+          "readOnly": true,
+          "permissions": [
+            "checkout:read"
+          ],
+          "roles": [
+            "owner",
+            "admin",
+            "operator",
+            "accountant",
+            "readonly",
+            "affiliate"
+          ],
+          "partner": false,
+          "kybFlag": false,
+          "paid": false,
+          "filesProposal": false
+        }
+      }
+    },
     "/mcp/v1/deposit_get_crypto_details": {
       "post": {
         "tags": [
@@ -6411,7 +7461,7 @@
           "Payroll"
         ],
         "summary": "Add person to payroll",
-        "description": "**Access:** scopes `user:read`, `user:write`; account permission `payroll:write` (Owner, Admin, Operator, Accountant).\n\nAdd a person to payroll as the paying account, exactly as the app's Add person form: preview it first and create only after the user's yes. Published (draft=false) it emails the person the invite and HEVN generates the agreement (agreement=hevn or ai); draft=true saves it for this account only and sends nothing. Moves no money. A paying account may hold several open contractor agreements with the same person, but a regular payee has one: a published regular agreement ends their current regular one the day before it starts (its offboardingOn; an earlier last day is kept), refused with 422 starts_before_current when the current one starts on or after the new start, or 422 last_day_before_billed_period when that day falls inside billed pay; nothing is created then. Creating one whose body is identical to an open agreement (draft, pending, active or paused) returns 409 with that agreement's ID, so inspect it instead of retrying.\n\nMCP tool: `payroll_create_agreement` in `tools/call`.",
+        "description": "**Access:** scopes `user:read`, `user:write`; account permission `payroll:write` (Owner, Admin, Operator, Accountant).\n\nAdd a person to payroll as the paying account, exactly as the app's Add person form: preview it first and create only after the user's yes. Published (draft=false) it emails the person the invite and HEVN generates the agreement (agreement=hevn or ai); draft=true saves it for this account only and sends nothing. Moves no money. A paying account may hold several open contractor agreements with the same person, but a regular payee has one: a published regular agreement ends their current regular one the day before it starts (its offboardingOn; an earlier last day is kept), refused with 422 starts_before_current when the current one starts on or after the new start, or 422 last_day_before_billed_period when that day falls inside billed pay; nothing is created then. The two are linked (replacedBy/replaces): the current one's last day stays locked, and cancelling the new one before it pays anything gives the current one its last day back. Creating one whose body is identical to an open agreement (draft, pending, active or paused) returns 409 with that agreement's ID, so inspect it instead of retrying.\n\nMCP tool: `payroll_create_agreement` in `tools/call`.",
         "operationId": "payroll_create_agreement",
         "parameters": [
           {
@@ -8741,7 +9791,7 @@
           "Transactions"
         ],
         "summary": "List transactions",
-        "description": "**Access:** scope `user:read`; account permission `transaction:read` (Owner, Admin, Operator, Accountant, Read-only, Partner, Affiliate).\n\nRead transaction history using optional filters, sorting and pagination. Use returned transaction IDs for transactions_get; a history row is not proof that a new payment was made. A row's name is its memo or a generic label such as Withdraw or Deposit, so it may not name the other party. To find a saved recipient's payments, filter by query.contactId.\n\nMCP tool: `transactions_list` in `tools/call`.",
+        "description": "**Access:** scope `user:read`; account permission `transaction:read` (Owner, Admin, Operator, Accountant, Read-only, Partner, Affiliate).\n\nRead transaction history using optional filters, sorting and pagination. Use returned transaction IDs for transactions_get; a history row is not proof that a new payment was made. A row's name is its memo or a generic label such as Withdraw or Deposit, so it may not name the other party; a Checkout or MCP Paywall payment carries checkout (product, tool) and is named after it. To find a saved recipient's payments, filter by query.contactId.\n\nMCP tool: `transactions_list` in `tools/call`.",
         "operationId": "transactions_list",
         "parameters": [
           {
@@ -14435,6 +15485,1819 @@
         "type": "object"
       },
       "cards_unfreeze.output.JsonValue": {},
+      "checkout_events_list.input": {
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/checkout_events_list.input.CheckoutEventType",
+            "description": "checkout.session.completed: paid in full. checkout.session.expired: closed unpaid. payment_intent.succeeded: sent with completed. payment_intent.payment_failed: failed or short.",
+            "type": "string"
+          },
+          "checkout_session": {
+            "maxLength": 64,
+            "type": "string",
+            "description": "Only events of this session id (cs_…)."
+          },
+          "product": {
+            "maxLength": 64,
+            "type": "string",
+            "description": "Only events of this product id (prod_…)."
+          },
+          "limit": {
+            "default": 10,
+            "description": "How many items to return, 1 to 100.",
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "starting_after": {
+            "pattern": "^[a-z]+_[A-Za-z0-9]{1,60}$",
+            "type": "string",
+            "description": "For the next page: the id of the last item of the previous page (when has_more was true)."
+          },
+          "hevnAccountId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "accountId from accounts_accessible; not a bank or payment account ID."
+          }
+        },
+        "type": "object",
+        "additionalProperties": false
+      },
+      "checkout_events_list.input.CheckoutEventType": {
+        "enum": [
+          "checkout.session.completed",
+          "checkout.session.expired",
+          "payment_intent.succeeded",
+          "payment_intent.payment_failed"
+        ],
+        "type": "string"
+      },
+      "checkout_events_list.output": {
+        "properties": {
+          "statusCode": {
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/checkout_events_list.output.JsonValue",
+            "default": null
+          },
+          "accountName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "accountEmail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "statusCode"
+        ],
+        "type": "object"
+      },
+      "checkout_events_list.output.JsonValue": {},
+      "checkout_events_resend.input": {
+        "properties": {
+          "event_id": {
+            "description": "id of the event (evt_…), from checkout_events_list",
+            "pattern": "^evt_[A-Za-z0-9]{1,60}$",
+            "type": "string"
+          },
+          "hevnAccountId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "accountId from accounts_accessible; not a bank or payment account ID."
+          }
+        },
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "event_id"
+        ]
+      },
+      "checkout_events_resend.output": {
+        "properties": {
+          "statusCode": {
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/checkout_events_resend.output.JsonValue",
+            "default": null
+          },
+          "accountName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "accountEmail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "statusCode"
+        ],
+        "type": "object"
+      },
+      "checkout_events_resend.output.JsonValue": {},
+      "checkout_get_integration_guide.input": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/checkout_get_integration_guide.input.CheckoutProductKind",
+            "description": "payment_link: pay pages and webhooks. x402_mcp: the MCP Paywall. Both when left out.",
+            "type": "string"
+          },
+          "hevnAccountId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "accountId from accounts_accessible; not a bank or payment account ID."
+          }
+        },
+        "type": "object",
+        "additionalProperties": false
+      },
+      "checkout_get_integration_guide.input.CheckoutProductKind": {
+        "enum": [
+          "payment_link",
+          "x402_mcp"
+        ],
+        "type": "string"
+      },
+      "checkout_get_integration_guide.output": {
+        "properties": {
+          "statusCode": {
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/checkout_get_integration_guide.output.JsonValue",
+            "default": null
+          },
+          "accountName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "accountEmail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "statusCode"
+        ],
+        "type": "object"
+      },
+      "checkout_get_integration_guide.output.JsonValue": {},
+      "checkout_products_check_mcp.input": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/checkout_products_check_mcp.input.UserMcpCheckoutMcpCheck",
+            "type": "object"
+          },
+          "hevnAccountId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "accountId from accounts_accessible; not a bank or payment account ID."
+          }
+        },
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data"
+        ]
+      },
+      "checkout_products_check_mcp.input.UserMcpCheckoutBasicCredential": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "basic",
+            "description": "How HEVN sends it: bearer and basic in Authorization, header and query under name.",
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "username",
+          "password"
+        ],
+        "type": "object"
+      },
+      "checkout_products_check_mcp.input.UserMcpCheckoutBearerCredential": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "bearer",
+            "description": "How HEVN sends it: bearer and basic in Authorization, header and query under name.",
+            "type": "string"
+          },
+          "token": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "token"
+        ],
+        "type": "object"
+      },
+      "checkout_products_check_mcp.input.UserMcpCheckoutHeaderCredential": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "header",
+            "description": "How HEVN sends it: bearer and basic in Authorization, header and query under name.",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "name",
+          "value"
+        ],
+        "type": "object"
+      },
+      "checkout_products_check_mcp.input.UserMcpCheckoutMcpCheck": {
+        "additionalProperties": false,
+        "properties": {
+          "upstream_url": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "type": "string"
+          },
+          "upstream_credentials": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "basic": "#/$defs/UserMcpCheckoutBasicCredential",
+                  "bearer": "#/$defs/UserMcpCheckoutBearerCredential",
+                  "header": "#/$defs/UserMcpCheckoutHeaderCredential",
+                  "query": "#/$defs/UserMcpCheckoutQueryCredential"
+                },
+                "propertyName": "type"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/checkout_products_check_mcp.input.UserMcpCheckoutBearerCredential"
+                },
+                {
+                  "$ref": "#/components/schemas/checkout_products_check_mcp.input.UserMcpCheckoutHeaderCredential"
+                },
+                {
+                  "$ref": "#/components/schemas/checkout_products_check_mcp.input.UserMcpCheckoutQueryCredential"
+                },
+                {
+                  "$ref": "#/components/schemas/checkout_products_check_mcp.input.UserMcpCheckoutBasicCredential"
+                }
+              ]
+            },
+            "type": "array",
+            "description": "What HEVN sends to the seller's MCP server, from the seller; stored encrypted, shown only masked."
+          }
+        },
+        "required": [
+          "upstream_url"
+        ],
+        "type": "object"
+      },
+      "checkout_products_check_mcp.input.UserMcpCheckoutQueryCredential": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "query",
+            "description": "How HEVN sends it: bearer and basic in Authorization, header and query under name.",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "name",
+          "value"
+        ],
+        "type": "object"
+      },
+      "checkout_products_check_mcp.output": {
+        "properties": {
+          "statusCode": {
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/checkout_products_check_mcp.output.JsonValue",
+            "default": null
+          },
+          "accountName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "accountEmail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "statusCode"
+        ],
+        "type": "object"
+      },
+      "checkout_products_check_mcp.output.JsonValue": {},
+      "checkout_products_create.input": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/checkout_products_create.input.UserMcpCheckoutProductCreate",
+            "type": "object"
+          },
+          "hevnAccountId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "accountId from accounts_accessible; not a bank or payment account ID."
+          }
+        },
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data"
+        ]
+      },
+      "checkout_products_create.input.CheckoutProductKind": {
+        "enum": [
+          "payment_link",
+          "x402_mcp"
+        ],
+        "type": "string"
+      },
+      "checkout_products_create.input.CheckoutVariantInput": {
+        "additionalProperties": false,
+        "properties": {
+          "method": {
+            "maxLength": 128,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_./:-]+$",
+            "type": "string"
+          },
+          "unit_amount": {
+            "maximum": 99999999999,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "unit_amount_decimal": {
+            "pattern": "^\\d{1,11}(\\.\\d{1,4})?$",
+            "type": "string"
+          },
+          "description": {
+            "maxLength": 500,
+            "type": "string"
+          }
+        },
+        "required": [
+          "method"
+        ],
+        "type": "object"
+      },
+      "checkout_products_create.input.UserMcpCheckoutBasicCredential": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "basic",
+            "description": "How HEVN sends it: bearer and basic in Authorization, header and query under name.",
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "username",
+          "password"
+        ],
+        "type": "object"
+      },
+      "checkout_products_create.input.UserMcpCheckoutBearerCredential": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "bearer",
+            "description": "How HEVN sends it: bearer and basic in Authorization, header and query under name.",
+            "type": "string"
+          },
+          "token": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "token"
+        ],
+        "type": "object"
+      },
+      "checkout_products_create.input.UserMcpCheckoutHeaderCredential": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "header",
+            "description": "How HEVN sends it: bearer and basic in Authorization, header and query under name.",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "name",
+          "value"
+        ],
+        "type": "object"
+      },
+      "checkout_products_create.input.UserMcpCheckoutProductCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/checkout_products_create.input.CheckoutProductKind",
+            "default": "payment_link",
+            "description": "payment_link: a hosted pay page and checkout sessions for the seller's site. x402_mcp: the seller's MCP server behind the MCP Paywall, priced per tool in variants; needs slug, upstream_url and variants."
+          },
+          "name": {
+            "maxLength": 250,
+            "minLength": 1,
+            "type": "string"
+          },
+          "description": {
+            "maxLength": 5000,
+            "type": "string"
+          },
+          "images": {
+            "items": {
+              "maxLength": 2048,
+              "pattern": "^https://[^\\s]+$",
+              "type": "string"
+            },
+            "maxItems": 8,
+            "type": "array"
+          },
+          "url": {
+            "maxLength": 2048,
+            "pattern": "^https://[^\\s]+$",
+            "type": "string"
+          },
+          "metadata": {
+            "additionalProperties": {
+              "maxLength": 500,
+              "type": "string"
+            },
+            "propertyNames": {
+              "maxLength": 40,
+              "minLength": 1
+            },
+            "type": "object"
+          },
+          "currency": {
+            "const": "usd",
+            "default": "usd",
+            "description": "usd: US dollars, the only currency for now.",
+            "type": "string"
+          },
+          "unit_amount": {
+            "maximum": 99999999999,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "unit_amount_decimal": {
+            "pattern": "^\\d{1,11}(\\.\\d{1,4})?$",
+            "type": "string"
+          },
+          "min_amount": {
+            "maximum": 99999999999,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "max_amount": {
+            "maximum": 99999999999,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "preset_amount": {
+            "maximum": 99999999999,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "completed_sessions_limit": {
+            "maximum": 1000000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "success_url": {
+            "maxLength": 2048,
+            "pattern": "^https://[^\\s]+$",
+            "type": "string"
+          },
+          "cancel_url": {
+            "maxLength": 2048,
+            "pattern": "^https://[^\\s]+$",
+            "type": "string"
+          },
+          "webhook_url": {
+            "maxLength": 2048,
+            "pattern": "^https://[^\\s]+$",
+            "type": "string",
+            "description": "https URL of the seller's server that receives signed checkout events. HEVN never shows its signing secret here: the user takes a new one on the product page in the HEVN app (app_url)."
+          },
+          "slug": {
+            "pattern": "^[a-z0-9][a-z0-9-]{2,63}$",
+            "type": "string"
+          },
+          "active": {
+            "default": true,
+            "type": "boolean"
+          },
+          "upstream_url": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "type": "string"
+          },
+          "upstream_credentials": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "basic": "#/$defs/UserMcpCheckoutBasicCredential",
+                  "bearer": "#/$defs/UserMcpCheckoutBearerCredential",
+                  "header": "#/$defs/UserMcpCheckoutHeaderCredential",
+                  "query": "#/$defs/UserMcpCheckoutQueryCredential"
+                },
+                "propertyName": "type"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/checkout_products_create.input.UserMcpCheckoutBearerCredential"
+                },
+                {
+                  "$ref": "#/components/schemas/checkout_products_create.input.UserMcpCheckoutHeaderCredential"
+                },
+                {
+                  "$ref": "#/components/schemas/checkout_products_create.input.UserMcpCheckoutQueryCredential"
+                },
+                {
+                  "$ref": "#/components/schemas/checkout_products_create.input.UserMcpCheckoutBasicCredential"
+                }
+              ]
+            },
+            "type": "array",
+            "description": "What HEVN sends to the seller's MCP server, from the seller; stored encrypted, shown only masked."
+          },
+          "variants": {
+            "items": {
+              "$ref": "#/components/schemas/checkout_products_create.input.CheckoutVariantInput"
+            },
+            "maxItems": 200,
+            "type": "array"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "checkout_products_create.input.UserMcpCheckoutQueryCredential": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "query",
+            "description": "How HEVN sends it: bearer and basic in Authorization, header and query under name.",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "name",
+          "value"
+        ],
+        "type": "object"
+      },
+      "checkout_products_create.output": {
+        "properties": {
+          "statusCode": {
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/checkout_products_create.output.JsonValue",
+            "default": null
+          },
+          "accountName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "accountEmail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "statusCode"
+        ],
+        "type": "object"
+      },
+      "checkout_products_create.output.JsonValue": {},
+      "checkout_products_delete.input": {
+        "properties": {
+          "product_id": {
+            "description": "id of the product (prod_…), from checkout_products_list or checkout_products_create",
+            "pattern": "^prod_[A-Za-z0-9]{1,60}$",
+            "type": "string"
+          },
+          "hevnAccountId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "accountId from accounts_accessible; not a bank or payment account ID."
+          }
+        },
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "product_id"
+        ]
+      },
+      "checkout_products_delete.output": {
+        "properties": {
+          "statusCode": {
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/checkout_products_delete.output.JsonValue",
+            "default": null
+          },
+          "accountName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "accountEmail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "statusCode"
+        ],
+        "type": "object"
+      },
+      "checkout_products_delete.output.JsonValue": {},
+      "checkout_products_get.input": {
+        "properties": {
+          "product_id": {
+            "description": "id of the product (prod_…), from checkout_products_list or checkout_products_create",
+            "pattern": "^prod_[A-Za-z0-9]{1,60}$",
+            "type": "string"
+          },
+          "hevnAccountId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "accountId from accounts_accessible; not a bank or payment account ID."
+          }
+        },
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "product_id"
+        ]
+      },
+      "checkout_products_get.output": {
+        "properties": {
+          "statusCode": {
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/checkout_products_get.output.JsonValue",
+            "default": null
+          },
+          "accountName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "accountEmail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "statusCode"
+        ],
+        "type": "object"
+      },
+      "checkout_products_get.output.JsonValue": {},
+      "checkout_products_list.input": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/checkout_products_list.input.CheckoutProductKind",
+            "description": "payment_link: pay pages and checkout sessions. x402_mcp: MCP Paywall links. Both when left out.",
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean",
+            "description": "Only active (true) or paused (false) products."
+          },
+          "limit": {
+            "default": 10,
+            "description": "How many items to return, 1 to 100.",
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "starting_after": {
+            "pattern": "^[a-z]+_[A-Za-z0-9]{1,60}$",
+            "type": "string",
+            "description": "For the next page: the id of the last item of the previous page (when has_more was true)."
+          },
+          "hevnAccountId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "accountId from accounts_accessible; not a bank or payment account ID."
+          }
+        },
+        "type": "object",
+        "additionalProperties": false
+      },
+      "checkout_products_list.input.CheckoutProductKind": {
+        "enum": [
+          "payment_link",
+          "x402_mcp"
+        ],
+        "type": "string"
+      },
+      "checkout_products_list.output": {
+        "properties": {
+          "statusCode": {
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/checkout_products_list.output.JsonValue",
+            "default": null
+          },
+          "accountName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "accountEmail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "statusCode"
+        ],
+        "type": "object"
+      },
+      "checkout_products_list.output.JsonValue": {},
+      "checkout_products_sync_tools.input": {
+        "properties": {
+          "product_id": {
+            "description": "id of the product (prod_…), from checkout_products_list or checkout_products_create",
+            "pattern": "^prod_[A-Za-z0-9]{1,60}$",
+            "type": "string"
+          },
+          "hevnAccountId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "accountId from accounts_accessible; not a bank or payment account ID."
+          }
+        },
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "product_id"
+        ]
+      },
+      "checkout_products_sync_tools.output": {
+        "properties": {
+          "statusCode": {
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/checkout_products_sync_tools.output.JsonValue",
+            "default": null
+          },
+          "accountName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "accountEmail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "statusCode"
+        ],
+        "type": "object"
+      },
+      "checkout_products_sync_tools.output.JsonValue": {},
+      "checkout_products_update.input": {
+        "properties": {
+          "product_id": {
+            "description": "id of the product (prod_…), from checkout_products_list or checkout_products_create",
+            "pattern": "^prod_[A-Za-z0-9]{1,60}$",
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/checkout_products_update.input.UserMcpCheckoutProductUpdate",
+            "type": "object"
+          },
+          "hevnAccountId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "accountId from accounts_accessible; not a bank or payment account ID."
+          }
+        },
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "product_id",
+          "data"
+        ]
+      },
+      "checkout_products_update.input.CheckoutVariantInput": {
+        "additionalProperties": false,
+        "properties": {
+          "method": {
+            "maxLength": 128,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_./:-]+$",
+            "type": "string"
+          },
+          "unit_amount": {
+            "anyOf": [
+              {
+                "maximum": 99999999999,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "unit_amount_decimal": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{1,11}(\\.\\d{1,4})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "method"
+        ],
+        "type": "object"
+      },
+      "checkout_products_update.input.UserMcpCheckoutBasicCredential": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "basic",
+            "description": "How HEVN sends it: bearer and basic in Authorization, header and query under name.",
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "username",
+          "password"
+        ],
+        "type": "object"
+      },
+      "checkout_products_update.input.UserMcpCheckoutBearerCredential": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "bearer",
+            "description": "How HEVN sends it: bearer and basic in Authorization, header and query under name.",
+            "type": "string"
+          },
+          "token": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "token"
+        ],
+        "type": "object"
+      },
+      "checkout_products_update.input.UserMcpCheckoutHeaderCredential": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "header",
+            "description": "How HEVN sends it: bearer and basic in Authorization, header and query under name.",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "name",
+          "value"
+        ],
+        "type": "object"
+      },
+      "checkout_products_update.input.UserMcpCheckoutKeptCredential": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/checkout_products_update.input.X402CredentialType",
+            "description": "Type of the stored credential to keep; header and query also need name."
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "keep": {
+            "const": true,
+            "description": "true: keep its stored secret.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "type",
+          "keep"
+        ],
+        "type": "object"
+      },
+      "checkout_products_update.input.UserMcpCheckoutProductUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 250,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 5000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "images": {
+            "anyOf": [
+              {
+                "items": {
+                  "maxLength": 2048,
+                  "pattern": "^https://[^\\s]+$",
+                  "type": "string"
+                },
+                "maxItems": 8,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "url": {
+            "anyOf": [
+              {
+                "maxLength": 2048,
+                "pattern": "^https://[^\\s]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "metadata": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "maxLength": 500,
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "propertyNames": {
+                  "maxLength": 40,
+                  "minLength": 1
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "unit_amount": {
+            "anyOf": [
+              {
+                "maximum": 99999999999,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "unit_amount_decimal": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{1,11}(\\.\\d{1,4})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "min_amount": {
+            "anyOf": [
+              {
+                "maximum": 99999999999,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "max_amount": {
+            "anyOf": [
+              {
+                "maximum": 99999999999,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "preset_amount": {
+            "anyOf": [
+              {
+                "maximum": 99999999999,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "completed_sessions_limit": {
+            "anyOf": [
+              {
+                "maximum": 1000000,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "success_url": {
+            "anyOf": [
+              {
+                "maxLength": 2048,
+                "pattern": "^https://[^\\s]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "cancel_url": {
+            "anyOf": [
+              {
+                "maxLength": 2048,
+                "pattern": "^https://[^\\s]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "webhook_url": {
+            "anyOf": [
+              {
+                "maxLength": 2048,
+                "pattern": "^https://[^\\s]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "https URL of the seller's server that receives signed checkout events. HEVN never shows its signing secret here: the user takes a new one on the product page in the HEVN app (app_url)."
+          },
+          "active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "upstream_url": {
+            "anyOf": [
+              {
+                "maxLength": 2048,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "upstream_credentials": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "discriminator": {
+                        "mapping": {
+                          "basic": "#/$defs/UserMcpCheckoutBasicCredential",
+                          "bearer": "#/$defs/UserMcpCheckoutBearerCredential",
+                          "header": "#/$defs/UserMcpCheckoutHeaderCredential",
+                          "query": "#/$defs/UserMcpCheckoutQueryCredential"
+                        },
+                        "propertyName": "type"
+                      },
+                      "oneOf": [
+                        {
+                          "$ref": "#/components/schemas/checkout_products_update.input.UserMcpCheckoutBearerCredential"
+                        },
+                        {
+                          "$ref": "#/components/schemas/checkout_products_update.input.UserMcpCheckoutHeaderCredential"
+                        },
+                        {
+                          "$ref": "#/components/schemas/checkout_products_update.input.UserMcpCheckoutQueryCredential"
+                        },
+                        {
+                          "$ref": "#/components/schemas/checkout_products_update.input.UserMcpCheckoutBasicCredential"
+                        }
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/checkout_products_update.input.UserMcpCheckoutKeptCredential"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "What HEVN sends to the seller's MCP server, from the seller; stored encrypted, shown only masked. Replaces the list; keep a stored one with keep: true."
+          },
+          "variants": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/checkout_products_update.input.CheckoutVariantInput"
+                },
+                "maxItems": 200,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "type": "object"
+      },
+      "checkout_products_update.input.UserMcpCheckoutQueryCredential": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "query",
+            "description": "How HEVN sends it: bearer and basic in Authorization, header and query under name.",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "name",
+          "value"
+        ],
+        "type": "object"
+      },
+      "checkout_products_update.input.X402CredentialType": {
+        "enum": [
+          "bearer",
+          "header",
+          "query",
+          "basic"
+        ],
+        "type": "string"
+      },
+      "checkout_products_update.output": {
+        "properties": {
+          "statusCode": {
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/checkout_products_update.output.JsonValue",
+            "default": null
+          },
+          "accountName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "accountEmail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "statusCode"
+        ],
+        "type": "object"
+      },
+      "checkout_products_update.output.JsonValue": {},
+      "checkout_sessions_create.input": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/checkout_sessions_create.input.UserMcpCheckoutSessionCreate",
+            "type": "object"
+          },
+          "idempotency_key": {
+            "pattern": "^[A-Za-z0-9_.:-]{1,64}$",
+            "type": "string",
+            "description": "Reuse it when you retry the same session."
+          },
+          "hevnAccountId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "accountId from accounts_accessible; not a bank or payment account ID."
+          }
+        },
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data"
+        ]
+      },
+      "checkout_sessions_create.input.UserMcpCheckoutSessionCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "product": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          },
+          "amount": {
+            "maximum": 99999999999,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "quantity": {
+            "default": 1,
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "customer_email": {
+            "format": "email",
+            "type": "string"
+          },
+          "client_reference_id": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "metadata": {
+            "additionalProperties": {
+              "maxLength": 500,
+              "type": "string"
+            },
+            "propertyNames": {
+              "maxLength": 40,
+              "minLength": 1
+            },
+            "type": "object"
+          },
+          "expires_at": {
+            "maximum": 4102444800,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "success_url": {
+            "maxLength": 2048,
+            "pattern": "^https://[^\\s]+$",
+            "type": "string"
+          },
+          "cancel_url": {
+            "maxLength": 2048,
+            "pattern": "^https://[^\\s]+$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "product"
+        ],
+        "type": "object"
+      },
+      "checkout_sessions_create.output": {
+        "properties": {
+          "statusCode": {
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/checkout_sessions_create.output.JsonValue",
+            "default": null
+          },
+          "accountName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "accountEmail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "statusCode"
+        ],
+        "type": "object"
+      },
+      "checkout_sessions_create.output.JsonValue": {},
+      "checkout_sessions_expire.input": {
+        "properties": {
+          "session_id": {
+            "description": "id of the checkout session (cs_…), from checkout_sessions_list or checkout_sessions_create",
+            "pattern": "^cs_[A-Za-z0-9]{1,60}$",
+            "type": "string"
+          },
+          "hevnAccountId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "accountId from accounts_accessible; not a bank or payment account ID."
+          }
+        },
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "session_id"
+        ]
+      },
+      "checkout_sessions_expire.output": {
+        "properties": {
+          "statusCode": {
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/checkout_sessions_expire.output.JsonValue",
+            "default": null
+          },
+          "accountName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "accountEmail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "statusCode"
+        ],
+        "type": "object"
+      },
+      "checkout_sessions_expire.output.JsonValue": {},
+      "checkout_sessions_get.input": {
+        "properties": {
+          "session_id": {
+            "description": "id of the checkout session (cs_…), from checkout_sessions_list or checkout_sessions_create",
+            "pattern": "^cs_[A-Za-z0-9]{1,60}$",
+            "type": "string"
+          },
+          "hevnAccountId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "accountId from accounts_accessible; not a bank or payment account ID."
+          }
+        },
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "session_id"
+        ]
+      },
+      "checkout_sessions_get.output": {
+        "properties": {
+          "statusCode": {
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/checkout_sessions_get.output.JsonValue",
+            "default": null
+          },
+          "accountName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "accountEmail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "statusCode"
+        ],
+        "type": "object"
+      },
+      "checkout_sessions_get.output.JsonValue": {},
+      "checkout_sessions_list.input": {
+        "properties": {
+          "product": {
+            "maxLength": 64,
+            "type": "string",
+            "description": "Only sessions of this product id (prod_…)."
+          },
+          "status": {
+            "$ref": "#/components/schemas/checkout_sessions_list.input.CheckoutApiStatus",
+            "description": "open: not settled yet. complete: settled (paid or failed). expired: no longer payable.",
+            "type": "string"
+          },
+          "payment_status": {
+            "$ref": "#/components/schemas/checkout_sessions_list.input.CheckoutPaymentStatus",
+            "description": "paid: the full amount arrived. unpaid: it did not.",
+            "type": "string"
+          },
+          "q": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string",
+            "description": "Text to search for."
+          },
+          "limit": {
+            "default": 10,
+            "description": "How many items to return, 1 to 100.",
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "starting_after": {
+            "pattern": "^[a-z]+_[A-Za-z0-9]{1,60}$",
+            "type": "string",
+            "description": "For the next page: the id of the last item of the previous page (when has_more was true)."
+          },
+          "hevnAccountId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "accountId from accounts_accessible; not a bank or payment account ID."
+          }
+        },
+        "type": "object",
+        "additionalProperties": false
+      },
+      "checkout_sessions_list.input.CheckoutApiStatus": {
+        "enum": [
+          "open",
+          "complete",
+          "expired"
+        ],
+        "type": "string"
+      },
+      "checkout_sessions_list.input.CheckoutPaymentStatus": {
+        "enum": [
+          "paid",
+          "unpaid"
+        ],
+        "type": "string"
+      },
+      "checkout_sessions_list.output": {
+        "properties": {
+          "statusCode": {
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/checkout_sessions_list.output.JsonValue",
+            "default": null
+          },
+          "accountName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "accountEmail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "statusCode"
+        ],
+        "type": "object"
+      },
+      "checkout_sessions_list.output.JsonValue": {},
       "deposit_get_crypto_details.input": {
         "properties": {
           "data": {
@@ -26659,6 +29522,9 @@
     },
     {
       "name": "Cards"
+    },
+    {
+      "name": "Checkout"
     },
     {
       "name": "Deposits"

@@ -1,0 +1,22 @@
+## Integrate in one prompt
+
+Connect HEVN MCP (`https://api.hevn.finance/mcp`) to your AI coding agent, such as Claude Code, Cursor or Codex, as in [Connect your assistant](/mcp/setup). Allow `user:write` on the consent screen, share the account that sells, then paste this prompt in your app's repository:
+
+```text Prompt
+Using HEVN MCP, set up HEVN Checkout for this app.
+1. Create a payment link product "<product name>" priced <price in USD>, with
+   success_url <https://your-app.example/thanks>?session_id={CHECKOUT_SESSION_ID}
+   and webhook_url <https://your-app.example/hevn/webhook>.
+2. Follow the HEVN MCP checkout integration guide. Add a server endpoint that creates a checkout
+   session per order (client_reference_id = order id, Idempotency-Key header) and redirects the
+   buyer to its url.
+3. Add the webhook handler: verify Hevn-Signature over the raw body with HEVN_WEBHOOK_SECRET.
+4. Mark an order paid only after GET /v1/checkout/sessions/{id} returns payment_status "paid"
+   with the expected product, amount_total and client_reference_id. Fulfil each session once.
+5. Read HEVN_API_KEY and HEVN_WEBHOOK_SECRET from the environment, add them to .env.example,
+   and give me the HEVN links where I create them. Do not ask me for them in chat.
+```
+
+The agent creates the product with HEVN MCP and writes the code. By hand, you create the checkout API key and a signing secret at the two app links the agent returns, then put them in your app's environment as `HEVN_API_KEY` and `HEVN_WEBHOOK_SECRET`. The agent cannot issue keys or read signing secrets, and does not ask for them in chat.
+
+The prompt needs the `checkout` feature on for the shared account, as in [Turn it on](/merchant/overview#turn-it-on). Each tool has a page under [Merchant tools](/mcp/tools#merchant-tools).

@@ -4,9 +4,15 @@ sidebarTitle: "Quickstart"
 description: "Create a checkout API key, a product and a checkout session, send the buyer to the pay page, then confirm the payment from your backend."
 ---
 
-This guide takes one payment for a fixed-price product and confirms it on your backend. First create an API key with only the `checkout` scope in the HEVN app.
+import MerchantOnePrompt from "/snippets/merchant-one-prompt.mdx";
 
-The examples read the key from `HEVN_API_KEY`. Amounts are in cents: `2500` is 25.00 USD.
+This guide takes one payment for a fixed-price product and confirms it on your backend. Paste the prompt below into an AI coding agent connected to HEVN MCP, or follow the steps by hand.
+
+<MerchantOnePrompt />
+
+## Or integrate by hand
+
+The API is `https://api.hevn.finance/v1/checkout`. Every call sends `Authorization: Bearer $HEVN_API_KEY`, a key with only the `checkout` scope. Amounts are in cents: `2500` is 25.00 USD.
 
 ## Create a key
 
