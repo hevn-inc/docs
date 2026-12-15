@@ -6,12 +6,13 @@ description: "Dated changes to the HEVN API, newest first, with the code change 
 
 Changes to the HEVN API, newest first. An entry marked Breaking requires a code change and lists the migration. Entries before 2026-12-12 describe the removed `/dapi/v1` API.
 
-<Update label="On deploy" description="Merchant API: checkout and x402 MCP Paywall · checkout API key scope · session redirect URLs · accounts route">
+<Update label="On deploy" description="Merchant API: checkout and x402 MCP Paywall · checkout API key scope · session redirect URLs · key description route · developer routes moved">
   - New Merchant API tab: payment links and checkout sessions paid in crypto at `https://api.hevn.finance/v1/checkout`, webhooks signed with `Hevn-Signature`, and the x402 MCP Paywall that sells MCP tool calls ([Merchant API](/merchant/overview)).
-  - New `checkout` API key scope. A key with only `checkout` reaches every `/v1/checkout` route and nothing else, for a backend that creates sessions and confirms payments ([API keys](/merchant/api-keys)).
+  - New `checkout` API key scope. A key with only `checkout` reaches every `/v1/checkout` route and `GET /api/v1/developers/key`, for a backend that creates sessions and confirms payments ([API keys](/merchant/api-keys)).
   - `checkout:read` and `checkout:write` can no longer be granted to new keys. Keys that hold them keep working.
   - `POST /v1/checkout/sessions` takes `success_url` and `cancel_url`, which replace the product's for that session. `{CHECKOUT_SESSION_ID}` in either URL becomes the session id when the pay page sends the buyer there ([Redirects](/merchant/products-and-sessions#redirects)).
-  - New `GET /v1/checkout/accounts` lists the accounts a key can act for, their ids for `Hevn-Account` and the default one ([Find account ids](/merchant/api-keys#find-account-ids)).
+  - New `GET /api/v1/developers/key` describes the key making the call: its scopes and the accounts it can act for, with their ids and the default one. Any key can call it, a checkout-only key included ([Describe the key](/developers/authentication#describe-the-key), [Find account ids](/merchant/api-keys#find-account-ids)).
+  - API key management moved from `/api/v1/user/mcp/keys` to `/api/v1/developers/keys`, and signing key management from `/api/v1/signing-keys` to `/api/v1/developers/signing-keys`. The old paths still work and are deprecated.
 </Update>
 
 <Update label="2026-12-12" description="One API at /api/v1 · API keys · signing keys · /dapi/v1 removed">

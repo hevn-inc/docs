@@ -12,7 +12,7 @@ Scopes are fixed when the key is created ([API keys](/developers/authentication#
 
 | Scope | Needed by |
 | --- | --- |
-| `user:read` | Every `GET` outside `/api/v1/sandbox`, except the two anonymous routes below |
+| `user:read` | Every `GET` outside `/api/v1/sandbox`, except the two anonymous routes below and `GET /api/v1/developers/key` |
 | `user:write` | Every `POST`, `PUT`, `PATCH` and `DELETE` outside `/api/v1/sandbox` |
 | `user:kyb` | Added on `PATCH /api/v1/kyb`, `POST /api/v1/kyb/applications`, `POST /api/v1/kyb/documents`, `GET /api/v1/kyb/documents/{document_id}` and `POST /api/v1/kyc` |
 | `user:partner` | Added on `/api/v1/partner/clients` routes and `POST /api/v1/connect/sessions`. The key's creator must be an active client partner |
@@ -64,7 +64,7 @@ Each operation names its scopes and permission three times: in `security`, in `x
 }
 ```
 
-`GET /api/v1/public/chains` and `GET /api/v1/utils/rates` have `security: []` and take no credential.
+`GET /api/v1/public/chains` and `GET /api/v1/utils/rates` have `security: []` and take no credential. `GET /api/v1/developers/key` has an empty `apiKeyScopes` list and accepts any API key ([Describe the key](/developers/authentication#describe-the-key)).
 
 ## Choosing scopes
 

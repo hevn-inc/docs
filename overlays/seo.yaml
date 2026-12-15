@@ -839,3 +839,13 @@ actions:
         content: ""
   - target: "$.paths['/api/v1/utils/rates'].get['x-mint'].content"
     copy: "$.paths['/api/v1/utils/rates'].get.description"
+  - target: "$.paths['/api/v1/developers/key'].get"
+    update:
+      x-mint:
+        metadata:
+          title: "Describe the HEVN API key that makes the call"
+          sidebarTitle: "Describe the API key making the call"
+          description: "Read the calling API key's name, scopes and expiry, and the accounts it can act for with the default one marked. Any key may call it, checkout-only too."
+        content: ""
+  - target: "$.paths['/api/v1/developers/key'].get['x-mint'].content"
+    copy: "$.paths['/api/v1/developers/key'].get.description"

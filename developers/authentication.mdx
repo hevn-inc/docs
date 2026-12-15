@@ -56,6 +56,36 @@ const user = await response.json();
 
 `HEVN_API` is the base URL with `/api/v1`, for example `https://sandbox-api.hevn.finance/api/v1` ([Base URLs](/developers/overview#base-urls)). The full client is in [HTTP client](/developers/reference/client).
 
+### Describe the key
+
+`GET /api/v1/developers/key` returns the key's name, scopes, expiry and the accounts it can act for right now. Any API key can call it, whatever its scopes. The route ignores `X-Hevn-Account`.
+
+<CodeGroup>
+
+```bash cURL
+curl "$HEVN_API/developers/key" \
+  -H "Authorization: Bearer $HEVN_API_KEY"
+```
+
+```typescript TypeScript
+const response = await fetch(`${process.env.HEVN_API}/developers/key`, {
+  headers: { authorization: `Bearer ${process.env.HEVN_API_KEY}` },
+});
+const { scopes, accounts } = await response.json();
+```
+
+</CodeGroup>
+
+| Field | Meaning |
+| --- | --- |
+| `accounts[].id`, `accounts[].clientId` | The account as a UUID and as a `cl_…` id. `X-Hevn-Account` takes either |
+| `accounts[].default` | `true` on the account a call without `X-Hevn-Account` acts for |
+| `accounts[].access` | `granted` for an account chosen at key creation, `partner` for a client reached through `user:partner` |
+| `partnerAccess` | The key has `user:partner` and you may add clients, so it reaches every client of your partner account |
+| `hasMoreAccounts` | The list stops at 50 clients. `GET /api/v1/partner/clients` lists them all |
+
+An account you can no longer reach is left out. An app session gets `403 api_key_required`. Fields are on [Describe the API key making the call](/api-reference/developers/describe-the-api-key-making-the-call).
+
 ### Lifetime
 
 | Rule | Value |
@@ -74,6 +104,10 @@ const user = await response.json();
 | `403 app_session_required` | The route is for the HEVN app only, for example key management | Do it in the app |
 | `403 insufficient_scope` | The key lacks a scope. `details.missingScopes` lists it | Create a key with that scope |
 | `403 seat_role_denied`, `403 seat_read_only` | The creator's team seat does not allow the action | Ask an owner to change the seat's role |
+
+<Note>
+The app manages keys at `/api/v1/developers/keys` and `/api/v1/developers/signing-keys`. The former paths `/api/v1/user/mcp/keys` and `/api/v1/signing-keys` still work and are deprecated.
+</Note>
 
 ## Acting for an account
 
