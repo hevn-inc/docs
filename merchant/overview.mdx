@@ -1,0 +1,66 @@
+---
+title: "Merchant API: crypto checkout and MCP paywall"
+sidebarTitle: "Overview"
+description: "Sell with payment links and checkout sessions paid in crypto, or charge per MCP tool call with x402. Money arrives as USDC on Base in your main wallet."
+---
+
+The Merchant API takes payments into your HEVN account: a buyer pays in crypto, and you receive USDC on Base in your main wallet. Start with an API key that has the `checkout` scope, then call `POST /v1/checkout/products`.
+
+Your HEVN account is a profile plus a Base smart wallet. The main wallet is that Base smart wallet.
+
+## Product kinds
+
+| Kind | `kind` | What the buyer does | Pages |
+| --- | --- | --- | --- |
+| Payment link | `payment_link` | Opens a pay page in the browser and pays from a wallet on a supported chain | [Quickstart](/merchant/quickstart), [Products and sessions](/merchant/products-and-sessions) |
+| x402 MCP Paywall | `x402_mcp` | An AI agent calls a tool of your MCP server and pays for each call with x402 | [x402 MCP Paywall](/merchant/x402/overview) |
+
+Both kinds are products of one API at `https://api.hevn.finance/v1/checkout`. A payment of either kind is a checkout session, a `cs_…` id.
+
+## Payment link flow
+
+A payment link has a price in US dollars, or lets the buyer choose the amount. The buyer picks a token and a chain on the pay page. HEVN quotes a route that delivers the session amount in USDC on Base to your main wallet.
+
+The quote is for the exact amount you receive. Route costs are added to what the buyer sends, and the pay page shows them as a fee.
+
+```mermaid
+sequenceDiagram
+  participant B as Buyer
+  participant P as HEVN pay page
+  participant H as HEVN
+  participant S as Your backend
+  S->>H: POST /v1/checkout/sessions
+  H-->>S: session with url
+  S->>B: redirect to url
+  B->>P: choose token and chain
+  P->>H: quote
+  B->>P: send the payment
+  H->>H: route delivers USDC on Base to your main wallet
+  H->>S: webhook checkout.session.completed
+  S->>H: GET /v1/checkout/sessions/{session_id}
+  P->>B: redirect to success_url with the session id
+```
+
+Confirm each payment on your backend before you fulfil the order. See [Verify payments](/merchant/verify-payments).
+
+## Turn it on
+
+Each kind is a feature of your account, off by default. Ask HEVN to enable it for your account:
+
+| Feature | Unlocks | Without it |
+| --- | --- | --- |
+| `checkout` | `payment_link` products and their sessions | `403 checkout_unavailable` |
+| `x402_proxy` | `x402_mcp` products and their paid calls | `403 x402_proxy_unavailable`. The MCP Paywall page in the app says it is not available for your account yet |
+
+## Hosts
+
+| Environment | API | Pay pages and paywall |
+| --- | --- | --- |
+| Production | `https://api.hevn.finance/v1/checkout` | Pay pages on `https://app.gethevn.com/pay/…`. Paywall at `https://x402.hevn.finance/<slug>` |
+| Sandbox | `https://sandbox-api.hevn.finance/v1/checkout` | Paywall at `https://sandbox-api.hevn.finance/x402/<slug>`, paid in testnet USDC on Base Sepolia |
+
+The sandbox creates products and sessions, but it quotes no crypto route, so a payment link session there cannot be paid. Test the pay page with a small amount in production. Objects from the sandbox carry `livemode: false`.
+
+Read URLs from the API (`url`, `payment_link_url`, `x402_url`) instead of building them.
+
+<Card title="Next: Quickstart" href="/merchant/quickstart" />

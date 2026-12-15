@@ -13,7 +13,8 @@
       "Do not name a bank, payment institution, card issuer, identity-verification vendor or stablecoin issuer. Say 'the partner bank'. Do not describe HEVN as licensed, regulated or insured.",
       "HEVN publishes no fee rates, spreads or minimums. Prices come from a quote on a specific payment. Direct pricing questions to HEVN and do not invent numbers.",
       "Remote transfers are a separate product at /api/v1/remote_spend_limit and take a remote transfer key (rsl_) in X-Api-Key, bounded by an onchain spend permission the account holder grants. An API key does not work there, and a remote transfer key does not work on the rest of the API. The Node SDK @hevn/dapi-sdk and its terminal app target the removed /dapi/v1 and are being updated.",
-      "HEVN MCP (the MCP tab) connects an AI assistant such as Claude, ChatGPT, Cursor or Codex to a HEVN account: the remote MCP server is at https://api.hevn.finance/mcp, the account owner signs in through the browser (OAuth), allows the requested scopes and chooses which HEVN accounts to share, and the assistant files payments as proposals the user approves in the HEVN app and cannot move money. An API key can be used instead of OAuth by clients that cannot sign in. The same tools are HTTP routes: POST https://api.hevn.finance/mcp/v1/<tool> with the tool's arguments as the JSON body, the same API key as Authorization: Bearer <key> and the account in X-Hevn-Account. GET /mcp/v1/tools lists the tools a key can call. The MCP tab has a page for each tool, with its access rules and route."
+      "HEVN MCP (the MCP tab) connects an AI assistant such as Claude, ChatGPT, Cursor or Codex to a HEVN account: the remote MCP server is at https://api.hevn.finance/mcp, the account owner signs in through the browser (OAuth), allows the requested scopes and chooses which HEVN accounts to share, and the assistant files payments as proposals the user approves in the HEVN app and cannot move money. An API key can be used instead of OAuth by clients that cannot sign in. The same tools are HTTP routes: POST https://api.hevn.finance/mcp/v1/<tool> with the tool's arguments as the JSON body, the same API key as Authorization: Bearer <key> and the account in X-Hevn-Account. GET /mcp/v1/tools lists the tools a key can call. The MCP tab has a page for each tool, with its access rules and route.",
+      "The Merchant API tab covers taking payments into a HEVN account at https://api.hevn.finance/v1/checkout with an API key that has the checkout scope (a key with only that scope reaches nothing else): payment_link products and checkout sessions (cs_) paid in crypto and settled as USDC on Base to the main wallet, webhooks signed with Hevn-Signature (HMAC-SHA256 of '<t>.<raw body>'), and the x402 MCP Paywall (kind x402_mcp) that sells MCP tool calls at https://x402.hevn.finance/<slug>. Confirm a payment by reading GET /v1/checkout/sessions/{id} and checking payment_status is paid."
     ]
   },
   "colors": {
@@ -461,6 +462,94 @@
               "sub-accounts/overview",
               "sub-accounts/quickstart",
               "sub-accounts/money-movement"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Merchant API",
+        "groups": [
+          {
+            "group": "Merchant API",
+            "pages": [
+              "merchant/overview",
+              "merchant/quickstart",
+              "merchant/products-and-sessions",
+              "merchant/webhooks",
+              "merchant/verify-payments",
+              "merchant/api-keys",
+              "merchant/conventions"
+            ]
+          },
+          {
+            "group": "x402 MCP Paywall",
+            "pages": [
+              "merchant/x402/overview",
+              "merchant/x402/setup",
+              "merchant/x402/buyers",
+              "merchant/x402/verify-payments"
+            ]
+          },
+          {
+            "group": "Accounts",
+            "openapi": {
+              "source": "checkout-openapi.json",
+              "directory": "merchant/reference"
+            },
+            "pages": [
+              "GET /v1/checkout/accounts"
+            ]
+          },
+          {
+            "group": "Products",
+            "openapi": {
+              "source": "checkout-openapi.json",
+              "directory": "merchant/reference"
+            },
+            "pages": [
+              "POST /v1/checkout/products",
+              "GET /v1/checkout/products",
+              "GET /v1/checkout/products/{product_id}",
+              "POST /v1/checkout/products/{product_id}",
+              "DELETE /v1/checkout/products/{product_id}",
+              "POST /v1/checkout/products/check",
+              "POST /v1/checkout/products/{product_id}/sync_tools"
+            ]
+          },
+          {
+            "group": "Sessions",
+            "openapi": {
+              "source": "checkout-openapi.json",
+              "directory": "merchant/reference"
+            },
+            "pages": [
+              "POST /v1/checkout/sessions",
+              "GET /v1/checkout/sessions",
+              "GET /v1/checkout/sessions/{session_id}",
+              "POST /v1/checkout/sessions/{session_id}/expire",
+              "GET /v1/checkout/sessions/export"
+            ]
+          },
+          {
+            "group": "Events",
+            "openapi": {
+              "source": "checkout-openapi.json",
+              "directory": "merchant/reference"
+            },
+            "pages": [
+              "GET /v1/checkout/events",
+              "GET /v1/checkout/events/{event_id}",
+              "POST /v1/checkout/events/{event_id}/resend"
+            ]
+          },
+          {
+            "group": "Stats",
+            "openapi": {
+              "source": "checkout-openapi.json",
+              "directory": "merchant/reference"
+            },
+            "pages": [
+              "GET /v1/checkout/stats"
             ]
           }
         ]

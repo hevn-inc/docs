@@ -1,0 +1,74 @@
+---
+title: "x402 MCP Paywall: sell MCP tool calls in USDC"
+sidebarTitle: "Overview"
+description: "Put your MCP server behind a HEVN URL, set a USD price per tool, and receive USDC on Base in your main wallet for each successful paid tool call."
+---
+
+The x402 MCP Paywall puts your own MCP server behind a public HEVN URL and charges a price per tool call. Create it in the app under **MCP Paywall**, or with `POST /v1/checkout/products` and `kind: "x402_mcp"`.
+
+Agents pay with the [x402](https://www.x402.org) protocol, version 2, in USDC on Base. Each payment goes to your main wallet through the Coinbase CDP facilitator. The buyer needs no HEVN account.
+
+## How it works
+
+Your server speaks MCP over Streamable HTTP at an `https` URL. HEVN serves it at `https://x402.hevn.finance/<slug>` and sends each request on with the credential you set, so agents never see your server URL or credential.
+
+| Request | What happens |
+| --- | --- |
+| `initialize`, `ping`, `notifications/*`, `tools/list`, `resources/list`, `prompts/list` | Free. Passed to your server |
+| `tools/call` of a priced tool | Paid. Runs the flow below |
+| `tools/call` of a tool without a price | JSON-RPC error `-32602`. Your server is not called |
+| Any other method, such as `resources/read` or `prompts/get` | JSON-RPC error `-32601` |
+
+`tools/list` adds `_meta["x402/price"]` to each priced tool. Tools you have not priced stay listed and cannot be called through the paywall.
+
+## A paid call
+
+```mermaid
+sequenceDiagram
+  participant A as Agent
+  participant H as HEVN paywall
+  participant F as Facilitator
+  participant U as Your MCP server
+  A->>H: tools/call
+  H-->>A: 402 with PAYMENT-REQUIRED
+  A->>A: sign an EIP-3009 USDC authorization
+  A->>H: tools/call with PAYMENT-SIGNATURE
+  H->>F: verify
+  H->>U: tools/call with your credential
+  U-->>H: result
+  H->>F: settle
+  F->>F: USDC transfer to your main wallet on Base
+  H-->>A: result with PAYMENT-RESPONSE
+```
+
+The agent pays only when the call succeeds: your server returns `2xx` with a JSON-RPC `result` that does not have `isError: true`. On a tool error, timeout or bad answer, nothing is settled and the agent gets the error without the result.
+
+Each paid call is recorded as a checkout session with `payment_method: "x402"`. See [Verify paid calls](/merchant/x402/verify-payments).
+
+## Prices
+
+A price is in US dollars, set in cents per tool in `variants`: above 0 and up to 10,000 USD, with up to 6 decimal places in dollars. The agent pays the price rounded up to the smallest USDC unit (0.000001).
+
+## Paused and deleted
+
+| State | What agents get |
+| --- | --- |
+| Live | Normal service |
+| Paused (`active: false`) | `503`. A `POST` gets JSON-RPC error `-32001` "This MCP is paused by its owner". Nobody is charged |
+| Deleted | `404`. The slug is never reused |
+| `x402_proxy` feature off | `404` |
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| Paid call, from request to answer | 90 seconds |
+| Your server's answer to a paid call | 45 seconds at most, and early enough to leave 20 seconds for settlement. A tool slower than about 45 seconds cannot be sold |
+| Your server's answer to a free call | 60 seconds, 5 MB |
+| A `GET` event stream from your server | 10 minutes, 50 MB |
+| Answer to a paid call | 5 MB |
+| Request body | 1 MB, else `413` |
+| JSON-RPC batch | 50 messages. A priced call cannot be in a batch |
+| Requests per client IP | 120 per minute and 5,000 per hour |
+
+<Card title="Next: Set up the paywall" href="/merchant/x402/setup" />

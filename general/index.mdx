@@ -7,6 +7,19 @@ mode: "wide"
 
 HEVN is payments software: an app and API over a Base smart wallet that you control. Pick what you want to do below.
 
+## Take payments with the Merchant API
+
+Sell with payment links paid in crypto, or charge AI agents per MCP tool call with x402. You receive USDC on Base in your main wallet, and your backend confirms each payment with a checkout-only API key.
+
+<CardGroup cols={2}>
+  <Card title="Merchant API" icon="shopping-bag" href="/merchant/overview">
+    Payment links, checkout sessions and webhooks at `/v1/checkout`.
+  </Card>
+  <Card title="x402 MCP Paywall" icon="coins" href="/merchant/x402/overview">
+    Put your MCP server behind a paid URL and set a price per tool.
+  </Card>
+</CardGroup>
+
 ## Use HEVN from your AI assistant
 
 Connect Claude, ChatGPT, Codex or Cursor to your HEVN account. Ask about balances, invoices and transactions, or prepare payments that you approve in the app. Add the server `https://api.hevn.finance/mcp` and sign in with your HEVN login.

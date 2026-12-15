@@ -1,0 +1,149 @@
+---
+title: "Checkout webhooks: events and signature checks"
+sidebarTitle: "Webhooks"
+description: "Checkout events, the payload, delivery and retries, and code that checks the Hevn-Signature header over the raw body in Python and Node."
+---
+
+A webhook is an HTTPS `POST` that HEVN sends to a product's `webhook_url` when one of its sessions changes. Set `webhook_url` on the product with `POST /v1/checkout/products` or `POST /v1/checkout/products/{product_id}`.
+
+## Events
+
+| `type` | When | `data.object` |
+| --- | --- | --- |
+| `checkout.session.completed` | The full amount arrived | The session |
+| `payment_intent.succeeded` | Sent with `checkout.session.completed` for the same payment | The payment intent |
+| `payment_intent.payment_failed` | The payment failed or arrived short. The session is `complete` and `unpaid` | The payment intent, with `last_payment_error` |
+| `checkout.session.expired` | The session expired, or you expired it | The session |
+
+Pick one of the two success events for fulfilment. The examples use `checkout.session.completed`.
+
+```json Payload
+{
+  "id": "evt_2b7c9d0e1f2a4b3c8d9e0f1a2b3c4d5e",
+  "object": "event",
+  "type": "checkout.session.completed",
+  "created": 1797289100,
+  "livemode": true,
+  "data": {
+    "object": {
+      "id": "cs_8d1e7b2c4a5f4e3d9c0b1a2f3e4d5c6b",
+      "object": "checkout.session",
+      "status": "complete",
+      "payment_status": "paid",
+      "product": "prod_5f0c2a9e4b7d4c1f9a3e8b6d2c1a0f99",
+      "amount_total": 2500,
+      "amount_received": 2500,
+      "client_reference_id": "order-1042",
+      "metadata": {},
+      "tx_hash": "0x4b1c…"
+    }
+  }
+}
+```
+
+## Delivery
+
+| Item | Rule |
+| --- | --- |
+| Request | `POST`, `Content-Type: application/json`, `User-Agent: HEVN-Webhooks/1.0`, `Hevn-Signature` |
+| `webhook_url` | `https` on port 443, no user name, password or fragment, and no private or reserved IP address, else `400 webhook_url_invalid`. A host name that resolves to a private address is refused at delivery, and the attempt fails |
+| Success | Any `2xx` within 10 seconds. Redirects are not followed and count as a failure |
+| Retries | After 1 min, 5 min, 30 min, 2 h, 5 h, 10 h, then every 12 h, until 3 days after the event |
+| Order | Events can arrive out of order. A retry can arrive after a newer event |
+
+Answer `2xx` first, then do slow work. HEVN can send one event more than once, so store `id` and skip an event you already handled.
+
+Every payment link event is also kept when the product has no `webhook_url`. Read them with `GET /v1/checkout/events`, filtered by `type`, `checkout_session` or `product`. Each event has a `delivery` object with `attempts`, `last_response_status`, `last_error` and `delivered_at`.
+
+`POST /v1/checkout/events/{event_id}/resend` sends one event again to the product's current `webhook_url` with its current secret. Without a `webhook_url` it returns `409 webhook_not_configured`.
+
+## Signing secret
+
+Each product has its own secret, `whsec_…`. The API returns it once in `webhook_secret` when you first set `webhook_url`, and the app shows it once. A later change of `webhook_url` keeps the secret.
+
+Rotate it with `POST /v1/checkout/products/{product_id}` and `rotate_webhook_secret=true`. The response holds the new secret once, and the old one stops signing at once. Deliveries that fail while you deploy the new secret are retried.
+
+## Verify the signature
+
+The header has the form `Hevn-Signature: t=<unix seconds>,v1=<hex>`. `v1` is the HMAC-SHA256, keyed with the secret, of the timestamp, a dot and the raw request body.
+
+Check the raw bytes as received. A body parsed and serialised again does not match. Reject a timestamp more than 300 seconds from your clock, and compare in constant time.
+
+<CodeGroup>
+
+```python Python
+import hashlib
+import hmac
+import json
+import os
+import time
+
+from flask import Flask, abort, request
+
+TOLERANCE_SECONDS = 300
+SECRET = os.environ["HEVN_WEBHOOK_SECRET"]
+app = Flask(__name__)
+
+
+def verify_hevn_signature(raw_body: bytes, header: str, secret: str, now: int | None = None) -> bool:
+    parts = dict(item.split("=", 1) for item in header.split(",") if "=" in item)
+    try:
+        timestamp = int(parts.get("t", ""))
+    except ValueError:
+        return False
+    if abs((now or int(time.time())) - timestamp) > TOLERANCE_SECONDS:
+        return False
+    expected = hmac.new(secret.encode(), f"{timestamp}.".encode() + raw_body, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(parts.get("v1", ""), expected)
+
+
+@app.post("/hevn/webhook")
+def hevn_webhook():
+    raw = request.get_data()
+    if not verify_hevn_signature(raw, request.headers.get("Hevn-Signature", ""), SECRET):
+        abort(400)
+    event = json.loads(raw)
+    if event["type"] == "checkout.session.completed":
+        handle_paid_session(event["id"], event["data"]["object"]["id"])
+    return "", 200
+```
+
+```javascript Node
+import crypto from "node:crypto";
+import express from "express";
+
+const TOLERANCE_SECONDS = 300;
+const SECRET = process.env.HEVN_WEBHOOK_SECRET;
+const app = express();
+
+export function verifyHevnSignature(rawBody, header, secret, now = Math.floor(Date.now() / 1000)) {
+  if (!Buffer.isBuffer(rawBody)) return false;
+  const parts = Object.fromEntries(
+    (header ?? "").split(",").filter((part) => part.includes("=")).map((part) => {
+      const index = part.indexOf("=");
+      return [part.slice(0, index), part.slice(index + 1)];
+    }),
+  );
+  const timestamp = Number.parseInt(parts.t, 10);
+  if (!Number.isFinite(timestamp) || Math.abs(now - timestamp) > TOLERANCE_SECONDS) return false;
+  const expected = crypto.createHmac("sha256", secret).update(`${timestamp}.`).update(rawBody).digest("hex");
+  const received = Buffer.from(parts.v1 ?? "");
+  const wanted = Buffer.from(expected);
+  return received.length === wanted.length && crypto.timingSafeEqual(received, wanted);
+}
+
+app.post("/hevn/webhook", express.raw({ type: "application/json" }), (req, res) => {
+  if (!verifyHevnSignature(req.body, req.get("Hevn-Signature"), SECRET)) return res.sendStatus(400);
+  const event = JSON.parse(req.body);
+  if (event.type === "checkout.session.completed") {
+    handlePaidSession(event.id, event.data.object.id);
+  }
+  res.sendStatus(200);
+});
+```
+
+</CodeGroup>
+
+`handle_paid_session` reads the session again before it fulfils, as in [Verify payments](/merchant/verify-payments#confirm-a-payment).
+
+<Card title="Next: Verify payments" href="/merchant/verify-payments" />
