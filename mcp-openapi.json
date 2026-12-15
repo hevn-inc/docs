@@ -3623,7 +3623,7 @@
           "Checkout"
         ],
         "summary": "Show checkout session",
-        "description": "**Access:** scope `user:read`; account permission `checkout:read` (Owner, Admin, Operator, Accountant, Read-only, Partner).\n\nShow one checkout session: status, payment_status (paid only when the full amount arrived), amount_total and amount_received in US cents, client_reference_id, and the pay page url while it is open.\n\nMCP tool: `checkout_sessions_get` in `tools/call`.",
+        "description": "**Access:** scope `user:read`; account permission `checkout:read` (Owner, Admin, Operator, Accountant, Read-only, Partner).\n\nShow one checkout session: status, payment_status (paid only when the full amount arrived), amount_total and amount_received in US cents, client_reference_id, the pay page url while it is open, and app_url, its product's page in the HEVN app.\n\nMCP tool: `checkout_sessions_get` in `tools/call`.",
         "operationId": "checkout_sessions_get",
         "parameters": [
           {
@@ -16029,8 +16029,9 @@
             "type": "object"
           },
           "currency": {
+            "const": "usd",
             "default": "usd",
-            "maxLength": 8,
+            "description": "usd: US dollars, the only currency for now.",
             "type": "string"
           },
           "unit_amount": {
