@@ -3,7 +3,7 @@ title: "Connect your assistant"
 description: "Add the HEVN MCP server to Claude, Claude Code, ChatGPT, Codex or Cursor and sign in."
 ---
 
-Connecting adds HEVN to your AI tool and links it to the HEVN accounts you choose. Add the server `https://api.hevn.finance/mcp` in your AI tool, then sign in to HEVN in the browser window that opens.
+Connecting adds HEVN to your AI tool and links it to the HEVN accounts you choose. Add the server `https://mcp.hevn.finance` in your AI tool, then sign in to HEVN in the browser window that opens.
 
 ## Before you start
 
@@ -19,7 +19,7 @@ You do not need an API key to sign in with OAuth. You sign in to HEVN in the bro
 | Setting | Value |
 | --- | --- |
 | Name | `HEVN Finance` (any name works) |
-| Server URL | `https://api.hevn.finance/mcp` |
+| Server URL | `https://mcp.hevn.finance` |
 | Transport | Streamable HTTP |
 | Authentication | Browser sign-in (OAuth) |
 | API key, client ID, client secret, headers | Leave empty for browser sign-in |
@@ -32,7 +32,7 @@ Open **Settings → MCP** in [the app](https://app.gethevn.com/settings/mcp) and
 
 <Tabs>
   <Tab title="Claude">
-    <Card title="Add HEVN to Claude" icon="/images/claude.svg" href="https://claude.ai/settings/connectors?modal=add-custom-connector&connectorName=HEVN%20Finance&connectorUrl=https%3A%2F%2Fapi.hevn.finance%2Fmcp" horizontal arrow>
+    <Card title="Add HEVN to Claude" icon="/images/claude.svg" href="https://claude.ai/settings/connectors?modal=add-custom-connector&connectorName=HEVN%20Finance&connectorUrl=https%3A%2F%2Fmcp.hevn.finance" horizontal arrow>
       Opens Claude with HEVN filled in.
     </Card>
 
@@ -44,7 +44,7 @@ Open **Settings → MCP** in [the app](https://app.gethevn.com/settings/mcp) and
       3. Enter the name `HEVN Finance` and the MCP server URL:
 
          ```text
-         https://api.hevn.finance/mcp
+         https://mcp.hevn.finance
          ```
 
          Then click Add. Keep the default OAuth settings and add no request headers.
@@ -57,7 +57,7 @@ Open **Settings → MCP** in [the app](https://app.gethevn.com/settings/mcp) and
     Run this command in your terminal:
 
     ```bash
-    claude mcp add --transport http hevn https://api.hevn.finance/mcp
+    claude mcp add --transport http hevn https://mcp.hevn.finance
     ```
 
     Add `--scope user` before the URL to use HEVN in every project. Then start Claude Code, type `/mcp`, select `hevn` and sign in.
@@ -66,7 +66,7 @@ Open **Settings → MCP** in [the app](https://app.gethevn.com/settings/mcp) and
     Custom MCP servers are available on selected ChatGPT plans, and a workspace admin can turn them off. Menu names vary by plan and workspace.
 
     1. Open Plugins, select the plus button, then Add custom MCP server.
-    2. Enter the name `HEVN` and the server URL `https://api.hevn.finance/mcp`.
+    2. Enter the name `HEVN` and the server URL `https://mcp.hevn.finance`.
     3. Choose OAuth for authentication and complete the sign-in prompt.
     4. Start a new chat and select HEVN.
 
@@ -76,7 +76,7 @@ Open **Settings → MCP** in [the app](https://app.gethevn.com/settings/mcp) and
     Run these commands in your terminal:
 
     ```bash
-    codex mcp add hevn --url https://api.hevn.finance/mcp
+    codex mcp add hevn --url https://mcp.hevn.finance
     codex mcp login hevn
     ```
 
@@ -89,7 +89,7 @@ Open **Settings → MCP** in [the app](https://app.gethevn.com/settings/mcp) and
     {
       "mcpServers": {
         "hevn": {
-          "url": "https://api.hevn.finance/mcp"
+          "url": "https://mcp.hevn.finance"
         }
       }
     }
@@ -101,14 +101,16 @@ Open **Settings → MCP** in [the app](https://app.gethevn.com/settings/mcp) and
 
 ## Other AI tools
 
-HEVN accepts sign-in only from the tools above. Other MCP clients, such as VS Code, Gemini CLI, Hermes or OpenClaw, cannot connect yet.
+Other MCP clients with browser sign-in, such as Grok, Hermes Agent, OpenClaw, VS Code or Gemini CLI, connect the same way: add the server URL `https://mcp.hevn.finance` and sign in. A client that cannot open a browser window uses an [API key](#api-key).
+
+If you connected earlier with `https://api.hevn.finance/mcp`, that address keeps working and you do not need to reconnect.
 
 ## API key
 
 A client that cannot complete the OAuth sign-in sends an API key as `Authorization: Bearer <key>` to the same server URL. Create the key in Settings → Developers, under API keys, with Create key. Choose its permissions, accounts and allowed IPs.
 
 ```bash
-claude mcp add --transport http hevn https://api.hevn.finance/mcp --header "Authorization: Bearer $HEVN_API_KEY"
+claude mcp add --transport http hevn https://mcp.hevn.finance --header "Authorization: Bearer $HEVN_API_KEY"
 ```
 
 The same key calls `/api/v1` and the tools as HTTP routes at `/mcp/v1`. See [Call tools over HTTP](/mcp/http-api), [API keys](/developers/authentication#api-keys) and [Permissions and access](/mcp/permissions#api-keys).
