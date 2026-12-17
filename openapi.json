@@ -24078,21 +24078,6 @@
             ],
             "title": "Iprestriction"
           },
-          "maxSpend": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Maxspend"
-          },
-          "totalSpend": {
-            "type": "number",
-            "title": "Totalspend"
-          },
           "remaining": {
             "type": "integer",
             "title": "Remaining",
@@ -24123,8 +24108,6 @@
           "keyPreview",
           "walletAddress",
           "ipRestriction",
-          "maxSpend",
-          "totalSpend",
           "remaining",
           "lastUse",
           "createdAt"
