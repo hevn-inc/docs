@@ -42,7 +42,7 @@ Delete the key in the app. The app revokes the spend permission onchain, then de
 
 Keys do not expire. A deleted key cannot be restored, so create a new one.
 
-If a key leaks, delete it in the app and create a new key with a new allowance. Until the key is deleted, spending is bounded by the allowance left in the current period and by `maxSpend` if set.
+If a key leaks, delete it in the app and create a new key with a new allowance. Until the key is deleted, spending is bounded by the allowance left in the current period.
 
 ## Call the routes
 
@@ -235,8 +235,7 @@ curl -X POST "https://api.hevn.finance/api/v1/remote_spend_limit/api_key" \
   -H "Content-Type: application/json" \
   -d '{
     "name": "Payroll bot",
-    "ipRestriction": "203.0.113.10,203.0.113.11",
-    "maxSpend": 5000
+    "ipRestriction": "203.0.113.10,203.0.113.11"
   }'
 ```
 
@@ -244,7 +243,6 @@ curl -X POST "https://api.hevn.finance/api/v1/remote_spend_limit/api_key" \
 | --- | --- | --- |
 | `name` | string, required | Label shown in the app |
 | `ipRestriction` | string | Comma-separated exact IP addresses, no CIDR ranges. Omit to allow any address. Not offered in the app |
-| `maxSpend` | number | Lifetime USDC cap. Omit for no cap. Not offered in the app |
 
 ```json
 {
@@ -253,8 +251,6 @@ curl -X POST "https://api.hevn.finance/api/v1/remote_spend_limit/api_key" \
   "key": "rsl_Xk2…",
   "walletAddress": "0x7A3b…91cE",
   "ipRestriction": "203.0.113.10,203.0.113.11",
-  "maxSpend": 5000.0,
-  "totalSpend": 0.0,
   "remaining": 0,
   "lastUse": null,
   "createdAt": "2026-10-12T09:30:00Z"
@@ -263,7 +259,6 @@ curl -X POST "https://api.hevn.finance/api/v1/remote_spend_limit/api_key" \
 
 | Field | Meaning |
 | --- | --- |
-| `totalSpend` | USDC the key has sent, counted against `maxSpend` |
 | `remaining` | Allowance left after the key's last transfer, in USDC base units (6 decimals). `0` until the first transfer. [`GET /get_balance`](#get-balance) returns the current figure |
 | `lastUse` | Time of the key's last transfer |
 | `keyPreview` | List only. The first eight and last four characters of the key, such as `rsl_Xk2a...9fQe` |
@@ -281,11 +276,10 @@ curl -X DELETE "https://api.hevn.finance/api/v1/remote_spend_limit/api_key/$KEY_
 | Limit | Enforced by | Refusal | Next |
 | --- | --- | --- | --- |
 | Spend permission allowance | `SpendPermissionManager`, onchain | `400 Insufficient spend allowance: …` | Wait for the period to reset, or raise the limit in the app |
-| `maxSpend`, optional | HEVN, as a lifetime total per key | `403 Spend limit exceeded for this API key` | Create a new key |
 | IP allowlist, optional | HEVN, on each request | `403 IP not allowed` | Call from an address on the key's IP allowlist |
 | Rate limit | HEVN, 500 requests per hour per key across `/transfer`, `/transfer_to_user` and `/resolve_address`. `/resolve_address` also has 120 per hour | `429 Too many requests. Try again later.` | Wait `Retry-After` seconds |
 
-Set `maxSpend` and the IP allowlist (`ipRestriction`) with [`POST /api_key`](#key-routes).
+Set the IP allowlist (`ipRestriction`) with [`POST /api_key`](#key-routes).
 
 ## Errors
 
