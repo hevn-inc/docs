@@ -6,6 +6,13 @@ description: "Dated changes to the HEVN API, newest first, with the code change 
 
 Changes to the HEVN API, newest first. An entry marked Breaking requires a code change and lists the migration. Entries before 2026-12-12 describe the removed `/dapi/v1` API.
 
+<Update label="On deploy" description="Payout estimate without a contact removed">
+  Breaking: `POST /api/v1/payouts/quote/dry_run` is removed. It priced a payout without a recipient, and most routes cannot return a real price that way.
+
+  - Migration: save the recipient as a contact, then call `POST /api/v1/payouts/quote` with its `contactId`. A quote moves no money until you submit it ([Payouts](/developers/payouts)).
+  - For an indicative fee and amount range of one recipient, read `options[]` of `POST /api/v1/payouts/recipient/capabilities` ([Check capabilities](/developers/payouts#check-capabilities)).
+</Update>
+
 <Update label="On deploy" description="HEVN MCP merchant tools · integrate checkout in one prompt">
   - HEVN MCP has merchant tools for AI coding agents: create and update payment link and x402 MCP Paywall products, check an MCP server and its tools, create, read and expire checkout sessions, read and resend events, and get an integration guide for the seller's app ([Merchant tools](/mcp/tools#merchant-tools)).
   - They are listed when an account shared with the connection has the `checkout` or `x402_proxy` feature on. They follow the account permissions `checkout:read` and `checkout:write`.
@@ -63,7 +70,7 @@ Changes to the HEVN API, newest first. An entry marked Breaking requires a code 
   | `POST /contacts`, `GET /contacts` | `POST /api/v1/user/contacts`, `GET /api/v1/user/contacts` |
   | `GET`, `PATCH`, `DELETE /contacts/{contactId}` | `/api/v1/user/contacts/{contact_id}` |
   | `GET /contacts/{contactId}/capabilities` | `POST /api/v1/payouts/recipient/capabilities` |
-  | `POST /payouts/preview` | `POST /api/v1/payouts/quote/dry_run` |
+  | `POST /payouts/preview` | `POST /api/v1/payouts/quote` |
   | `POST /payouts` | `POST /api/v1/payouts/quote`, then `POST /api/v1/payouts/quote/submit` |
   | `POST /payouts/{payoutId}/confirm` | `POST /api/v1/signing/payload`, then `POST /api/v1/signing/submit` |
   | `GET /payouts/{payoutId}` | `GET /api/v1/transactions/{quote_id}/status` |

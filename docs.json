@@ -611,7 +611,6 @@
             "openapi": "openapi.json",
             "pages": [
               "POST /api/v1/payouts/quote",
-              "POST /api/v1/payouts/quote/dry_run",
               "POST /api/v1/payouts/quote/submit",
               "POST /api/v1/payouts/quote/{quote_id}/cancel",
               "GET /api/v1/payouts/quote/{quote_id}/funding",

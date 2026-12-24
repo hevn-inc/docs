@@ -129,7 +129,7 @@ A fee or rate in this API is either declared before a payment exists or quoted o
 | | Declared | Quoted |
 | --- | --- | --- |
 | Meaning | A rate for a product or a contact | The terms of one payment |
-| Returned by | `GET /api/v1/banks`, `GET /api/v1/banks/deposit-rates`, `POST /api/v1/payouts/recipient/capabilities`, `POST /api/v1/payouts/quote/dry_run`, `GET /api/v1/utils/rates` | `POST /api/v1/payins/quote`, `POST /api/v1/payouts/quote`, `POST /api/v1/moves/quote` |
+| Returned by | `GET /api/v1/banks`, `GET /api/v1/banks/deposit-rates`, `POST /api/v1/payouts/recipient/capabilities`, `GET /api/v1/utils/rates` | `POST /api/v1/payins/quote`, `POST /api/v1/payouts/quote`, `POST /api/v1/moves/quote` |
 | Use | Display before the customer commits | Charge and reconcile |
 | Binding | No. It can change | Yes, until `expiresAt` |
 
@@ -145,7 +145,7 @@ Do not bill from a stored declared rate.
 | `feeAmount`, `feeCurrency`, `rate` | A payin, payout or swap quote | The binding terms. See [Payins](/developers/payins), [Payouts](/developers/payouts) and [Swaps](/developers/swaps) |
 | `expiresAt` | A payin, payout or swap quote | When the quoted terms stop applying |
 
-`POST /api/v1/payouts/quote/dry_run` prices a payout without a contact and returns `currencyTo`, `amountTo`, `minAmount`, `fee`, `fixedFee` and `flatFee` ([Estimate a payout](/developers/payouts#estimate-a-payout)). A price from capabilities or dry run is indicative. The quote returns the binding terms.
+A price from capabilities is indicative. The quote returns the binding terms.
 
 To choose which side of a payment absorbs the fee, send `amount` or `amountTo` ([Conventions](/developers/conventions#formats)). `feeBps` is in basis points, so `100` is 1%.
 
