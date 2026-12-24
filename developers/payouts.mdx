@@ -146,10 +146,6 @@ The quote expires within 2 minutes, at `expiresAt`. Submitting after that return
 
 A sub account pays the token it holds. An external account pays USDC on Base and funds the payout itself ([From an external account](#from-an-external-account)). See [Create a payout quote](/api-reference/payouts/create-a-payout-quote).
 
-### Estimate a payout
-
-`POST /api/v1/payouts/quote/dry_run` takes `amount` and no contact. It returns `currencyTo`, `amountTo`, `minAmount` and the fee fields as an estimate ([Estimate a payout](/api-reference/payouts/estimate-a-payout)).
-
 ## Submit the payout
 
 Send `POST /api/v1/payouts/quote/submit` with the `quoteId`. `paymentReference`, `purpose` and `documentIds` are optional.

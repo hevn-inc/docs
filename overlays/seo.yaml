@@ -89,16 +89,6 @@ actions:
         content: ""
   - target: "$.paths['/api/v1/payouts/quote'].post['x-mint'].content"
     copy: "$.paths['/api/v1/payouts/quote'].post.description"
-  - target: "$.paths['/api/v1/payouts/quote/dry_run'].post"
-    update:
-      x-mint:
-        metadata:
-          title: "Estimate payout amount and fees without a contact"
-          sidebarTitle: "Estimate a payout"
-          description: "Estimate what a payout would deliver and cost without a contact or any activation. Creates no quote, so there is nothing to submit or cancel."
-        content: ""
-  - target: "$.paths['/api/v1/payouts/quote/dry_run'].post['x-mint'].content"
-    copy: "$.paths['/api/v1/payouts/quote/dry_run'].post.description"
   - target: "$.paths['/api/v1/payouts/quote/submit'].post"
     update:
       x-mint:
