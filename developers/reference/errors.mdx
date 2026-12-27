@@ -121,12 +121,14 @@ Quote, submit, funding and cancel return these codes.
 | Status and code | Meaning | Next |
 | --- | --- | --- |
 | `410 quote_expired` | The quote passed `expiresAt`, or the price moved. Payout, payin and swap submits answer `410`; other routes answer `409` | Quote again |
+| `409 payment_already_sent` | A signed payment of this quote was sent or can still arrive | Read the payout's status. Do not quote again |
 | `409 payout_already_executing` | The quote is already being executed | Track it ([Track the payout](/developers/payouts#track-the-payout)) |
 | `409 recipient_unconfirmed` | The partner bank could not confirm the recipient | Contact support |
 | `400 contact_address_required` | The contact has no complete address. `details.missingFields` lists the parts | Correct the contact with `PATCH` |
 | `400 payout_below_minimum` | A bank payout below the minimum. `details.minimum` and `details.currency` give it | Raise the amount |
 | `422 payout_bank_required` | The payout needs the bank account of its source account | Send `bankAccountId`, the virtual account the payout leaves through |
-| `409 payout_bank_mismatch` | `bankAccountId` does not belong to the source account | Choose a virtual account of that account |
+| `409 payout_bank_mismatch` | `bankAccountId` does not belong to the source account. `details.ownerAccount` or `details.ownerAccountId` names its owner | Send `sourceAccount` and `bankAccountId` from the same option ([Check capabilities](/developers/payouts#check-capabilities)) |
+| `409 payout_currency_mismatch` | The virtual account of an external account does not hold the payout currency | Send a `bankAccountId` that holds it, or pay from another account |
 | `409 source_account_unsupported` | The operation cannot be paid from the selected account | Check `sourceAccount` against [Quote a payout](/developers/payouts#quote-a-payout) |
 | `403 account_spend_forbidden` | The seat cannot pay from an external account | Use an owner or admin seat |
 | `409 account_not_spendable` | The account cannot be used for this operation | Choose another account |
@@ -134,6 +136,7 @@ Quote, submit, funding and cancel return these codes.
 | `409 already_funded` | The transfer was already seen | Track the payout |
 | `409 funding_closed` | The funding window closed, or the partner bank failed the booking | Quote again |
 | `409 beneficiary_changed` | The beneficiary details changed after booking, so no payment instruction PDF is printed | The payout still uses the booked details |
+| `503 fx_payout_unavailable` | The foreign-currency payout cannot be priced right now | Try again later |
 | `403 transfer_policy_denied` | The account's security policy refuses the payout | The account owner changes the policy in the HEVN app |
 
 ## Accounts

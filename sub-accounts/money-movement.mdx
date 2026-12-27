@@ -37,7 +37,6 @@ Submit the quote with `POST /api/v1/payouts/quote/submit`, then sign `{"quoteId"
 
 | Rule | Detail |
 | --- | --- |
-| Funding | `fundingMode` is `balance`. `deposit` returns `409 source_account_unsupported` |
 | Token | The token the sub account holds. A payout in another token returns `409 source_account_unsupported` |
 | Seat | An owner or admin. An operator or accountant seat returns `403 account_spend_forbidden` |
 | Intent | `{quoteId, kind: "payout"}`. A `quote_signature` or `quote_approval` intent returns `409 intent_refused` |
@@ -97,7 +96,7 @@ A product that holds fiat, or a payout-only product, refuses an `accountId` with
 | --- | --- | --- |
 | `403 account_spend_forbidden` | The seat is not an owner or admin | Use an owner or admin seat |
 | `403 account_not_controlled` | `X-Hevn-Account` names another account | Sign for your own account |
-| `409 source_account_unsupported` | The payout or move leaves the sub account in another token or by deposit | Quote in the token it holds |
+| `409 source_account_unsupported` | The payout or move leaves the sub account in another token | Quote in the token it holds |
 | `409 account_destination_unsupported` | The destination takes another token | Move to a sub account of that token |
 | `409 intent_refused` | The intent is `quote_signature` or `quote_approval`, which the main wallet takes | Sign `kind: "payout"` or `kind: "swap"` |
 | `404 account_not_found` | The UUID is not a sub account of this account | Read `GET /api/v1/user/accounts` |

@@ -20315,7 +20315,8 @@
                 "type": "null"
               }
             ],
-            "title": "Bankaccountid"
+            "title": "Bankaccountid",
+            "description": "The bank account the payout goes through. It must belong to sourceAccount, else 409 payout_bank_mismatch names its owner in details. A bank account that holds a USD or EUR balance of its own is paid with sourceAccount `USDC` and spends that balance."
           },
           "rail": {
             "anyOf": [
@@ -20363,6 +20364,7 @@
               "deposit"
             ],
             "title": "Fundingmode",
+            "description": "Only `balance`. `deposit` is refused with 400 funding_mode_unsupported.",
             "default": "balance"
           },
           "invoiceId": {
@@ -23345,7 +23347,7 @@
               }
             ],
             "title": "Sourceaccount",
-            "description": "The account the payout would leave from, named as in the payout quote: a HEVN balance account (`USDC`, `EURC`, `RD`) or the id of a sub or external account. The options are then that account's own banks, and the caller needs the quote's right to pay from it. Omitted: the main account's banks."
+            "description": "The account the payout would leave from, named as in the payout quote: a HEVN balance account (`USDC`, `EURC`, `RD`) or the id of a sub or external account. The options are then the banks that account can pay from, and the caller needs the quote's right to pay from it. `USDC` also lists the banks that hold a USD or EUR balance of their own. Omitted: every bank of the main account. Each option names the one account that pays it in `sourceAccounts` and carries that account's fees."
           }
         },
         "type": "object",

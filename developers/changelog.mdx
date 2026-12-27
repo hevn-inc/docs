@@ -6,6 +6,19 @@ description: "Dated changes to the HEVN API, newest first, with the code change 
 
 Changes to the HEVN API, newest first. An entry marked Breaking requires a code change and lists the migration. Entries before 2026-12-12 describe the removed `/dapi/v1` API.
 
+<Update label="On deploy" description="Bank payouts pay from the account that owns the virtual account">
+  Breaking: `bankAccountId` on `POST /api/v1/payouts/quote` must belong to `sourceAccount`. A virtual account of another account returns `409 payout_bank_mismatch`, and `details` names its owner. A quote with no `sourceAccount` pays from `USDC`, so it is refused for a virtual account of `EURC` or `RD`.
+
+  - Migration: send `sourceAccounts[0]` of the option you choose as `sourceAccount`, with the `bankAccountId` of the same option ([Quote a payout](/developers/payouts#quote-a-payout)). For a sub account or an external account, keep sending its id.
+  - `options[].sourceAccounts` of `POST /api/v1/payouts/recipient/capabilities` names the one account that pays the option. `sourceAccount` in that request limits the options to what the account can pay ([Check capabilities](/developers/payouts#check-capabilities)).
+</Update>
+
+<Update label="On deploy" description="Deposit-funded payouts removed">
+  Breaking: the `deposit` value of `fundingMode` on `POST /api/v1/payouts/quote` returns `400 funding_mode_unsupported`. Payouts are funded from the balance of `sourceAccount`.
+
+  - Migration: leave `fundingMode` out of the request. The default is `balance` ([Quote a payout](/developers/payouts#quote-a-payout)).
+</Update>
+
 <Update label="On deploy" description="Payout estimate without a contact removed">
   Breaking: `POST /api/v1/payouts/quote/dry_run` is removed. It priced a payout without a recipient, and most routes cannot return a real price that way.
 
