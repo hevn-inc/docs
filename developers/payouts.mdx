@@ -161,7 +161,6 @@ The quote expires within 2 minutes, at `expiresAt`. Submitting after that return
 | --- | --- |
 | `sourceAccount` | `USDC` (default), `EURC`, `RD`, or the id of a sub account or an external account. `amount` is in the currency of this account |
 | `bankAccountId`, `rail` | The virtual account and route of the chosen option. A bank contact needs `bankAccountId`, and it must belong to `sourceAccount`, else `409 payout_bank_mismatch` |
-| `fundingMode` | `balance` (default) or `deposit`. `deposit` is USDC only |
 | `documentIds` | Supporting documents the route asks for |
 | `feeAmount`, `fixedFee`, `flatFee`, `feeCurrency`, `rate` | How the price is built. Read them from the quote |
 

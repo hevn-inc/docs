@@ -20364,6 +20364,7 @@
               "deposit"
             ],
             "title": "Fundingmode",
+            "description": "Only `balance`. `deposit` is refused with 400 funding_mode_unsupported.",
             "default": "balance"
           },
           "invoiceId": {
