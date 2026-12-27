@@ -155,12 +155,12 @@ const quote = await hevn.post("/payouts/quote", {
 }
 ```
 
-The quote expires within 2 minutes, at `expiresAt`. Submitting after that returns `410 quote_expired`, so quote again.
+The quote expires within 2 minutes, at `expiresAt`. Submitting after that returns `410 quote_expired`, so quote again. If the answer is `409 payment_already_sent`, a signed payment of this quote can still arrive: read the payout's status and do not quote again.
 
 | Field | Use |
 | --- | --- |
 | `sourceAccount` | `USDC` (default), `EURC`, `RD`, or the id of a sub account or an external account. `amount` is in the currency of this account |
-| `bankAccountId`, `rail` | The virtual account and route of the chosen option. A bank contact needs `bankAccountId`, and it must belong to `sourceAccount`, else `409 payout_bank_mismatch` |
+| `bankAccountId`, `rail` | The virtual account and route of the chosen option. A bank contact needs `bankAccountId`, except on a payout-only `rail` paid from the main account. It must belong to `sourceAccount`, else `409 payout_bank_mismatch` |
 | `documentIds` | Supporting documents the route asks for |
 | `feeAmount`, `fixedFee`, `flatFee`, `feeCurrency`, `rate` | How the price is built. Read them from the quote |
 
