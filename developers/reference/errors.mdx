@@ -126,7 +126,7 @@ Quote, submit, funding and cancel return these codes.
 | `400 contact_address_required` | The contact has no complete address. `details.missingFields` lists the parts | Correct the contact with `PATCH` |
 | `400 payout_below_minimum` | A bank payout below the minimum. `details.minimum` and `details.currency` give it | Raise the amount |
 | `422 payout_bank_required` | The payout needs the bank account of its source account | Send `bankAccountId`, the virtual account the payout leaves through |
-| `409 payout_bank_mismatch` | `bankAccountId` does not belong to the source account | Choose a virtual account of that account |
+| `409 payout_bank_mismatch` | `bankAccountId` does not belong to the source account. `details.ownerAccount` or `details.ownerAccountId` names its owner | Send `sourceAccount` and `bankAccountId` from the same option ([Check capabilities](/developers/payouts#check-capabilities)) |
 | `409 source_account_unsupported` | The operation cannot be paid from the selected account | Check `sourceAccount` against [Quote a payout](/developers/payouts#quote-a-payout) |
 | `403 account_spend_forbidden` | The seat cannot pay from an external account | Use an owner or admin seat |
 | `409 account_not_spendable` | The account cannot be used for this operation | Choose another account |

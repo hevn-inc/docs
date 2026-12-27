@@ -66,6 +66,15 @@ The list route takes `limit` and `offset` ([Pagination](/developers/conventions#
 
 Send `POST /api/v1/payouts/recipient/capabilities` with the `contactId`. The call has no side effects.
 
+<CodeGroup>
+
+```bash cURL
+CAPABILITIES=$(curl -s -X POST "$HEVN_API/payouts/recipient/capabilities" \
+  -H "Authorization: Bearer $HEVN_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "contactId": "6b1e0c55-1f6a-4c1e-9a52-3e8d2f4b7a10", "amount": 250 }')
+```
+
 ```typescript TypeScript
 const capabilities = await hevn.post("/payouts/recipient/capabilities", {
   contactId: contact.id,
@@ -73,16 +82,24 @@ const capabilities = await hevn.post("/payouts/recipient/capabilities", {
 });
 ```
 
+</CodeGroup>
+
 ```json
 {
   "available": true,
   "contactId": "6b1e0c55-1f6a-4c1e-9a52-3e8d2f4b7a10",
   "blockers": [],
-  "options": [{ "bankAccountId": "c3f5…", "available": true, "minAmount": 1, "fixedFee": 0 }]
+  "options": [
+    { "bankAccountId": "c3f5…", "sourceAccounts": ["USDC"], "available": true, "minAmount": 1, "fixedFee": 0 }
+  ]
 }
 ```
 
-`options[].bankAccountId` is the virtual account the payout leaves through. An empty `options` list and `blockers[]` say what is missing. See [Get payout options for a recipient](/api-reference/payouts/get-payout-options-for-a-recipient).
+`options[].bankAccountId` is the virtual account the payout leaves through, and `options[].sourceAccounts` names the one account that pays it. Send both from the same option in the quote. Available options come first.
+
+To pay from one account, send it as `sourceAccount` in this request, and `options` lists what that account can pay. For a sub account or an external account, `sourceAccounts` names its token, so quote with the account id.
+
+An empty `options` list and `blockers[]` say what is missing. See [Get payout options for a recipient](/api-reference/payouts/get-payout-options-for-a-recipient).
 
 ### Fix a holder name
 
@@ -97,23 +114,27 @@ Send `POST /api/v1/payouts/quote` with `contactId` and one of `amount` (debited)
 <CodeGroup>
 
 ```bash cURL
+SOURCE_ACCOUNT=$(echo "$CAPABILITIES" | jq -r '.options[0].sourceAccounts[0]')
+BANK_ACCOUNT_ID=$(echo "$CAPABILITIES" | jq -r '.options[0].bankAccountId')
+
 curl -X POST "$HEVN_API/payouts/quote" \
   -H "Authorization: Bearer $HEVN_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
     "contactId": "6b1e0c55-1f6a-4c1e-9a52-3e8d2f4b7a10",
     "amount": 250,
-    "sourceAccount": "USDC",
-    "bankAccountId": "c3f5…"
+    "sourceAccount": "'"$SOURCE_ACCOUNT"'",
+    "bankAccountId": "'"$BANK_ACCOUNT_ID"'"
   }'
 ```
 
 ```typescript TypeScript
+const option = capabilities.options[0];
 const quote = await hevn.post("/payouts/quote", {
   contactId: contact.id,
   amount: 250,
-  sourceAccount: "USDC",
-  bankAccountId: capabilities.options[0].bankAccountId,
+  sourceAccount: option.sourceAccounts[0],
+  bankAccountId: option.bankAccountId,
 });
 ```
 
@@ -138,8 +159,8 @@ The quote expires within 2 minutes, at `expiresAt`. Submitting after that return
 
 | Field | Use |
 | --- | --- |
-| `sourceAccount` | `USDC` (default), `EURC`, `RD`, or the id of a sub account or an external account |
-| `bankAccountId`, `rail` | Choose the virtual account or route when the capabilities list several |
+| `sourceAccount` | `USDC` (default), `EURC`, `RD`, or the id of a sub account or an external account. `amount` is in the currency of this account |
+| `bankAccountId`, `rail` | The virtual account and route of the chosen option. A bank contact needs `bankAccountId`, and it must belong to `sourceAccount`, else `409 payout_bank_mismatch` |
 | `fundingMode` | `balance` (default) or `deposit`. `deposit` is USDC only |
 | `documentIds` | Supporting documents the route asks for |
 | `feeAmount`, `fixedFee`, `flatFee`, `feeCurrency`, `rate` | How the price is built. Read them from the quote |
