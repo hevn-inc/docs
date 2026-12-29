@@ -86,7 +86,7 @@ curl "$HEVN_RT/resolve_address?email=vendor@example.com" -H "X-Api-Key: $HEVN_RT
 { "email": "vendor@example.com", "address": "0x9b2C…44De" }
 ```
 
-If the email has no HEVN wallet, the route returns `404 No HEVN wallet for this email` and creates nothing. It has its own limit of 120 requests per hour per key, in addition to the limit under [Limits](#limits).
+If the email has no HEVN wallet, the route returns `404 No HEVN wallet for this email` and creates nothing. The key needs an active spend permission, otherwise the route returns `403`. Lookups are limited to 30 per hour and 100 per day per account, shared by all its keys, in addition to the limit under [Limits](#limits).
 
 ## Transfer
 
@@ -277,7 +277,7 @@ curl -X DELETE "https://api.hevn.finance/api/v1/remote_spend_limit/api_key/$KEY_
 | --- | --- | --- | --- |
 | Spend permission allowance | `SpendPermissionManager`, onchain | `400 Insufficient spend allowance: …` | Wait for the period to reset, or raise the limit in the app |
 | IP allowlist, optional | HEVN, on each request | `403 IP not allowed` | Call from an address on the key's IP allowlist |
-| Rate limit | HEVN, 500 requests per hour per key across `/transfer`, `/transfer_to_user` and `/resolve_address`. `/resolve_address` also has 120 per hour | `429 Too many requests. Try again later.` | Wait `Retry-After` seconds |
+| Rate limit | HEVN, 500 requests per hour per key across `/transfer`, `/transfer_to_user` and `/resolve_address`. `/resolve_address` also has 30 per hour and 100 per day per account | `429 Too many requests. Try again later.` | Wait `Retry-After` seconds |
 
 Set the IP allowlist (`ipRestriction`) with [`POST /api_key`](#key-routes).
 
