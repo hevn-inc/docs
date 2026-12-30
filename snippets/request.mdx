@@ -10,6 +10,7 @@ export class HevnError extends Error {
     readonly code: string,
     message: string,
     readonly details: Record<string, unknown>,
+    readonly retryAfter?: number,
   ) {
     super(`${status} ${code}: ${message}`);
   }
@@ -75,16 +76,23 @@ export class Hevn {
         headers: this.headers(extra),
         body: body === undefined ? undefined : JSON.stringify(body),
       });
-      if (response.status === 429 && attempt < 3) {
-        const wait = Number(response.headers.get("retry-after") ?? 1) * 1000;
-        await new Promise((wake) => setTimeout(wake, wait));
+      const retryAfter = Number(response.headers.get("retry-after")) || undefined;
+      const wait = retryAfter ?? 1;
+      if (response.status === 429 && attempt < 3 && wait <= 60) {
+        await new Promise((wake) => setTimeout(wake, wait * 1000));
         continue;
       }
       const text = await response.text();
       const payload = text ? JSON.parse(text) : {};
       if (!response.ok) {
         const error = payload?.error ?? {};
-        throw new HevnError(response.status, error.code ?? "internal_error", error.message ?? "", error.details ?? {});
+        throw new HevnError(
+          response.status,
+          error.code ?? "internal_error",
+          error.message ?? "",
+          error.details ?? {},
+          retryAfter,
+        );
       }
       return payload as T;
     }
@@ -97,10 +105,11 @@ import os, time, httpx
 
 
 class HevnError(Exception):
-    def __init__(self, status: int, body: dict):
+    def __init__(self, status: int, body: dict, retry_after: int | None = None):
         error = (body or {}).get("error", {})
         self.status, self.code = status, error.get("code", "internal_error")
         self.details = error.get("details") or {}
+        self.retry_after = retry_after
         super().__init__(f"{status} {self.code}: {error.get('message', '')}")
 
 
@@ -141,12 +150,15 @@ class Hevn:
             response = self.http.request(
                 method, path, json=body, params=params, headers=self.headers(idempotency_key)
             )
-            if response.status_code == 429 and attempt < 3:
-                time.sleep(float(response.headers.get("Retry-After", "1")))
+            header = response.headers.get("Retry-After", "")
+            retry_after = int(header) if header.isdigit() else None
+            wait = retry_after or 1
+            if response.status_code == 429 and attempt < 3 and wait <= 60:
+                time.sleep(wait)
                 continue
             payload = response.json() if response.content else {}
             if response.status_code >= 400:
-                raise HevnError(response.status_code, payload)
+                raise HevnError(response.status_code, payload, retry_after)
             return payload
 ```
 
@@ -159,15 +171,16 @@ type Client struct {
 }
 
 type APIError struct {
-	Status  int
-	Code    string
-	Message string
-	Details map[string]any
+	Status     int
+	Code       string
+	Message    string
+	Details    map[string]any
+	RetryAfter int
 }
 
 func (e *APIError) Error() string { return fmt.Sprintf("%d %s: %s", e.Status, e.Code, e.Message) }
 
-func DecodeError(status int, raw []byte) error {
+func DecodeError(status int, raw []byte) *APIError {
 	var envelope struct {
 		Error struct {
 			Code    string         `json:"code"`
@@ -176,7 +189,12 @@ func DecodeError(status int, raw []byte) error {
 		} `json:"error"`
 	}
 	_ = json.Unmarshal(raw, &envelope)
-	return &APIError{status, envelope.Error.Code, envelope.Error.Message, envelope.Error.Details}
+	return &APIError{
+		Status:  status,
+		Code:    envelope.Error.Code,
+		Message: envelope.Error.Message,
+		Details: envelope.Error.Details,
+	}
 }
 
 func New() *Client {
@@ -234,13 +252,15 @@ func (c *Client) Call(method, path string, body any, idempotencyKey string, out 
 		if err != nil {
 			return err
 		}
-		if res.StatusCode == http.StatusTooManyRequests && attempt < 3 {
-			seconds, _ := strconv.Atoi(res.Header.Get("Retry-After"))
+		seconds, _ := strconv.Atoi(res.Header.Get("Retry-After"))
+		if res.StatusCode == http.StatusTooManyRequests && attempt < 3 && seconds <= 60 {
 			time.Sleep(time.Duration(max(seconds, 1)) * time.Second)
 			continue
 		}
 		if res.StatusCode >= 400 {
-			return DecodeError(res.StatusCode, raw)
+			refusal := DecodeError(res.StatusCode, raw)
+			refusal.RetryAfter = seconds
+			return refusal
 		}
 		if out == nil || len(raw) == 0 {
 			return nil
