@@ -90,6 +90,7 @@ A refusal uses the envelope of the REST API, `{ "error": { "code", "message", "d
 | `409 conflict` | The tool asks for follow-up input that an MCP client has to give | Call it over MCP |
 | `422 validation_failed` | The body is not a JSON object, an argument is unknown or invalid, or `hevnAccountId` is missing. `details.fields[]` lists each one | Fix the fields |
 | `429 rate_limited` | A rate limit is exceeded, here or at the HEVN API behind the tool | Wait `Retry-After` seconds |
+| `429 new_people_limited` | An account that has not passed verification added [10 new people](/developers/conventions#rate-limits) in 24 hours | Wait `Retry-After` seconds, up to a day, or finish [verification](/developers/clients#verification) |
 | `500 internal_error` | The tool failed | Contact HEVN with `X-Request-ID` |
 | `502 provider_unavailable`, `503 provider_unavailable` | The HEVN API behind the tool failed or was unreachable | Read the resource back before you retry a change |
 

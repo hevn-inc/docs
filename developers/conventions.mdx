@@ -81,7 +81,7 @@ A refusal returns `{ "error": { "code", "message", "details" } }`. Branch on `co
 
 ## Rate limits
 
-A request over a limit returns `429` with a `Retry-After` header in seconds. Wait that long, then retry. A daily limit can ask for up to 24 hours: above 60 seconds, return the error to the caller instead of waiting.
+A request over a limit returns `429` with a `Retry-After` header in seconds. Wait that long, then retry. A daily limit can ask for up to 24 hours. If the wait is over 60 seconds, return the error to the caller.
 
 | Limit | Counted per | Routes |
 | --- | --- | --- |
@@ -91,7 +91,7 @@ A request over a limit returns `429` with a `Retry-After` header in seconds. Wai
 | 120 writes and 600 reads per minute | API key | `/api/v1/partner/clients`, `POST /api/v1/connect/sessions`, `PATCH /api/v1/kyb` |
 | 6 per minute | Client IP address | `POST /api/v1/transactions/sync` |
 | 5 client companies per rolling hour | Partner | `POST /api/v1/partner/clients`. Returns `429 client_creation_rate_limited` |
-| 10 new people per 24 hours | Account that has not passed [verification](/developers/clients#verification) | `POST /api/v1/user/contacts` and `POST /api/v1/invoices` with an email address the account has not added before. Returns `429 new_people_limited` |
+| 10 new people per 24 hours | Account that has not passed [verification](/developers/clients#verification) | `POST /api/v1/user/contacts` with a new email address, `POST /api/v1/invoices` with a new `contractorEmail` other than your own. Payroll agreements and KYB invitations made in the app or over MCP share the count. Returns `429 new_people_limited` |
 
 ## Lifetimes
 

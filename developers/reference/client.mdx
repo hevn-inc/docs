@@ -41,7 +41,7 @@ The guides call one small HTTP client, shown here in TypeScript, Python and Go. 
 
 ## Send a request
 
-The client sends the API key as a bearer, adds `X-Hevn-Account` when bound to an account, and waits `Retry-After` seconds on a `429`. If the wait is longer than 60 seconds, it returns the error at once.
+The client sends the API key as a bearer, adds `X-Hevn-Account` when bound to an account, and waits `Retry-After` seconds on a `429`. If the wait is over 60 seconds, it raises the error at once, with the wait in `retryAfter` (`retry_after` in Python, `RetryAfter` in Go).
 
 <RequestSnippet />
 
