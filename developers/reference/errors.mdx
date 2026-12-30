@@ -69,6 +69,7 @@ On `422 recipient_details_invalid`, `details.fields` and `details.addressFields`
 | `410 gone` | The object expired or is no longer available | Create a new one |
 | `413 payload_too_large` | The upload is too large | Send a smaller file |
 | `429 rate_limited` | A [rate limit](/developers/conventions#rate-limits) was reached | Wait `Retry-After` seconds |
+| `429 new_people_limited` | An account that has not passed verification added [10 new people](/developers/conventions#rate-limits) in 24 hours | Wait `Retry-After` seconds, up to a day, or finish [verification](/developers/clients#verification) |
 | `500 internal_error` | Server error | Log `details.requestId` and contact support |
 | `503 provider_unavailable` | The partner bank or chain infrastructure is unavailable | Retry with backoff |
 | `400 provider_refused` | The partner bank declined the request | Check the details in `message` and correct them |

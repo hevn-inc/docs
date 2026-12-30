@@ -75,9 +75,9 @@ export class Hevn {
         headers: this.headers(extra),
         body: body === undefined ? undefined : JSON.stringify(body),
       });
-      if (response.status === 429 && attempt < 3) {
-        const wait = Number(response.headers.get("retry-after") ?? 1) * 1000;
-        await new Promise((wake) => setTimeout(wake, wait));
+      const wait = Number(response.headers.get("retry-after") ?? 1);
+      if (response.status === 429 && attempt < 3 && wait <= 60) {
+        await new Promise((wake) => setTimeout(wake, wait * 1000));
         continue;
       }
       const text = await response.text();
@@ -142,8 +142,10 @@ class Hevn:
                 method, path, json=body, params=params, headers=self.headers(idempotency_key)
             )
             if response.status_code == 429 and attempt < 3:
-                time.sleep(float(response.headers.get("Retry-After", "1")))
-                continue
+                wait = float(response.headers.get("Retry-After", "1"))
+                if wait <= 60:
+                    time.sleep(wait)
+                    continue
             payload = response.json() if response.content else {}
             if response.status_code >= 400:
                 raise HevnError(response.status_code, payload)
@@ -234,8 +236,8 @@ func (c *Client) Call(method, path string, body any, idempotencyKey string, out 
 		if err != nil {
 			return err
 		}
-		if res.StatusCode == http.StatusTooManyRequests && attempt < 3 {
-			seconds, _ := strconv.Atoi(res.Header.Get("Retry-After"))
+		seconds, _ := strconv.Atoi(res.Header.Get("Retry-After"))
+		if res.StatusCode == http.StatusTooManyRequests && attempt < 3 && seconds <= 60 {
 			time.Sleep(time.Duration(max(seconds, 1)) * time.Second)
 			continue
 		}
