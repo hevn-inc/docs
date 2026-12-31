@@ -253,7 +253,8 @@ const transfer = await pollUntil(
 | --- | --- | --- |
 | `pending`, `pending_deposit`, `awaiting_funds`, `processing` | In flight | Poll |
 | `rfi` | The partner bank asks for more information | Provide it in the HEVN app |
-| `completed` | Delivered | Done |
+| `completed` | Delivered. It can still become `held` or `refunded` when the bank returns it | Done |
+| `held` | The bank is returning the payout, and HEVN is handling the return | Poll until `completed` or `refunded`. Pay again only after `refunded` |
 | `failed`, `canceled` | Not delivered | Quote again |
 | `refunded` | Returned to the account | Read the ledger row |
 

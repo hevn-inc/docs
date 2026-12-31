@@ -139,6 +139,7 @@
           "quote_active",
           "quote_missing",
           "seller_wallet_missing",
+          "bank_transfer_unavailable",
           "webhook_url_invalid",
           "webhook_not_configured",
           "idempotency_key_invalid",
@@ -146,6 +147,8 @@
           "body_invalid",
           "unauthenticated",
           "forbidden",
+          "account_blocked",
+          "email_domain_not_allowed",
           "insufficient_scope",
           "rate_limited",
           "provider_unavailable",
@@ -1124,6 +1127,17 @@
           "quantity": {
             "title": "Quantity",
             "type": "integer"
+          },
+          "reference_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference Code"
           },
           "status": {
             "$ref": "#/components/schemas/CheckoutApiStatus"

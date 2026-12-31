@@ -15,7 +15,7 @@ The API is `https://api.hevn.finance/v1/checkout`, called with `Authorization: B
 | `checkout.session.completed` | The full amount arrived | The session |
 | `payment_intent.succeeded` | Sent with `checkout.session.completed` for the same payment | The payment intent |
 | `payment_intent.payment_failed` | The payment failed or arrived short. The session is `complete` and `unpaid` | The payment intent, with `last_payment_error` |
-| `checkout.session.expired` | The session expired, or you expired it | The session |
+| `checkout.session.expired` | The session expired, or you expired it. A [bank transfer](/merchant/products-and-sessions#bank-transfers) can keep a session open for days before it | The session |
 
 Pick one of the two success events for fulfilment. The examples use `checkout.session.completed`.
 

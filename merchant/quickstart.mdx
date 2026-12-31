@@ -1,5 +1,5 @@
 ---
-title: "Merchant API quickstart: take a crypto payment"
+title: "Merchant API quickstart: take your first payment"
 sidebarTitle: "Quickstart"
 description: "Create a checkout API key, a product and a checkout session, send the buyer to the pay page, then confirm the payment from your backend."
 ---
@@ -193,6 +193,8 @@ const paid = current.payment_status === "paid" && current.amount_total === 2500;
   "tx_hash": "0x4b1c…"
 }
 ```
+
+`tx_hash` is `null` when the buyer paid by [bank transfer](/merchant/products-and-sessions#bank-transfers). Such a session can stay `open` for days, so keep the order while it is `open`.
 
 Anyone can open `success_url` with any session id, so do not fulfil on the redirect alone. The full check is in [Verify payments](/merchant/verify-payments).
 
