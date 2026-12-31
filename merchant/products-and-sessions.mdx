@@ -49,15 +49,17 @@ The pay page also offers a US dollar bank transfer when your account can take on
 
 It needs an active US dollar [virtual account](/developers/virtual-accounts) that delivers to your `RD` account and accepts money from third parties. The money arrives on `RD` ([Account keys](/developers/overview#account-keys)) and is not converted to USDC. A product or a session has no field to turn the option off.
 
-The buyer gets your account details and a `reference_code` to write on the transfer. HEVN matches the transfer to the session by that code. The session then has `payment_method` `bank_transfer`, its `tx_hash` is `null`, and it cannot go back to crypto.
+The buyer gets your account details and a `reference_code` to write on the transfer. HEVN matches the transfer to the session by that code. The session then has `payment_method` set to `bank_transfer`, its `tx_hash` is `null`, and it cannot go back to crypto.
 
-| Moment | `expires_at` | Session | `payment_intent.status` |
-| --- | --- | --- | --- |
-| The buyer chooses a bank transfer | 1 day from then. Replaces your value | `open`, `unpaid` | `requires_payment_method` |
-| The buyer reports it as sent | At least 7 days from then | `open`, `unpaid` | `requires_payment_method` |
-| HEVN sees the transfer | No longer closes the session | `open`, `unpaid` | `processing` |
-| The full amount arrives | n/a | `complete`, `paid` | `succeeded` |
-| The transfer is returned before it completes | At least 1 day from then | `open`, `unpaid` again, same `reference_code` | `requires_payment_method` |
+| Moment | `expires_at` | Session |
+| --- | --- | --- |
+| The buyer chooses a bank transfer | 1 day from then. Replaces your value | `open`, `unpaid` |
+| The buyer reports it as sent | At least 7 days from then | `open`, `unpaid` |
+| HEVN sees the transfer | No longer closes the session | `open`, `unpaid` |
+| The full amount arrives | n/a | `complete`, `paid` |
+| The transfer is returned before it completes | At least 1 day from then | `open`, `unpaid` again, same `reference_code` |
+
+`payment_intent.status` stays `requires_payment_method` until HEVN sees the transfer, then it is `processing`. The buyer's report does not change it.
 
 Keep the order while `status` is `open`. Release it on `checkout.session.expired`, and settle a `complete`, `unpaid` session with the buyer. A timer of 24 hours on your side can release an order that is paid later.
 
