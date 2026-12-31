@@ -367,7 +367,30 @@
           "Virtual accounts"
         ],
         "summary": "List bank account products",
+        "description": "**Access:** API key scope `user:read`; account permission `bank:read` (Owner, Admin, Operator, Accountant, Read-only).\n\nThe products this user can request. `accountId` names a sub account or an external account: only the receiving products that account can open are listed, and `thirdPartyPayin` is false where only the holder's own bank account may pay in. An unknown, archived or foreign account answers 404 `account_not_found`; an external account answers 403 `external_accounts_unavailable` unless the `external_accounts` feature is active.",
         "operationId": "list_requestable_bank_products_api_v1_banks_products_get",
+        "parameters": [
+          {
+            "name": "accountId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Accountid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/HevnAccount"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -375,6 +398,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RequestableRailProductsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed: `error.details.fields` lists the invalid inputs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformValidationErrorResponse"
                 }
               }
             }
@@ -421,13 +454,7 @@
             "accountant",
             "readonly"
           ]
-        },
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/HevnAccount"
-          }
-        ],
-        "description": "**Access:** API key scope `user:read`; account permission `bank:read` (Owner, Admin, Operator, Accountant, Read-only)."
+        }
       }
     },
     "/api/v1/banks/requests": {
@@ -3959,7 +3986,7 @@
           "Payouts"
         ],
         "summary": "Create a payout quote",
-        "description": "**Access:** API key scope `user:write`; account permission `payment:quote` (Owner, Admin, Operator, Accountant).\n\nGet quote for payout to contact. Auto-detects payment channel (IBAN/onchain/internal). `sourceAccount` names what pays: a HEVN balance account, the id of a sub account (the token it holds, USDC or RD; balance-funded only; funded and co-signed like the main wallet), or the id of an external account on an EVM network (USDC, balance-funded only). The account owner, an admin, an operator or an accountant gets the quote (an operator never from a sub account); it moves no money. Submitting it is the owner's, an admin's or an operator's from the main balance or a sub account, and also an accountant's from an external account, because the money moves only when that account sends the transfer itself. `invoiceId` with `invoiceMethod` (and the `contactId` capabilities returned) quotes an invoice's bank method for the invoice amount; the payer's contact is found or created, which takes the right to pay from the source account.",
+        "description": "**Access:** API key scope `user:write`; account permission `payment:quote` (Owner, Admin, Operator, Accountant).\n\nGet quote for payout to contact. Auto-detects payment channel (IBAN/onchain/internal). `sourceAccount` names what pays: a HEVN balance account, the id of a sub account (the token it holds, USDC or RD; balance-funded only; funded and co-signed like the main wallet), or the id of an external account on an EVM network (USDC, balance-funded only). A multisig or contract wallet is refused with `409 source_account_unsupported` over a bank whose provider needs one exact transfer from one sender; `503 source_account_unverified` when its network cannot be read: try again. The account owner, an admin, an operator or an accountant gets the quote (an operator never from a sub account); it moves no money. Submitting it is the owner's, an admin's or an operator's from the main balance or a sub account, and also an accountant's from an external account, because the money moves only when that account sends the transfer itself. `invoiceId` with `invoiceMethod` (and the `contactId` capabilities returned) quotes an invoice's bank method for the invoice amount; the payer's contact is found or created, which takes the right to pay from the source account.",
         "operationId": "get_payout_quote_api_v1_payouts_quote_post",
         "parameters": [
           {
@@ -4084,7 +4111,7 @@
           "Payouts"
         ],
         "summary": "Submit a payout quote",
-        "description": "**Access:** API key scope `user:write`; account permission `payment:write` (Owner, Admin, Operator).\n\nActivate a payout quote and create pending records. Answers with what the client has to do: a deposit address to fund, a transaction to broadcast, or — when the returned `executionContract` says `requiresExecution` — typed data the account co-signs through `/signing/submit` (a `quote_signature` intent), where nothing is placed until then. A payout from a sub account answers the same `executionContract` and is co-signed with the same transfer intent; the prepared operation is sent from the sub account address. A payout from an external account also answers `walletFunding`: the exact transfer that account sends itself (token, amount, deposit address, expiry); repeating the call answers the same booking and the same instruction until that transfer is seen, and `409 already_funded` after it. An email payout binds its recipient here: the recipient's recorded Base smart wallet, or, for an email with no HEVN wallet yet, one created now (only when the balance covers the payout; at most 120 per account per hour).",
+        "description": "**Access:** API key scope `user:write`; account permission `payment:write` (Owner, Admin, Operator).\n\nActivate a payout quote and create pending records. Answers with what the client has to do: a deposit address to fund, a transaction to broadcast, or — when the returned `executionContract` says `requiresExecution` — typed data the account co-signs through `/signing/submit` (a `quote_signature` intent), where nothing is placed until then. A payout from a sub account answers the same `executionContract` and is co-signed with the same transfer intent; the prepared operation is sent from the sub account address. A payout from an external account also answers `walletFunding`: the exact transfer that account sends itself (token, amount, deposit address, expiry); repeating the call answers the same booking and the same instruction until the provider reports the deposit, and `409 already_funded` after it. An email payout binds its recipient here: the recipient's recorded Base smart wallet, or, for an email with no HEVN wallet yet, one created now (only when the balance covers the payout; at most 120 per account per hour).",
         "operationId": "submit_payout_quote_api_v1_payouts_quote_submit_post",
         "parameters": [
           {
@@ -4188,7 +4215,7 @@
           "Payouts"
         ],
         "summary": "Cancel an externally funded payout",
-        "description": "**Access:** API key scope `user:write`; account permission `payment:write` (Owner, Admin, Operator).\n\nStops asking for the funding transfer of a bank payout: the payout reads `cancelled`. The provider booking cannot be cancelled (the provider offers no cancel), so the deposit address stays open until `expiresAt`: the exact transfer from the authorized sender before then still funds and pays out the payout, and ops are alerted. The last hour of the chain is checked first: a matching transfer already mined is claimed under the row lock and the answer is `409 already_funded`, as it is once the transfer was seen; `409 funding_closed` after the window closed or once the provider failed the booking. Cancelling twice answers the cancelled funding without another chain check. The account owner or any seat that operates the account (accountant, operator, admin); rate-limited per account.",
+        "description": "**Access:** API key scope `user:write`; account permission `payment:write` (Owner, Admin, Operator).\n\nStops asking for the funding transfer of a bank payout: the payout reads `cancelled`. The provider booking cannot be cancelled (the provider offers no cancel), so the deposit address stays open until `expiresAt`: if the provider later reports the deposit before then, the payout is reopened and paid out. HEVN does not read the chain: the answer is `409 already_funded` once the provider reported the deposit (progress or the funding tx hash), `409 funding_closed` after the window closed, once the provider failed the booking, or when its provider no longer takes external-account funding. Cancelling twice answers the cancelled funding. The account owner or any seat that operates the account (accountant, operator, admin); rate-limited per account.",
         "operationId": "cancel_payout_funding_api_v1_payouts_quote__quote_id__cancel_post",
         "parameters": [
           {
@@ -4274,7 +4301,7 @@
           "Payouts"
         ],
         "summary": "Get the funding of an externally funded payout",
-        "description": "**Access:** API key scope `user:read`; account permission `payment:read` (Owner, Admin, Operator, Accountant, Read-only).\n\nThe send instruction of a submitted payout paid from an external account and where its funding stands: `awaiting` until the exact transfer is seen, then `funded` with `fundedTxHash`; `cancelled` after `POST /payouts/quote/{quote_id}/cancel`, `expired` once the window closed without a match or the provider failed the booking before any funding. Bank payouts and crypto payouts (a cross-chain route or a direct transfer on the account's network) answer the same shape; a crypto payout has no cancel (404). Every seat of the account can read it, read-only seats included. 404 for a quote of another account or a payout that is not paid from an external account.",
+        "description": "**Access:** API key scope `user:read`; account permission `payment:read` (Owner, Admin, Operator, Accountant, Read-only).\n\nThe send instruction of a submitted payout paid from an external account and where its funding stands: `awaiting` until the provider reports the deposit, then `funded` with `fundedTxHash` (null for Due: its state comes from the transfer status alone); `cancelled` after `POST /payouts/quote/{quote_id}/cancel`, `expired` once the window closed without a reported deposit (a Due payout past `expiresAt` stays `awaiting` until Due closes the transfer unpaid, or still has no money a day after its own deadline: do not send, and do not pay again before it reads `expired`), the provider failed the booking before any funding (a Due payout that failed or was refunded reads `funded`: Due had the money), or the booking's provider no longer takes funding from an external account (a booking made before that change; do not send to it). Bank payouts and crypto payouts (a 1Click / Relay route) answer the same shape; a crypto payout has no cancel (404). Every seat of the account can read it, read-only seats included. 404 for a quote of another account or a payout that is not paid from an external account.",
         "operationId": "read_payout_funding_api_v1_payouts_quote__quote_id__funding_get",
         "parameters": [
           {
@@ -4362,7 +4389,7 @@
           "Payouts"
         ],
         "summary": "Download a payout payment instruction",
-        "description": "**Access:** API key scope `user:read`; account permission `payment:read` (Owner, Admin, Operator, Accountant, Read-only).\n\nA PDF confirming that the exact USDC transfer from the external account to the deposit address, before the deadline, is paid out to the beneficiary bank details it lists. Available in every funding state; the document prints the state. Same access rules as the funding read.",
+        "description": "**Access:** API key scope `user:read`; account permission `payment:read` (Owner, Admin, Operator, Accountant, Read-only).\n\nA PDF confirming that the exact USDC transfer from the external account to the deposit address, before the deadline, is paid out to the beneficiary bank details it lists. Available in every funding state; the document prints the state, and a funded, expired, cancelled or withdrawn instruction carries a do-not-send notice instead of the terms. Same access rules as the funding read.",
         "operationId": "download_payout_funding_confirmation_api_v1_payouts_quote__quote_id__funding_confirmation_get",
         "parameters": [
           {
@@ -6084,7 +6111,7 @@
           "Transactions"
         ],
         "summary": "Export transactions",
-        "description": "**Access:** API key scope `user:read`; account permission `transaction:export` (Owner, Admin, Operator, Accountant, Read-only).\n\nExport transactions as CSV or XLSX file.",
+        "description": "**Access:** API key scope `user:read`; account permission `transaction:export` (Owner, Admin, Operator, Accountant, Read-only).\n\nExport transactions as CSV, XLSX or PDF file. Without a scope, bankAccountId and cardId together export the rows of the chosen banks and of the chosen cards; every other filter narrows them.",
         "operationId": "export_transactions_api_v1_transactions_export_get",
         "parameters": [
           {
@@ -8373,7 +8400,8 @@
           "partner:read",
           "partner:write",
           "checkout:read",
-          "checkout:write"
+          "checkout:write",
+          "esign:sign"
         ],
         "title": "AccountScope"
       },
@@ -8507,6 +8535,29 @@
           "kind"
         ],
         "title": "AgenticAccountCreateRequest"
+      },
+      "AiDailyLimit": {
+        "properties": {
+          "leftPercent": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Leftpercent",
+            "description": "How much of the daily limit is left. 0 means it is used up until `resetsAt`."
+          },
+          "resetsAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Resetsat",
+            "description": "When the full limit is available again."
+          }
+        },
+        "type": "object",
+        "required": [
+          "leftPercent",
+          "resetsAt"
+        ],
+        "title": "AiDailyLimit"
       },
       "AlignSettlementPayload": {
         "properties": {
@@ -8698,6 +8749,7 @@
               "ukfps",
               "npp",
               "nip",
+              "sic",
               "bdt_local",
               "bdt_ewallet",
               "bob_local",
@@ -9393,6 +9445,13 @@
         ],
         "title": "BankFeatures"
       },
+      "BankOpeningRefusal": {
+        "type": "string",
+        "enum": [
+          "sanctioned_country"
+        ],
+        "title": "BankOpeningRefusal"
+      },
       "BankRail": {
         "type": "string",
         "enum": [
@@ -9441,6 +9500,23 @@
           "swift-sek-usdc-sigma",
           "swift-sgd-usdc-sigma",
           "swift-zar-usdc-sigma",
+          "swift-eur-rd-sigma",
+          "swift-gbp-rd-sigma",
+          "swift-cad-rd-sigma",
+          "swift-aud-rd-sigma",
+          "swift-chf-rd-sigma",
+          "swift-czk-rd-sigma",
+          "swift-dkk-rd-sigma",
+          "swift-hkd-rd-sigma",
+          "swift-huf-rd-sigma",
+          "swift-jpy-rd-sigma",
+          "swift-mxn-rd-sigma",
+          "swift-nok-rd-sigma",
+          "swift-nzd-rd-sigma",
+          "swift-pln-rd-sigma",
+          "swift-sek-rd-sigma",
+          "swift-sgd-rd-sigma",
+          "swift-zar-rd-sigma",
           "fedwire-usd-usd-omega",
           "swift-usd-usd-omega",
           "sepa-eur-eur-omega",
@@ -9468,13 +9544,17 @@
           "nip-ngn-eurc-kappa",
           "breb-cop-usdc-kappa",
           "breb-cop-eurc-kappa",
+          "sic-chf-usdc-kappa",
+          "sic-chf-eurc-kappa",
           "instapay-payout-php-usdc-kappa",
           "instapay-payout-php-eurc-kappa",
           "pesonet-payout-php-usdc-kappa",
           "pesonet-payout-php-eurc-kappa",
           "ach-usd-usdc-lambda",
           "fedwire-usd-usdc-lambda",
-          "swift-usd-usdc-lambda"
+          "swift-usd-usdc-lambda",
+          "cnbank-payout-usd-usdc-psi",
+          "hkbank-payout-usd-usdc-psi"
         ],
         "title": "BankRail"
       },
@@ -9634,6 +9714,17 @@
             "title": "Blockers",
             "description": "What still stands between a requested account and its receiving details."
           },
+          "openingRefusal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BankOpeningRefusal"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why this account cannot be opened. The user cannot resolve it, and a new request is refused with the same code."
+          },
           "product": {
             "$ref": "#/components/schemas/RailProduct",
             "readOnly": true
@@ -9658,9 +9749,40 @@
           "accountId",
           "createdAt",
           "blockers",
+          "openingRefusal",
           "product"
         ],
         "title": "BankResponse"
+      },
+      "BankValidationLookups": {
+        "properties": {
+          "iban": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IbanLookup"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bic": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BicLookup"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "iban",
+          "bic"
+        ],
+        "title": "BankValidationLookups"
       },
       "BankValidationRequest": {
         "properties": {
@@ -9745,6 +9867,17 @@
             ],
             "title": "Accountholdername",
             "description": "Beneficiary name the contact will carry. Checked against the 22-character NACHA receiver-name limit on ach; ignored on every other rail."
+          },
+          "address": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UserAddress-Input"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Recipient's postal address the contact will carry; only checked for what saving needs."
           }
         },
         "type": "object",
@@ -9774,9 +9907,15 @@
             "title": "Warnings"
           },
           "lookups": {
-            "additionalProperties": true,
-            "type": "object",
-            "title": "Lookups"
+            "$ref": "#/components/schemas/BankValidationLookups"
+          },
+          "missingForSave": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missingforsave",
+            "description": "Fields saving this bank contact still needs, as contact-create input keys such as account.bankName or address.streetAddress; ok covers the bank details only."
           }
         },
         "type": "object",
@@ -9784,7 +9923,8 @@
           "ok",
           "errors",
           "warnings",
-          "lookups"
+          "lookups",
+          "missingForSave"
         ],
         "title": "BankValidationResponse"
       },
@@ -9829,6 +9969,88 @@
           "closedBanks"
         ],
         "title": "BanksListResponse"
+      },
+      "BicLookup": {
+        "properties": {
+          "bic": {
+            "type": "string",
+            "title": "Bic",
+            "description": "BIC without spaces, upper case."
+          },
+          "country": {
+            "type": "string",
+            "title": "Country",
+            "description": "Country code in the BIC."
+          },
+          "bankName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bankname",
+            "description": "Institution name from the BIC directory, when listed."
+          },
+          "test": {
+            "type": "boolean",
+            "title": "Test",
+            "description": "True for a test BIC (location code ending in 0)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "bic",
+          "country",
+          "bankName",
+          "test"
+        ],
+        "title": "BicLookup"
+      },
+      "CctpSettlementPayload": {
+        "properties": {
+          "burnAmount": {
+            "type": "string",
+            "title": "Burnamount"
+          },
+          "maxFee": {
+            "type": "string",
+            "title": "Maxfee"
+          },
+          "recipient": {
+            "type": "string",
+            "title": "Recipient"
+          },
+          "token": {
+            "type": "string",
+            "title": "Token"
+          },
+          "chainId": {
+            "type": "integer",
+            "title": "Chainid"
+          },
+          "destinationDomain": {
+            "type": "integer",
+            "title": "Destinationdomain"
+          },
+          "finalityThreshold": {
+            "type": "integer",
+            "title": "Finalitythreshold"
+          }
+        },
+        "type": "object",
+        "required": [
+          "burnAmount",
+          "maxFee",
+          "recipient",
+          "token",
+          "chainId",
+          "destinationDomain",
+          "finalityThreshold"
+        ],
+        "title": "CctpSettlementPayload"
       },
       "ChainCatalogResponse": {
         "properties": {
@@ -10003,6 +10225,20 @@
           "tokens"
         ],
         "title": "ChainConfigResponse"
+      },
+      "ChainedLegPayload": {
+        "properties": {
+          "chained": {
+            "type": "boolean",
+            "const": true,
+            "title": "Chained"
+          }
+        },
+        "type": "object",
+        "required": [
+          "chained"
+        ],
+        "title": "ChainedLegPayload"
       },
       "CheckoutProductKind": {
         "type": "string",
@@ -11964,7 +12200,8 @@
           "email": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "format": "email"
               },
               {
                 "type": "null"
@@ -12047,6 +12284,7 @@
                     "rtp": "#/components/schemas/BankAccountInput",
                     "sar_local": "#/components/schemas/BankAccountInput",
                     "sepa": "#/components/schemas/BankAccountInput",
+                    "sic": "#/components/schemas/BankAccountInput",
                     "sle_local": "#/components/schemas/BankAccountInput",
                     "spei": "#/components/schemas/BankAccountInput",
                     "swift": "#/components/schemas/BankAccountInput",
@@ -12323,7 +12561,67 @@
       "ContactPaymentAccount": {
         "properties": {
           "method": {
-            "$ref": "#/components/schemas/FiatPaymentType",
+            "type": "string",
+            "enum": [
+              "sepa",
+              "swift",
+              "ach",
+              "uaefts",
+              "fedwire",
+              "rtp",
+              "fednow",
+              "pix",
+              "spei",
+              "pse",
+              "breb",
+              "transfers_3_0",
+              "ukfps",
+              "npp",
+              "nip",
+              "sic",
+              "bdt_local",
+              "bdt_ewallet",
+              "bob_local",
+              "brl_local",
+              "cad_eft",
+              "clp_local",
+              "cny_alipay",
+              "cny_wechatpay",
+              "cop_local",
+              "crc_local",
+              "dkk_local",
+              "dop_local",
+              "dop_ewallet",
+              "egp_local",
+              "gtq_local",
+              "gtq_ewallet",
+              "hkd_fps",
+              "hnl_local",
+              "idr_local",
+              "idr_ewallet",
+              "ils_local",
+              "inr_local",
+              "inr_upi",
+              "jmd_local",
+              "jpy_local",
+              "krw_local",
+              "myr_local",
+              "nok_local",
+              "php_local",
+              "php_ewallet",
+              "pkr_raast",
+              "pkr_ewallet",
+              "pln_local",
+              "sar_local",
+              "sle_local",
+              "thb_local",
+              "try_fast",
+              "tzs_local",
+              "ugx_local",
+              "vnd_local",
+              "xof_local",
+              "zmw_local"
+            ],
             "description": "Local payment method used to reach this contact."
           },
           "currency": {
@@ -13339,6 +13637,7 @@
           },
           "contractorEmail": {
             "type": "string",
+            "format": "email",
             "title": "Contractoremail"
           },
           "contractorDisplayName": {
@@ -13382,6 +13681,7 @@
           },
           "clientEmail": {
             "type": "string",
+            "format": "email",
             "title": "Clientemail"
           },
           "clientDisplayName": {
@@ -13451,7 +13751,7 @@
             },
             "type": "array",
             "title": "Paymentmethods",
-            "description": "Outgoing invoice payment selectors: {type:'rail',railId:<bankId UUID from bank_accounts_get_details>}, {type:'hevn'} for contractor email, {type:'onchain'} for crypto into the contractor's existing Base smart wallet in any invoice currency (the payer pays the invoice's market value, it settles as USDC), or {type:'self_contact',contactId:<contractor-owned self contact UUID>}. Creation verifies selected records and snapshots payment details; preview checks input only."
+            "description": "Outgoing invoice payment selectors: {type:'rail',railId:<bankId UUID from bank_accounts_get_details>}, {type:'hevn'} for contractor email, {type:'onchain'} for crypto into the contractor's existing Base smart wallet in any invoice currency (the payer pays the invoice's market value, it settles as USDC), or {type:'self_contact',contactId:<contractor-owned self contact UUID>} for the contractor's own bank account or crypto address saved with isExternal false. Creation verifies selected records and snapshots payment details; preview checks input only."
           }
         },
         "additionalProperties": false,
@@ -13472,6 +13772,7 @@
           "dakota",
           "cowswap",
           "aerodrome",
+          "circle",
           "card_deposit",
           "card_withdraw",
           "internal",
@@ -13496,6 +13797,10 @@
           "HKD",
           "BRL",
           "MXN",
+          "INR",
+          "PHP",
+          "TRY",
+          "PLN",
           "USDC",
           "USDT",
           "DAI",
@@ -13628,6 +13933,17 @@
               }
             ],
             "title": "Sourcenetworkid"
+          },
+          "nextQuoteId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nextquoteid"
           }
         },
         "type": "object",
@@ -13640,7 +13956,8 @@
           "developerFeeBps",
           "destinationNetworkId",
           "payeeAddress",
-          "sourceNetworkId"
+          "sourceNetworkId",
+          "nextQuoteId"
         ],
         "title": "DakotaSwapSettlementPayload",
         "description": "Canonical Dakota route terms persisted before provider activation."
@@ -13996,6 +14313,9 @@
           "drivers_license_back",
           "residence_permit_front",
           "residence_permit_back",
+          "signature_file",
+          "signed_document",
+          "signing_certificate",
           "other"
         ],
         "title": "DocumentType"
@@ -16483,6 +16803,9 @@
                 "$ref": "#/components/schemas/AerodromeSettlementPayload"
               },
               {
+                "$ref": "#/components/schemas/CctpSettlementPayload"
+              },
+              {
                 "$ref": "#/components/schemas/CowSwapSettlementPayload"
               },
               {
@@ -16490,6 +16813,9 @@
               },
               {
                 "$ref": "#/components/schemas/DakotaSwapSettlementPayload"
+              },
+              {
+                "$ref": "#/components/schemas/ChainedLegPayload"
               },
               {
                 "type": "string"
@@ -16669,6 +16995,7 @@
           "fedwire",
           "rtp",
           "fednow",
+          "instant_payment",
           "pix",
           "spei",
           "pse",
@@ -16677,6 +17004,7 @@
           "ukfps",
           "npp",
           "nip",
+          "sic",
           "bdt_local",
           "bdt_ewallet",
           "bob_local",
@@ -16860,6 +17188,7 @@
           "processing",
           "rfi",
           "completed",
+          "held",
           "failed",
           "refunded",
           "canceled"
@@ -16900,7 +17229,7 @@
               }
             ],
             "title": "Verificationbonususd",
-            "description": "More free credit, in US dollars, that identity verification would add. Null when none."
+            "description": "More free credit, in US dollars, that verification would add: identity verification (KYC) for a personal account, company verification (KYB) for a business. Null when none."
           }
         },
         "type": "object",
@@ -16968,6 +17297,14 @@
         ],
         "title": "FundingStatus"
       },
+      "GiftKind": {
+        "type": "string",
+        "enum": [
+          "ledger",
+          "fee_credit"
+        ],
+        "title": "GiftKind"
+      },
       "HighRiskActivity": {
         "type": "string",
         "enum": [
@@ -17005,6 +17342,91 @@
           "rejected"
         ],
         "title": "IBANStatus"
+      },
+      "IbanLookup": {
+        "properties": {
+          "country": {
+            "type": "string",
+            "title": "Country",
+            "description": "IBAN country code."
+          },
+          "bankCode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bankcode",
+            "description": "Bank identifier taken from the IBAN."
+          },
+          "branchCode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Branchcode",
+            "description": "Branch identifier taken from the IBAN, where the country has one."
+          },
+          "bankName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bankname",
+            "description": "Bank name from the national bank directory, when listed."
+          },
+          "branchName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Branchname",
+            "description": "Branch name from the national bank directory, when listed."
+          },
+          "bic": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bic",
+            "description": "BIC the national bank directory gives for the bank code."
+          },
+          "sepa": {
+            "type": "boolean",
+            "title": "Sepa",
+            "description": "Whether the IBAN country is in the SEPA scheme."
+          }
+        },
+        "type": "object",
+        "required": [
+          "country",
+          "bankCode",
+          "branchCode",
+          "bankName",
+          "branchName",
+          "bic",
+          "sepa"
+        ],
+        "title": "IbanLookup"
       },
       "IntermediaryBank-Input": {
         "properties": {
@@ -17253,6 +17675,39 @@
         ],
         "title": "InvoiceDocumentInfo"
       },
+      "InvoiceExternalLink": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "title": "Provider",
+            "description": "The accounting system the bill was imported from, e.g. `xero`."
+          },
+          "url": {
+            "type": "string",
+            "title": "Url",
+            "description": "Where the bill opens in that accounting system."
+          },
+          "number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Number",
+            "description": "The supplier's own number of the bill in that accounting system, e.g. `NC-7742`. Use it as the payment reference when paying the bill; null when the bill has none."
+          }
+        },
+        "type": "object",
+        "required": [
+          "provider",
+          "url",
+          "number"
+        ],
+        "title": "InvoiceExternalLink"
+      },
       "InvoiceHevnPaymentMethod": {
         "properties": {
           "type": {
@@ -17305,7 +17760,7 @@
         "properties": {
           "kind": {
             "$ref": "#/components/schemas/InvoicePaidToKind",
-            "description": "Where the payment of this invoice went: the payee's bank account or their HEVN account."
+            "description": "Where the payment of this invoice went: the payee's bank account, their HEVN account, or a wallet of theirs listed on the invoice."
           },
           "method": {
             "anyOf": [
@@ -17317,7 +17772,7 @@
               }
             ],
             "title": "Method",
-            "description": "Index into paymentMethods of the bank method that was paid; null for HEVN or when it is no longer listed."
+            "description": "Index into paymentMethods of the bank method or wallet that was paid; null for HEVN or when it is no longer listed."
           },
           "bankMethod": {
             "anyOf": [
@@ -17341,7 +17796,7 @@
               }
             ],
             "title": "Accounttail",
-            "description": "Last four characters of the paid bank account."
+            "description": "Last four characters of the paid bank account or wallet address."
           }
         },
         "type": "object",
@@ -17357,7 +17812,8 @@
         "type": "string",
         "enum": [
           "bank",
-          "hevn"
+          "hevn",
+          "wallet"
         ],
         "title": "InvoicePaidToKind"
       },
@@ -17448,6 +17904,31 @@
               }
             ],
             "title": "Accountid"
+          },
+          "invoiceMethod": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invoicemethod",
+            "description": "With walletAddress: the request pays the invoice to its wallet at this index of paymentMethods, one of the invoice's hevnPayableWallets. Omitted, it pays the issuer's HEVN account."
+          },
+          "walletAddress": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Walletaddress",
+            "description": "Address of that wallet as the filer saw it; the request pays it only while the invoice lists it."
           }
         },
         "type": "object",
@@ -17724,10 +18205,18 @@
             "type": "array",
             "title": "Paymentmethods"
           },
+          "hevnPayableWallets": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Hevnpayablewallets",
+            "description": "Indexes into paymentMethods of the issuer's wallets a HEVN account pays directly from its balance (USDC on Base): an invoice payment intent with invoiceMethod set to one of them."
+          },
           "unavailablePaymentMethods": {
             "type": "integer",
             "title": "Unavailablepaymentmethods",
-            "description": "Bank details of the issuer that closed since the invoice was issued; the payer has to ask the issuer.",
+            "description": "Payment details of the issuer that stopped taking payments since the invoice was issued.",
             "default": 0
           },
           "status": {
@@ -17851,6 +18340,23 @@
             ],
             "description": "The payer's bank transfer for this invoice; set for the paying account only."
           },
+          "recordedBill": {
+            "type": "boolean",
+            "title": "Recordedbill",
+            "description": "A bill the payer recorded (uploaded, parsed or imported): it can be paid to a saved bank recipient with invoiceId + contactId on the payout quote.",
+            "default": false
+          },
+          "external": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InvoiceExternalLink"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The accounting system this bill was imported from; set for the paying account only."
+          },
           "paidTo": {
             "anyOf": [
               {
@@ -17880,6 +18386,7 @@
           "dueDate",
           "items",
           "paymentMethods",
+          "hevnPayableWallets",
           "unavailablePaymentMethods",
           "status",
           "statusComment",
@@ -17894,6 +18401,8 @@
           "counterpartyName",
           "periodLabel",
           "bankPayment",
+          "recordedBill",
+          "external",
           "paidTo"
         ],
         "title": "InvoiceResponse"
@@ -17904,7 +18413,7 @@
             "type": "string",
             "const": "self_contact",
             "title": "Type",
-            "description": "self_contact: pay to the issuer's own saved recipient, given by contactId."
+            "description": "self_contact: pay to the issuer's own saved bank or wallet, by contactId."
           },
           "contactId": {
             "type": "string",
@@ -19689,7 +20198,9 @@
           "amount": {
             "anyOf": [
               {
-                "type": "number"
+                "type": "number",
+                "exclusiveMaximum": 1000000000000000.0,
+                "exclusiveMinimum": 0.0
               },
               {
                 "type": "null"
@@ -19700,7 +20211,9 @@
           "amountTo": {
             "anyOf": [
               {
-                "type": "number"
+                "type": "number",
+                "exclusiveMaximum": 1000000000000000.0,
+                "exclusiveMinimum": 0.0
               },
               {
                 "type": "null"
@@ -20061,8 +20574,145 @@
         ],
         "title": "PayinSubmitRequest"
       },
+      "PayoutFeeKind": {
+        "type": "string",
+        "enum": [
+          "fx",
+          "off_ramp",
+          "bank_transfer",
+          "hevn"
+        ],
+        "title": "PayoutFeeKind"
+      },
+      "PayoutFeeLine": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/PayoutFeeKind"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount",
+            "description": "In the quote's `feeCurrency`.",
+            "example": "500.00"
+          },
+          "feeBps": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feebps",
+            "description": "Null for a fixed fee."
+          },
+          "bankName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bankname",
+            "description": "The bank that converts the currency, when it is not the bank account the payout is sent from."
+          },
+          "estimated": {
+            "type": "boolean",
+            "title": "Estimated",
+            "description": "True when the bank does not state this fee in its quote.",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "amount",
+          "feeBps",
+          "bankName",
+          "estimated"
+        ],
+        "title": "PayoutFeeLine"
+      },
       "PayoutFundingResponse": {
         "properties": {
+          "estimated": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated",
+            "description": "Bank payouts only. True when `toAmount` can still change: the bank converts the currency at a rate that is not held, or the money was sent after the rate expired. False when it is exact. Null when this is not a bank payout or it is not known."
+          },
+          "fromAmount": {
+            "anyOf": [
+              {
+                "type": "string",
+                "example": "500.00"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fromamount",
+            "description": "Bank payouts only: the amount that leaves the account, as booked."
+          },
+          "fromCurrency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fromcurrency",
+            "description": "Currency of `fromAmount`, named as on the quote."
+          },
+          "toAmount": {
+            "anyOf": [
+              {
+                "type": "string",
+                "example": "500.00"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Toamount",
+            "description": "Bank payouts only: the amount the recipient gets, as booked, or as delivered once the bank reported it."
+          },
+          "toCurrency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tocurrency",
+            "description": "Currency of `toAmount`."
+          },
+          "rateHeldUntil": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ratehelduntil",
+            "description": "Last moment to pay at the booked exchange rate. It stays the same after the payment or the deadline. Null when no rate is held. Not the end of the payment window: that is `expiresAt`."
+          },
           "quoteId": {
             "type": "string",
             "title": "Quoteid",
@@ -20076,18 +20726,18 @@
             "type": "string",
             "format": "date-time",
             "title": "Openedat",
-            "description": "When the payout was booked; the funding window starts here."
+            "description": "When the funding window starts: the booking, or a few minutes earlier for Due."
           },
           "expiresAt": {
             "type": "string",
             "format": "date-time",
             "title": "Expiresat",
-            "description": "A transfer mined after this moment does not fund the payout."
+            "description": "A transfer mined after this moment may not fund the payout. Never send twice."
           },
           "validForDays": {
             "type": "integer",
             "title": "Validfordays",
-            "description": "Length of the funding window in whole days."
+            "description": "Length of the funding window in whole days; 0 for a window shorter than a day. `expiresAt` is the deadline."
           },
           "fundedTxHash": {
             "anyOf": [
@@ -20099,7 +20749,7 @@
               }
             ],
             "title": "Fundedtxhash",
-            "description": "The transfer that funded the payout, once seen."
+            "description": "The transfer that funded the payout, once the provider reports it. Always null for Due: the state of the payout comes from the transfer status alone."
           },
           "source": {
             "$ref": "#/components/schemas/FundingSource",
@@ -20112,6 +20762,12 @@
         },
         "type": "object",
         "required": [
+          "estimated",
+          "fromAmount",
+          "fromCurrency",
+          "toAmount",
+          "toCurrency",
+          "rateHeldUntil",
           "quoteId",
           "status",
           "openedAt",
@@ -20281,12 +20937,14 @@
               }
             ],
             "title": "Proposalid",
-            "description": "Optional convenience source for omitted contactId, amount, and documentIds. It does not bind the resulting quote to the proposal; a request that names an invoice binds the quote to that invoice at the request's amount."
+            "description": "Optional convenience source for omitted contactId, amountTo (a request's amountOut: a bank recipient's currency, or the token of a wallet paid in another token or on another network) and documentIds. It does not bind the resulting quote to the proposal: paying it later must deliver the request's amountOut exactly. A request that pays an invoice by bank binds the quote to that invoice for the invoice amount. A request that pays an invoice to the payee's HEVN account is refused with 409: it is paid with an invoice payment intent naming this proposalId. A request is paid from the main account only, so a sub-account or external-account sourceAccount is refused with 409."
           },
           "amount": {
             "anyOf": [
               {
-                "type": "number"
+                "type": "number",
+                "exclusiveMaximum": 1000000000000000.0,
+                "exclusiveMinimum": 0.0
               },
               {
                 "type": "null"
@@ -20297,7 +20955,9 @@
           "amountTo": {
             "anyOf": [
               {
-                "type": "number"
+                "type": "number",
+                "exclusiveMaximum": 1000000000000000.0,
+                "exclusiveMinimum": 0.0
               },
               {
                 "type": "null"
@@ -20315,7 +20975,8 @@
                 "type": "null"
               }
             ],
-            "title": "Bankaccountid"
+            "title": "Bankaccountid",
+            "description": "The bank account the payout goes through. It must belong to sourceAccount, else 409 payout_bank_mismatch names its owner in details; a recipient capabilities option with several `sourceAccounts` is paid from any of them. A bank account that holds a USD or EUR balance of its own is paid with sourceAccount `USDC` and spends that balance."
           },
           "rail": {
             "anyOf": [
@@ -20363,6 +21024,7 @@
               "deposit"
             ],
             "title": "Fundingmode",
+            "description": "Only `balance`. `deposit` is refused with 400 funding_mode_unsupported.",
             "default": "balance"
           },
           "invoiceId": {
@@ -20376,7 +21038,7 @@
               }
             ],
             "title": "Invoiceid",
-            "description": "The invoice this bank payout pays, with no amount. With invoiceMethod it pays that bank method of the invoice: contactId is optional, the contact capabilities resolved for the method, refused with 409 invoice_method_changed when it no longer is. Without invoiceMethod it pays the invoice to the bank contact contactId the payer saved for it."
+            "description": "The invoice this bank payout pays, with no amount. With invoiceMethod it pays that bank method of the invoice: contactId is optional, the contact capabilities resolved for the method, refused with 409 invoice_method_changed when it no longer is. Without invoiceMethod it pays the invoice to the bank contact contactId the payer saved for it: that account must be one of the invoice's bank methods (else 409 invoice_contact_not_listed) unless the invoice is a recorded bill."
           },
           "invoiceMethod": {
             "anyOf": [
@@ -20390,6 +21052,18 @@
             ],
             "title": "Invoicemethod",
             "description": "Index of the bank method in the invoice's paymentMethods to pay to."
+          },
+          "fast": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fast",
+            "description": "Delivery speed of a USDC payout from the main account to a wallet on another network, when the recipient's capabilities list `speeds`. True: the best price among the fast routes. False: the standard route only, or 409 `standard_unavailable`. A quote for a stated speed may answer a `transaction` execution contract instead of a deposit address. Omitted: no speed is chosen."
           }
         },
         "type": "object",
@@ -20451,6 +21125,7 @@
           },
           "email": {
             "type": "string",
+            "format": "email",
             "title": "Email",
             "description": "Email used to resolve the existing contact account."
           }
@@ -20532,7 +21207,8 @@
           "email": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "format": "email"
               },
               {
                 "type": "null"
@@ -20943,8 +21619,7 @@
           },
           "userAuthorizationSignature": {
             "type": "string",
-            "maxLength": 2048,
-            "minLength": 1,
+            "pattern": "^[A-Za-z0-9+/=_-]{1,512}$",
             "title": "Userauthorizationsignature"
           },
           "signingPublicKey": {
@@ -20965,8 +21640,7 @@
             "anyOf": [
               {
                 "type": "string",
-                "maxLength": 2048,
-                "minLength": 1
+                "pattern": "^[A-Za-z0-9+/=_-]{1,512}$"
               },
               {
                 "type": "null"
@@ -21240,6 +21914,31 @@
               }
             ],
             "title": "Proposalid"
+          },
+          "invoiceMethod": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invoicemethod",
+            "description": "Index into the invoice's paymentMethods of the issuer's wallet to pay, as the payer reads them. Only a wallet in USDC on Base is paid this way; omitted, the invoice is paid to the issuer's HEVN account."
+          },
+          "walletAddress": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Walletaddress",
+            "description": "The address of that wallet as the payer saw it; required with invoiceMethod. The payment goes to this address only while the invoice lists it."
           }
         },
         "additionalProperties": false,
@@ -22186,6 +22885,12 @@
             "title": "Canapply",
             "default": false
           },
+          "canCancel": {
+            "type": "boolean",
+            "title": "Cancancel",
+            "description": "Whether the signed-in person may cancel it in HEVN now: the requester, the account itself and, for a payment, whoever may approve payments from the account, while it is pending or approved and not being paid",
+            "default": false
+          },
           "recipientName": {
             "anyOf": [
               {
@@ -22230,7 +22935,7 @@
               }
             ],
             "title": "Quoteamount",
-            "description": "Amount of the payment preview the request was filed from, when it was"
+            "description": "What the payment preview a request was bound to takes from the paying account, in quoteCurrency; only requests filed before previews were stored as amounts have one"
           },
           "quoteCurrency": {
             "anyOf": [
@@ -22241,7 +22946,21 @@
                 "type": "null"
               }
             ],
-            "title": "Quotecurrency"
+            "title": "Quotecurrency",
+            "description": "Balance the payment preview is paid from, such as USDC or EURC"
+          },
+          "transferAmount": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transferamount",
+            "description": "USDC the request names: exactly what a transfer to a wallet or email recipient sends, or, for an invoice, its USDC price when filed (the payment takes what the invoice costs then). Null for a bank transfer request, which names what the recipient gets (payload amountOut and amountOutCurrency) and takes whatever the quote costs at payment, and when it cannot be resolved"
           }
         },
         "type": "object",
@@ -22263,11 +22982,13 @@
           "vote",
           "canVote",
           "canApply",
+          "canCancel",
           "recipientName",
           "recipientEmail",
           "recipientInvoiceNumber",
           "quoteAmount",
-          "quoteCurrency"
+          "quoteCurrency",
+          "transferAmount"
         ],
         "title": "ProposalAccountResponse",
         "description": "One account proposal with its validated payload and complete vote history."
@@ -22937,6 +23658,17 @@
             "title": "Gaps",
             "default": []
           },
+          "reviewUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewurl"
+          },
           "mismatchCount": {
             "type": "integer",
             "title": "Mismatchcount",
@@ -22963,6 +23695,7 @@
           "rawStatuses",
           "answers",
           "gaps",
+          "reviewUrl",
           "mismatchCount"
         ],
         "title": "ProviderKybState",
@@ -23029,6 +23762,7 @@
           "ar",
           "au",
           "ng",
+          "ch",
           "ca",
           "dk",
           "no",
@@ -23061,6 +23795,7 @@
           "kr",
           "th",
           "vn",
+          "multicurrency",
           "card"
         ],
         "title": "RailProduct"
@@ -23220,6 +23955,7 @@
           "recipient_address_incomplete",
           "recipient_country_restricted",
           "recipient_holder_type_unsupported",
+          "recipient_first_party_only",
           "account_type_unsupported",
           "routing_unresolved",
           "no_active_bank",
@@ -23258,7 +23994,70 @@
                   {
                     "$ref": "#/components/schemas/BankAccountInput"
                   }
-                ]
+                ],
+                "discriminator": {
+                  "propertyName": "accountType",
+                  "mapping": {
+                    "ach": "#/components/schemas/BankAccountInput",
+                    "bdt_ewallet": "#/components/schemas/BankAccountInput",
+                    "bdt_local": "#/components/schemas/BankAccountInput",
+                    "bob_local": "#/components/schemas/BankAccountInput",
+                    "breb": "#/components/schemas/BankAccountInput",
+                    "brl_local": "#/components/schemas/BankAccountInput",
+                    "cad_eft": "#/components/schemas/BankAccountInput",
+                    "clp_local": "#/components/schemas/BankAccountInput",
+                    "cny_alipay": "#/components/schemas/BankAccountInput",
+                    "cny_wechatpay": "#/components/schemas/BankAccountInput",
+                    "cop_local": "#/components/schemas/BankAccountInput",
+                    "crc_local": "#/components/schemas/BankAccountInput",
+                    "dkk_local": "#/components/schemas/BankAccountInput",
+                    "dop_ewallet": "#/components/schemas/BankAccountInput",
+                    "dop_local": "#/components/schemas/BankAccountInput",
+                    "egp_local": "#/components/schemas/BankAccountInput",
+                    "fednow": "#/components/schemas/BankAccountInput",
+                    "fedwire": "#/components/schemas/BankAccountInput",
+                    "gtq_ewallet": "#/components/schemas/BankAccountInput",
+                    "gtq_local": "#/components/schemas/BankAccountInput",
+                    "hkd_fps": "#/components/schemas/BankAccountInput",
+                    "hnl_local": "#/components/schemas/BankAccountInput",
+                    "idr_ewallet": "#/components/schemas/BankAccountInput",
+                    "idr_local": "#/components/schemas/BankAccountInput",
+                    "ils_local": "#/components/schemas/BankAccountInput",
+                    "inr_local": "#/components/schemas/BankAccountInput",
+                    "inr_upi": "#/components/schemas/BankAccountInput",
+                    "jmd_local": "#/components/schemas/BankAccountInput",
+                    "jpy_local": "#/components/schemas/BankAccountInput",
+                    "krw_local": "#/components/schemas/BankAccountInput",
+                    "myr_local": "#/components/schemas/BankAccountInput",
+                    "nip": "#/components/schemas/BankAccountInput",
+                    "nok_local": "#/components/schemas/BankAccountInput",
+                    "npp": "#/components/schemas/BankAccountInput",
+                    "php_ewallet": "#/components/schemas/BankAccountInput",
+                    "php_local": "#/components/schemas/BankAccountInput",
+                    "pix": "#/components/schemas/BankAccountInput",
+                    "pkr_ewallet": "#/components/schemas/BankAccountInput",
+                    "pkr_raast": "#/components/schemas/BankAccountInput",
+                    "pln_local": "#/components/schemas/BankAccountInput",
+                    "pse": "#/components/schemas/BankAccountInput",
+                    "rtp": "#/components/schemas/BankAccountInput",
+                    "sar_local": "#/components/schemas/BankAccountInput",
+                    "sepa": "#/components/schemas/BankAccountInput",
+                    "sic": "#/components/schemas/BankAccountInput",
+                    "sle_local": "#/components/schemas/BankAccountInput",
+                    "spei": "#/components/schemas/BankAccountInput",
+                    "swift": "#/components/schemas/BankAccountInput",
+                    "thb_local": "#/components/schemas/BankAccountInput",
+                    "transfers_3_0": "#/components/schemas/BankAccountInput",
+                    "try_fast": "#/components/schemas/BankAccountInput",
+                    "tzs_local": "#/components/schemas/BankAccountInput",
+                    "uaefts": "#/components/schemas/BankAccountInput",
+                    "ugx_local": "#/components/schemas/BankAccountInput",
+                    "ukfps": "#/components/schemas/BankAccountInput",
+                    "vnd_local": "#/components/schemas/BankAccountInput",
+                    "xof_local": "#/components/schemas/BankAccountInput",
+                    "zmw_local": "#/components/schemas/BankAccountInput"
+                  }
+                }
               },
               {
                 "type": "null"
@@ -23345,7 +24144,7 @@
               }
             ],
             "title": "Sourceaccount",
-            "description": "The account the payout would leave from, named as in the payout quote: a HEVN balance account (`USDC`, `EURC`, `RD`) or the id of a sub or external account. The options are then that account's own banks, and the caller needs the quote's right to pay from it. Omitted: the main account's banks."
+            "description": "The account the payout would leave from, named as in the payout quote: a HEVN balance account (`USDC`, `EURC`, `RD`) or the id of a sub or external account. The options are then the banks that account can pay from, and the caller needs the quote's right to pay from it. `USDC` also lists the banks that hold a USD or EUR balance of their own. Omitted: every bank of the main account. Each option names the account that pays it in `sourceAccounts` and carries that account's fees. An option with several `sourceAccounts` can be paid from any of them. A `pooled` option is listed only when no bank account in the customer's own name reaches the recipient, from any HEVN account the money can be moved to."
           }
         },
         "type": "object",
@@ -23423,6 +24222,68 @@
         ],
         "title": "RecipientMemoRules"
       },
+      "RecipientPayoutAlternative": {
+        "properties": {
+          "bankAccountId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Bankaccountid"
+          },
+          "rail": {
+            "$ref": "#/components/schemas/BankRail"
+          },
+          "method": {
+            "type": "string",
+            "title": "Method"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "sourceAccount": {
+            "$ref": "#/components/schemas/BalanceAccount"
+          },
+          "feeBps": {
+            "type": "number",
+            "title": "Feebps"
+          },
+          "fixedFee": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fixedfee"
+          },
+          "rate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate",
+            "description": "Live provider rate, net of its FX markup: `currency` per one unit of `sourceAccount`. The recipient gets about `(amount * (1 - feeBps / 10000) - fixedFee) * rate`. Null when the provider gave no price."
+          }
+        },
+        "type": "object",
+        "required": [
+          "bankAccountId",
+          "rail",
+          "method",
+          "currency",
+          "sourceAccount",
+          "feeBps",
+          "fixedFee",
+          "rate"
+        ],
+        "title": "RecipientPayoutAlternative"
+      },
       "RecipientPayoutCapabilities": {
         "properties": {
           "recipient": {
@@ -23446,6 +24307,17 @@
             "type": "array",
             "title": "Blockers"
           },
+          "alternative": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RecipientPayoutAlternative"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Another way to pay the same recipient in the same currency from the user's own accounts, over a local rail instead of SWIFT. It needs the recipient's details for `method`, so it is an estimate to compare with and not an option to quote. Today only SEPA for a EUR SWIFT recipient; null otherwise, and null when `sourceAccount` names an account other than the main one."
+          },
           "contactId": {
             "anyOf": [
               {
@@ -23466,6 +24338,7 @@
           "available",
           "options",
           "blockers",
+          "alternative",
           "contactId"
         ],
         "title": "RecipientPayoutCapabilities"
@@ -23573,6 +24446,31 @@
             "title": "Feebps",
             "default": 0.0
           },
+          "providerFeeBps": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Providerfeebps",
+            "description": "The provider's own percentage on this route, charged on top of `feeBps`. It has no conversion fee in it. Null when the provider could not be asked: the fee of the route is then unknown.",
+            "default": 0.0
+          },
+          "fxBps": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fxbps",
+            "description": "The conversion fee inside the provider's rate, on top of `feeBps` and `providerFeeBps`. 0 when the paying account holds the payout currency, null when the provider does not say."
+          },
           "fixedFeeIsMinimum": {
             "type": "boolean",
             "title": "Fixedfeeisminimum",
@@ -23610,6 +24508,14 @@
             "type": "boolean",
             "title": "Live",
             "default": false
+          },
+          "speeds": {
+            "items": {
+              "$ref": "#/components/schemas/RecipientPayoutSpeed"
+            },
+            "type": "array",
+            "title": "Speeds",
+            "description": "The delivery speeds a payout quote takes in `fast`; empty when there is nothing to choose."
           }
         },
         "type": "object",
@@ -23627,6 +24533,8 @@
           "fixedFee",
           "limitsCurrency",
           "feeBps",
+          "providerFeeBps",
+          "fxBps",
           "fixedFeeIsMinimum",
           "amountToSupported",
           "sourceAccounts",
@@ -23634,9 +24542,59 @@
           "purpose",
           "documents",
           "blockers",
-          "live"
+          "live",
+          "speeds"
         ],
         "title": "RecipientPayoutOption"
+      },
+      "RecipientPayoutSpeed": {
+        "properties": {
+          "fast": {
+            "type": "boolean",
+            "title": "Fast"
+          },
+          "available": {
+            "type": "boolean",
+            "title": "Available"
+          },
+          "etaSeconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Etaseconds"
+          },
+          "feeAmount": {
+            "anyOf": [
+              {
+                "type": "string",
+                "example": "500.00"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feeamount",
+            "description": "An estimate for the requested `amount`; the quote states the price."
+          },
+          "feeCurrency": {
+            "type": "string",
+            "title": "Feecurrency"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fast",
+          "available",
+          "etaSeconds",
+          "feeAmount",
+          "feeCurrency"
+        ],
+        "title": "RecipientPayoutSpeed"
       },
       "RecipientPurposeRules": {
         "properties": {
@@ -23911,6 +24869,18 @@
             },
             "type": "array",
             "title": "Methods"
+          },
+          "thirdPartyPayin": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thirdpartypayin",
+            "description": "Set with `accountId` only. False where the offered account takes money only from the holder's own bank account, true where anyone may pay in."
           }
         },
         "type": "object",
@@ -23918,7 +24888,8 @@
           "id",
           "payin",
           "payout",
-          "methods"
+          "methods",
+          "thirdPartyPayin"
         ],
         "title": "RequestableRailProduct"
       },
@@ -25353,18 +26324,107 @@
                 "type": "null"
               }
             ]
+          },
+          "expiresAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expiresat",
+            "description": "When the next step of this payin (sending the deposit to the issued address or instructions) stops being accepted: funds sent after this moment are refused or lost. Omitted when nothing expires it."
           }
         },
         "type": "object",
         "required": [
           "status",
           "executionContract",
-          "paymentInstructions"
+          "paymentInstructions",
+          "expiresAt"
         ],
         "title": "SubmitPayinQuoteResponse"
       },
       "SubmitPayoutQuoteFundingResponse": {
         "properties": {
+          "estimated": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated",
+            "description": "Bank payouts only. True when `toAmount` can still change: the bank converts the currency at a rate that is not held, or the money was sent after the rate expired. False when it is exact. Null when this is not a bank payout or it is not known."
+          },
+          "fromAmount": {
+            "anyOf": [
+              {
+                "type": "string",
+                "example": "500.00"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fromamount",
+            "description": "Bank payouts only: the amount that leaves the account, as booked."
+          },
+          "fromCurrency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fromcurrency",
+            "description": "Currency of `fromAmount`, named as on the quote."
+          },
+          "toAmount": {
+            "anyOf": [
+              {
+                "type": "string",
+                "example": "500.00"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Toamount",
+            "description": "Bank payouts only: the amount the recipient gets, as booked, or as delivered once the bank reported it."
+          },
+          "toCurrency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tocurrency",
+            "description": "Currency of `toAmount`."
+          },
+          "rateHeldUntil": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ratehelduntil",
+            "description": "Last moment to pay at the booked exchange rate. It stays the same after the payment or the deadline. Null when no rate is held. Not the end of the payment window: that is `expiresAt`."
+          },
           "status": {
             "type": "string",
             "title": "Status"
@@ -25378,6 +26438,19 @@
                 "type": "null"
               }
             ]
+          },
+          "expiresAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expiresat",
+            "description": "When the next step of this quote (funding, co-signing or `/execute`) stops being accepted; for a quote that still owes a signature this is the quote window `/execute` checks. Omitted when nothing expires it."
           },
           "walletFunding": {
             "anyOf": [
@@ -25393,8 +26466,15 @@
         },
         "type": "object",
         "required": [
+          "estimated",
+          "fromAmount",
+          "fromCurrency",
+          "toAmount",
+          "toCurrency",
+          "rateHeldUntil",
           "status",
           "executionContract",
+          "expiresAt",
           "walletFunding"
         ],
         "title": "SubmitPayoutQuoteFundingResponse"
@@ -25458,6 +26538,81 @@
       },
       "SubmitPayoutQuoteResponse": {
         "properties": {
+          "estimated": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated",
+            "description": "Bank payouts only. True when `toAmount` can still change: the bank converts the currency at a rate that is not held, or the money was sent after the rate expired. False when it is exact. Null when this is not a bank payout or it is not known."
+          },
+          "fromAmount": {
+            "anyOf": [
+              {
+                "type": "string",
+                "example": "500.00"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fromamount",
+            "description": "Bank payouts only: the amount that leaves the account, as booked."
+          },
+          "fromCurrency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fromcurrency",
+            "description": "Currency of `fromAmount`, named as on the quote."
+          },
+          "toAmount": {
+            "anyOf": [
+              {
+                "type": "string",
+                "example": "500.00"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Toamount",
+            "description": "Bank payouts only: the amount the recipient gets, as booked, or as delivered once the bank reported it."
+          },
+          "toCurrency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tocurrency",
+            "description": "Currency of `toAmount`."
+          },
+          "rateHeldUntil": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ratehelduntil",
+            "description": "Last moment to pay at the booked exchange rate. It stays the same after the payment or the deadline. Null when no rate is held. Not the end of the payment window: that is `expiresAt`."
+          },
           "status": {
             "type": "string",
             "title": "Status"
@@ -25471,12 +26626,32 @@
                 "type": "null"
               }
             ]
+          },
+          "expiresAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expiresat",
+            "description": "When the next step of this quote (funding, co-signing or `/execute`) stops being accepted; for a quote that still owes a signature this is the quote window `/execute` checks. Omitted when nothing expires it."
           }
         },
         "type": "object",
         "required": [
+          "estimated",
+          "fromAmount",
+          "fromCurrency",
+          "toAmount",
+          "toCurrency",
+          "rateHeldUntil",
           "status",
-          "executionContract"
+          "executionContract",
+          "expiresAt"
         ],
         "title": "SubmitPayoutQuoteResponse"
       },
@@ -25751,6 +26926,7 @@
             "anyOf": [
               {
                 "type": "number",
+                "exclusiveMaximum": 1000000000000000.0,
                 "exclusiveMinimum": 0.0
               },
               {
@@ -25763,6 +26939,7 @@
             "anyOf": [
               {
                 "type": "number",
+                "exclusiveMaximum": 1000000000000000.0,
                 "exclusiveMinimum": 0.0
               },
               {
@@ -25837,6 +27014,17 @@
             ],
             "title": "Fromsymbol",
             "description": "Token of a `side_chain` source, e.g. `USDT` or `ETH`."
+          },
+          "paymentMethod": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FiatPaymentType"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Bank transfer method for a move that goes by bank transfer (between the two US accounts): `ach` or `fedwire`. Omitted: the default the quote answers (`ach` when available). Ignored by moves that do not go by bank transfer."
           }
         },
         "type": "object",
@@ -25916,6 +27104,19 @@
             ],
             "title": "Feebps"
           },
+          "giftCredit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "example": "500.00"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Giftcredit",
+            "description": "How much of the fee the gift pays, in `feeCurrency`. `feeAmount`, `feeBps` and `toAmount` are after it. Null without a gift."
+          },
           "rate": {
             "type": "number",
             "title": "Rate"
@@ -25959,6 +27160,25 @@
             ],
             "title": "Etahours"
           },
+          "paymentMethod": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FiatPaymentType"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Bank transfer method this quote is priced for, when the move goes by bank transfer."
+          },
+          "paymentMethods": {
+            "items": {
+              "$ref": "#/components/schemas/FiatPaymentType"
+            },
+            "type": "array",
+            "title": "Paymentmethods",
+            "description": "Bank transfer methods this move can use, in order of preference; re-quote with `paymentMethod` to switch. Empty when the move does not go by bank transfer."
+          },
           "allQuotes": {
             "items": {
               "$ref": "#/components/schemas/SwapQuoteOption"
@@ -25982,11 +27202,14 @@
           "flatFee",
           "feeCurrency",
           "feeBps",
+          "giftCredit",
           "rate",
           "expiresAt",
           "solver",
           "estimated",
           "etaHours",
+          "paymentMethod",
+          "paymentMethods",
           "allQuotes"
         ],
         "title": "SwapQuoteResponse"
@@ -26594,6 +27817,81 @@
       },
       "TransactionDetailResponse": {
         "properties": {
+          "estimated": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated",
+            "description": "Bank payouts only. True when `toAmount` can still change: the bank converts the currency at a rate that is not held, or the money was sent after the rate expired. False when it is exact. Null when this is not a bank payout or it is not known."
+          },
+          "fromAmount": {
+            "anyOf": [
+              {
+                "type": "string",
+                "example": "500.00"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fromamount",
+            "description": "Bank payouts only: the amount that leaves the account, as booked."
+          },
+          "fromCurrency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fromcurrency",
+            "description": "Currency of `fromAmount`, named as on the quote."
+          },
+          "toAmount": {
+            "anyOf": [
+              {
+                "type": "string",
+                "example": "500.00"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Toamount",
+            "description": "Bank payouts only: the amount the recipient gets, as booked, or as delivered once the bank reported it."
+          },
+          "toCurrency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tocurrency",
+            "description": "Currency of `toAmount`."
+          },
+          "rateHeldUntil": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ratehelduntil",
+            "description": "Last moment to pay at the booked exchange rate. It stays the same after the payment or the deadline. Null when no rate is held. Not the end of the payment window: that is `expiresAt`."
+          },
           "id": {
             "anyOf": [
               {
@@ -26679,6 +27977,19 @@
                 "type": "null"
               }
             ]
+          },
+          "giftCredit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "example": "500.00"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Giftcredit",
+            "description": "Bank payouts and moves between the USDC and US accounts only: how much of the fees the gift paid, in the currency of `fee`. `fee` is what was charged after it."
           },
           "walletFrom": {
             "anyOf": [
@@ -27062,10 +28373,40 @@
               }
             ],
             "description": "Set on a paid tool call (one row per completed call, the call price): `promo` = paid from the user's free credit, no money of the user moved, and summaries, statements and exports leave it out; `agentic_account` = paid from the Agentic Account and counted like any spend."
+          },
+          "fast": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fast",
+            "description": "The speed a USDC payout to a wallet on another network was sent with: true is Fast, false is Standard. Absent when the payout had no such choice or it is not known."
+          },
+          "etaSeconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Etaseconds",
+            "description": "Expected time from `time` to arrival at that speed. Absent when `fast` is absent."
           }
         },
         "type": "object",
         "required": [
+          "estimated",
+          "fromAmount",
+          "fromCurrency",
+          "toAmount",
+          "toCurrency",
+          "rateHeldUntil",
           "id",
           "onchainTransactionId",
           "fiatTransferId",
@@ -27155,7 +28496,7 @@
             "type": "string",
             "format": "date-time",
             "title": "Expiresat",
-            "description": "A transfer mined after this moment does not fund the payout."
+            "description": "A transfer mined after this moment may not fund the payout. Never send twice."
           }
         },
         "type": "object",
@@ -27485,6 +28826,7 @@
           "fedwire",
           "rtp",
           "fednow",
+          "instant_payment",
           "spei",
           "pse",
           "breb",
@@ -27492,6 +28834,7 @@
           "ukfps",
           "npp",
           "nip",
+          "sic",
           "bdt_local",
           "bdt_ewallet",
           "bob_local",
@@ -27775,6 +29118,31 @@
               }
             ],
             "title": "Invoiceid"
+          },
+          "invoiceMethod": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invoicemethod",
+            "description": "With invoiceId and walletAddress: pay the invoice to its wallet at this index of paymentMethods, one of the invoice's hevnPayableWallets. contactId may be omitted; when given it must be the payee's HEVN contact."
+          },
+          "walletAddress": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Walletaddress",
+            "description": "Address of the invoice wallet named by invoiceMethod, as the filer saw it. The request pays this address only while the invoice lists it; filing, approval and payment answer 409 when it no longer does."
           },
           "amount": {
             "anyOf": [
@@ -28071,6 +29439,29 @@
             ],
             "title": "Invoiceid"
           },
+          "invoiceMethod": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invoicemethod"
+          },
+          "walletAddress": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Walletaddress",
+            "description": "The invoice's wallet this request pays, in USDC on Base; null otherwise."
+          },
           "invoice": {
             "anyOf": [
               {
@@ -28124,6 +29515,18 @@
               }
             ],
             "title": "Amountoutcurrency"
+          },
+          "amountOutChain": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amountoutchain",
+            "description": "The network a wallet recipient gets amountOut on (amountOutCurrency is then their token), when they are paid in another token or on another network than USDC on Base; null otherwise."
           },
           "memo": {
             "anyOf": [
@@ -28213,11 +29616,14 @@
           "contactId",
           "quoteId",
           "invoiceId",
+          "invoiceMethod",
+          "walletAddress",
           "invoice",
           "transactionType",
           "amount",
           "amountOut",
           "amountOutCurrency",
+          "amountOutChain",
           "memo",
           "paymentReference",
           "documents",
@@ -28883,6 +30289,40 @@
             ],
             "title": "Feecurrency"
           },
+          "giftCredit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "example": "500.00"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Giftcredit",
+            "description": "How much of the fees the gift pays, in `feeCurrency`. `fees` are before the gift; `feeAmount`, `fixedFee`, `flatFee`, `fromAmount` and `toAmount` are after it. Null without a gift."
+          },
+          "fees": {
+            "items": {
+              "$ref": "#/components/schemas/PayoutFeeLine"
+            },
+            "type": "array",
+            "title": "Fees",
+            "description": "What this bank payout costs, line by line, in display order. Includes the currency conversion fee, which is inside `rate` and not in `feeAmount`."
+          },
+          "marketRate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "example": "500.00"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Marketrate",
+            "description": "`rate` before the bank's conversion fee. Null without a conversion or when it is not known."
+          },
           "paymentMethod": {
             "anyOf": [
               {
@@ -28892,6 +30332,18 @@
                 "type": "null"
               }
             ]
+          },
+          "instant": {
+            "type": "boolean",
+            "title": "Instant",
+            "description": "True when this bank payout is expected to arrive within seconds over an instant payment network. False means the normal timing of `paymentMethod`; the payout may still arrive sooner.",
+            "default": false
+          },
+          "estimated": {
+            "type": "boolean",
+            "title": "Estimated",
+            "description": "True when `toAmount` of this bank payout is an estimate: the bank sets the final amount when it converts the currency, after the payout is submitted.",
+            "default": false
           },
           "rate": {
             "anyOf": [
@@ -29008,6 +30460,30 @@
             ],
             "title": "Contactid",
             "description": "The payer's contact the invoice payout goes to."
+          },
+          "fast": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fast",
+            "description": "The speed this quote is for; null when none was requested."
+          },
+          "etaSeconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Etaseconds",
+            "description": "Expected time from sending to arrival; null when it is not known."
           }
         },
         "type": "object",
@@ -29028,7 +30504,12 @@
           "fixedFee",
           "flatFee",
           "feeCurrency",
+          "giftCredit",
+          "fees",
+          "marketRate",
           "paymentMethod",
+          "instant",
+          "estimated",
           "rate",
           "expiresAt",
           "depositToken",
@@ -29038,7 +30519,9 @@
           "destinationChainId",
           "invoiceId",
           "invoiceMethod",
-          "contactId"
+          "contactId",
+          "fast",
+          "etaSeconds"
         ],
         "title": "UniversalQuoteResponse"
       },
@@ -29065,7 +30548,7 @@
           "status": {
             "type": "string",
             "title": "Status",
-            "description": "`onchain`: `pending`, `incomplete`, `confirming`, `confirmed`, `failed`, `refunded`, `expired`; `confirmed` is final success. `iban`: `pending`, `pending_deposit`, `awaiting_funds`, `processing`, `rfi`, `completed`, `failed`, `refunded`, `canceled`; `completed` is final success, `rfi` waits for information the bank asked for."
+            "description": "`onchain`: `pending`, `incomplete`, `confirming`, `confirmed`, `failed`, `refunded`, `expired`; `confirmed` is final success. `iban`: `pending`, `pending_deposit`, `awaiting_funds`, `processing`, `rfi`, `completed`, `held`, `failed`, `refunded`, `canceled`; `completed` is final success, `rfi` waits for information the bank asked for."
           },
           "fromAmount": {
             "type": "number",
@@ -29603,7 +31086,7 @@
         },
         "type": "object",
         "title": "UserAddress",
-        "description": "Provider-neutral postal address used across domain and API schemas."
+        "description": "Postal address."
       },
       "UserAddress-Output": {
         "properties": {
@@ -29689,7 +31172,7 @@
           "zip"
         ],
         "title": "UserAddress",
-        "description": "Provider-neutral postal address used across domain and API schemas."
+        "description": "Postal address."
       },
       "UserCreateRequest": {
         "properties": {
@@ -29855,6 +31338,83 @@
         },
         "type": "object",
         "title": "UserCreateRequest"
+      },
+      "UserGift": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/GiftKind"
+          },
+          "creditUsd": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Creditusd",
+            "description": "Fee credit in US dollars. Null for a Ledger."
+          },
+          "creditLeftUsd": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Creditleftusd",
+            "description": "How much of `creditUsd` is left. Null for a Ledger."
+          },
+          "creditValidUntil": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Creditvaliduntil",
+            "description": "The credit pays fees of quotes made before this moment. Null for a Ledger."
+          },
+          "openedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Openedat"
+          },
+          "claimed": {
+            "type": "boolean",
+            "title": "Claimed",
+            "description": "True when nothing more is needed from the customer: a credit once it is opened, a Ledger once its payload is there."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "creditUsd",
+          "creditLeftUsd",
+          "creditValidUntil",
+          "openedAt",
+          "claimed"
+        ],
+        "title": "UserGift"
       },
       "UserOperationV06Rpc": {
         "properties": {
@@ -30417,7 +31977,29 @@
                 "type": "null"
               }
             ],
-            "description": "HEVN's free credit that pays for the agents' paid tools before the Agentic Account does: part on sign-up, the rest after identity verification. Null while paid tools or the free credit are off, after it ended, or while none is granted before verification. Only `GET /user` fills it."
+            "description": "HEVN's free credit that pays for the agents' paid tools before the Agentic Account does: part on sign-up, the rest after verification (KYC for a personal account, KYB for a business). Null while paid tools or the free credit are off, after it ended, or while none is granted before verification. Only `GET /user` fills it."
+          },
+          "gift": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UserGift"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The seasonal gift of this account. Only `GET /user` fills it, and only for the account owner and team members."
+          },
+          "aiDailyLimit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AiDailyLimit"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What is left today of the HEVN AI limit, shared by everyone on the account. Null while the assistant is off for this account. Only `GET /user` fills it, and only for the account owner and team members."
           }
         },
         "type": "object",
@@ -30453,7 +32035,9 @@
           "transferPolicy",
           "supportedFeatures",
           "dualApprovalHasOtherApprover",
-          "freeCredit"
+          "freeCredit",
+          "gift",
+          "aiDailyLimit"
         ],
         "title": "UserResponse"
       },
@@ -30690,7 +32274,7 @@
             "type": "string",
             "format": "date-time",
             "title": "Expiresat",
-            "description": "A transfer mined after this moment does not fund the payout."
+            "description": "A transfer mined after this moment may not fund the payout. Never send twice."
           }
         },
         "type": "object",

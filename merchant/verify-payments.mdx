@@ -24,7 +24,7 @@ A valid signature proves the event comes from HEVN. Events can arrive late, twic
 4. Look up your order by that session id, read the session, then run the checks below.
 5. Fulfil in a transaction that records the session id, so a second event or a reload of the return page does not fulfil the order twice.
 
-Without a webhook, poll the session you stored every 30 to 60 seconds until `status` is no longer `open`. A payment on its way at `expires_at` keeps the session `open` until it settles. To catch up after downtime, list `GET /v1/checkout/sessions?payment_status=paid&created[gte]=<unix seconds>`.
+Without a webhook, poll the session you stored every 30 to 60 seconds until `status` is no longer `open`. A payment on its way at `expires_at` keeps the session `open` until it settles, and a [bank transfer](/merchant/products-and-sessions#bank-transfers) can keep it `open` for more than 7 days. To catch up after downtime, list `GET /v1/checkout/sessions?payment_status=paid&created[gte]=<unix seconds>`.
 
 ## Checks
 
@@ -150,5 +150,5 @@ A session a buyer opened at `payment_link_url` has no stored order. Check `payme
 | --- | --- | --- | --- |
 | `open` | `unpaid` | The buyer has not paid, or the payment is on its way | Wait. Do not fulfil |
 | `complete` | `paid` | You were paid in full | Fulfil once |
-| `complete` | `unpaid` | Failed or short. With `expand[]=payment_intent`, `payment_intent.last_payment_error.message` says which | Do not fulfil. What arrived stays in your main wallet, so settle it with the buyer |
+| `complete` | `unpaid` | Failed or short. With `expand[]=payment_intent`, `payment_intent.last_payment_error.message` says which | Do not fulfil. What arrived stays with you, so settle it with the buyer |
 | `expired` | `unpaid` | Closed without payment | Release the order. Create a new session if the buyer returns |

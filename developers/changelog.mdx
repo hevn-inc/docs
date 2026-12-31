@@ -6,21 +6,40 @@ description: "Dated changes to the HEVN API, newest first, with the code change 
 
 Changes to the HEVN API, newest first. An entry marked Breaking requires a code change and lists the migration. Entries before 2026-12-12 describe the removed `/dapi/v1` API.
 
-<Update label="On deploy" description="Payout estimate without a contact removed">
+<Update label="2026-12-29" description="Merchant API: bank transfers in checkout">
+  - The pay page of a payment link offers a US dollar bank transfer when the seller has a virtual account for it. The buyer chooses it there, and requests to `POST /v1/checkout/sessions` do not change ([Bank transfers](/merchant/products-and-sessions#bank-transfers)).
+  - Such a session has `payment_method` `bank_transfer` and the new field `reference_code`, and its `tx_hash` is `null`.
+  - `expires_at` moves when the buyer chooses a transfer and when the buyer reports it as sent. A session can stay `open` for more than 24 hours, so keep the order while it is `open`.
+</Update>
+
+<Update label="2026-12-27" description="Payout estimate without a contact removed">
   Breaking: `POST /api/v1/payouts/quote/dry_run` is removed. It priced a payout without a recipient, and most routes cannot return a real price that way.
 
   - Migration: save the recipient as a contact, then call `POST /api/v1/payouts/quote` with its `contactId`. A quote moves no money until you submit it ([Payouts](/developers/payouts)).
   - For an indicative fee and amount range of one recipient, read `options[]` of `POST /api/v1/payouts/recipient/capabilities` ([Check capabilities](/developers/payouts#check-capabilities)).
 </Update>
 
-<Update label="On deploy" description="HEVN MCP merchant tools · integrate checkout in one prompt">
+<Update label="2026-12-22" description="Merchant API: email_domain_not_allowed">
+  - `/v1/checkout` returns `403 email_domain_not_allowed` when the key's creator signs in with a temporary email address ([Errors](/merchant/api-keys#errors)).
+</Update>
+
+<Update label="2026-12-20" description="Merchant API: account_blocked">
+  - `/v1/checkout` returns `403 account_blocked` when the account or the key's creator is blocked ([Errors](/merchant/api-keys#errors)).
+</Update>
+
+<Update label="2026-12-18" description="Payout status held">
+  - New status `held` of a bank payout: the bank returned it, and HEVN is handling the return. A `completed` payout can become `held`, then `completed` or `refunded` ([Statuses](/developers/payouts#statuses)).
+</Update>
+
+<Update label="2026-12-16" description="HEVN MCP merchant tools · integrate checkout in one prompt">
   - HEVN MCP has merchant tools for AI coding agents: create and update payment link and x402 MCP Paywall products, check an MCP server and its tools, create, read and expire checkout sessions, read and resend events, and get an integration guide for the seller's app ([Merchant tools](/mcp/tools#merchant-tools)).
   - They are listed when an account shared with the connection has the `checkout` or `x402_proxy` feature on. They follow the account permissions `checkout:read` and `checkout:write`.
   - The tools issue no API key and return no webhook signing secret. The agent gives the seller two app links: the API key form with Checkout selected, and the product page, where New signing secret creates the secret ([Integrate in one prompt](/merchant/overview#integrate-in-one-prompt)).
 </Update>
 
-<Update label="On deploy" description="Merchant API: checkout and x402 MCP Paywall · checkout API key scope · session redirect URLs · key route">
+<Update label="2026-12-15" description="Merchant API: checkout and x402 MCP Paywall · checkout API key scope · session redirect URLs · key route">
   - New Merchant API tab: payment links and checkout sessions paid in crypto at `https://api.hevn.finance/v1/checkout`, webhooks signed with `Hevn-Signature`, and the x402 MCP Paywall that sells MCP tool calls ([Merchant API](/merchant/overview)).
+  - The `checkout` and `x402_proxy` features are on by default for every account ([Turn it on](/merchant/overview#turn-it-on)).
   - New `checkout` API key scope. A key with only `checkout` reaches every `/v1/checkout` route and nothing else, for a backend that creates sessions and confirms payments ([API keys](/merchant/api-keys)).
   - `checkout:read` and `checkout:write` can no longer be granted to new keys. Keys that hold them keep working.
   - `POST /v1/checkout/sessions` takes `success_url` and `cancel_url`, which replace the product's for that session. `{CHECKOUT_SESSION_ID}` in either URL becomes the session id when the pay page sends the buyer there ([Redirects](/merchant/products-and-sessions#redirects)).

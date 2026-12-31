@@ -1,7 +1,7 @@
 ---
 title: "Checkout products, payment links and sessions"
 sidebarTitle: "Products and sessions"
-description: "Prices in cents, fixed or buyer-chosen amounts, payment link URLs, session lifetime and statuses, redirects, idempotency and what happens on a short payment."
+description: "Prices in cents, fixed or buyer-chosen amounts, payment link URLs, session lifetime and statuses, bank transfers, redirects, idempotency and short payments."
 ---
 
 A product is what you sell, and a checkout session is one attempt by one buyer to pay for it. Create a product with `POST /v1/checkout/products`, then a session per order with `POST /v1/checkout/sessions`.
@@ -37,11 +37,33 @@ A buyer who opens `payment_link_url` starts a session on the pay page, and that 
 
 | Field | Rule |
 | --- | --- |
-| `expires_at` | Unix seconds, from 30 minutes to 24 hours ahead. Default 24 hours |
+| `expires_at` | Unix seconds, from 30 minutes to 24 hours ahead. Default 24 hours. A [bank transfer](#bank-transfers) moves it |
 | `metadata` | Up to 50 keys of 40 characters, values up to 500 characters. Returned in the API and webhooks, not shown to buyers |
-| `customer_email` | HEVN sends the buyer a receipt to it after a paid session |
+| `customer_email` | HEVN sends the buyer a receipt to it after a paid session. A buyer who pays by bank transfer can replace it on the pay page |
 
 Close an open session early with `POST /v1/checkout/sessions/{session_id}/expire`. It returns `409 session_processing` while a payment is on its way, and `409 quote_active` while the buyer holds a payable quote. Retry an hour after that quote lapses.
+
+## Bank transfers
+
+The pay page also offers a US dollar bank transfer when your account can take one. The buyer chooses it there: `POST /v1/checkout/sessions` has no field for it.
+
+It needs an active US dollar [virtual account](/developers/virtual-accounts) that delivers to your `RD` account and accepts money from third parties. The money arrives on `RD` ([Account keys](/developers/overview#account-keys)) and is not converted to USDC. A product or a session has no field to turn the option off.
+
+The buyer gets your account details and a `reference_code` to write on the transfer. HEVN matches the transfer to the session by that code. The session then has `payment_method` `bank_transfer`, its `tx_hash` is `null`, and it cannot go back to crypto.
+
+| Moment | `expires_at` | Session | `payment_intent.status` |
+| --- | --- | --- | --- |
+| The buyer chooses a bank transfer | 1 day from then. Replaces your value | `open`, `unpaid` | `requires_payment_method` |
+| The buyer reports it as sent | At least 7 days from then | `open`, `unpaid` | `requires_payment_method` |
+| HEVN sees the transfer | No longer closes the session | `open`, `unpaid` | `processing` |
+| The full amount arrives | n/a | `complete`, `paid` | `succeeded` |
+| The transfer is returned before it completes | At least 1 day from then | `open`, `unpaid` again, same `reference_code` | `requires_payment_method` |
+
+Keep the order while `status` is `open`. Release it on `checkout.session.expired`, and settle a `complete`, `unpaid` session with the buyer. A timer of 24 hours on your side can release an order that is paid later.
+
+<Warning>
+`POST /v1/checkout/sessions/{session_id}/expire` closes a bank transfer session until HEVN sees the money, even after the buyer reported the transfer as sent. A transfer that arrives later does not reopen it. Once HEVN sees the transfer, the call returns `409 session_processing`. Read `payment_method` first, and leave a `bank_transfer` session to expire by itself.
+</Warning>
 
 ## Statuses
 
@@ -50,7 +72,7 @@ A session has two fields. `status` tells whether it is still open, and `payment_
 | `status` | `payment_status` | Meaning | Next |
 | --- | --- | --- | --- |
 | `open` | `unpaid` | Waiting for the buyer, or a payment is on its way | Wait for a webhook or poll |
-| `complete` | `paid` | The full amount arrived in your main wallet | Fulfil the order |
+| `complete` | `paid` | The full amount arrived | Fulfil the order |
 | `complete` | `unpaid` | The payment failed or arrived short. `payment_intent.last_payment_error` has the reason | Do not fulfil. Contact the buyer |
 | `expired` | `unpaid` | No payment arrived before `expires_at`, or you expired it | Create a new session if the buyer returns |
 
@@ -60,9 +82,11 @@ Expand `payment_intent` with `expand[]=payment_intent` to read `status` (`succee
 
 | Case | Result |
 | --- | --- |
-| More than the amount arrives | `paid`. `amount_received` shows what arrived, and the difference stays in your main wallet |
-| Less than the amount arrives | `complete` and `unpaid`, event `payment_intent.payment_failed`. What arrived stays in your main wallet |
+| More than the amount arrives | `paid`. `amount_received` shows what arrived, and the difference stays with you |
+| Less than the amount arrives | `complete` and `unpaid`, event `payment_intent.payment_failed`. What arrived stays with you. A bank can take a fee out of a transfer and make it short. A second transfer does not complete the session |
 | The cross-chain route fails | `complete` and `unpaid`, event `payment_intent.payment_failed` |
+| A bank transfer comes without the `reference_code`, or with a wrong one | It is not matched. The session expires, and the money stays with you |
+| A bank transfer is returned after the session is `paid` | The session stays `complete` and `paid`, and no event is sent |
 | A payment arrives after the session expired | The session stays `expired` and no event is sent. Contact HEVN support with the session id |
 
 HEVN has no refund operation. To return money to a buyer, send a payout from your account.
@@ -98,7 +122,7 @@ The same key with other parameters returns `400 idempotency_key_reused`. A retry
 
 Lists return `{ "object": "list", "data": [...], "has_more": ... }`, newest first, `limit` 1 to 100 (default 10). Page with `starting_after` or `ending_before` set to an id from the current page.
 
-`GET /v1/checkout/sessions` filters by `product`, `status`, `payment_status`, `payment_method`, `period` (`7d`, `30d`, `all`), `created[gte]` and `created[lt]`, and `q`. `q` matches `customer_email`, `client_reference_id` and the start of `tx_hash`. Add `include[]=total_count` for the number of matches.
+`GET /v1/checkout/sessions` filters by `product`, `status`, `payment_status`, `payment_method`, `period` (`7d`, `30d`, `all`), `created[gte]` and `created[lt]`, and `q`. `q` matches `customer_email`, `client_reference_id` and the start of `tx_hash` or `reference_code`. Add `include[]=total_count` for the number of matches.
 
 `expand[]` on a session returns `product` or `payment_intent` as an object instead of an id. In a list use `expand[]=data.product`.
 

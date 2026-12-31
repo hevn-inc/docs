@@ -124,6 +124,8 @@ Errors return `{ "error": { "type", "code", "message", "param" } }`. `param` nam
 | `401 unauthenticated` | No `Authorization` header, or the key is unknown, revoked or expired |
 | `403 forbidden` | The key is not allowed from this IP, cannot act for the account, or the team role refuses the call |
 | `403 insufficient_scope` | The key has no `checkout` scope |
+| `403 account_blocked` | The account or the key's creator is blocked. Contact HEVN support |
+| `403 email_domain_not_allowed` | The key's creator signs in with a temporary email address |
 | `403 checkout_unavailable` | The `checkout` feature is off for the account |
 | `403 x402_proxy_unavailable` | The `x402_proxy` feature is off for the account |
 | `400 parameter_invalid`, `parameter_missing`, `parameter_unknown` | A field is wrong, missing or not accepted |
@@ -134,6 +136,7 @@ Errors return `{ "error": { "type", "code", "message", "param" } }`. `param` nam
 | `404 resource_missing` | No such object in this account |
 | `409 slug_taken` | The slug is used or was used before |
 | `409 session_settled`, `session_processing`, `quote_active` | The session state does not allow the call |
+| `409 bank_transfer_unavailable` | Pay page only: the seller takes no bank transfers |
 | `429 rate_limited` | Wait `Retry-After` seconds |
 | `503 secrets_unavailable` | Retry later |
 
